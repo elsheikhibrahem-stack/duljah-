@@ -1,0 +1,8 @@
+{
+  "name": "دُلْجَة",
+  "description": "تطبيق أذكار وأوراد دُلْجَة اليومية مع المصحف الشريف المصوّر وورد سر الأسرار والسبحة والتذكيرات.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

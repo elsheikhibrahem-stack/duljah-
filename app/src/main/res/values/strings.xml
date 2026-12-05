@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">دُلْجَة</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_mushaf">المصحف</string>
+    <string name="nav_sir_al_asrar">سر الأسرار</string>
+    <string name="nav_notes">أذكاري</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="notification_channel_name">تذكيرات دُلْجَة</string>
+    <string name="notification_channel_desc">تذكيرات يومية لطيفة لأذكار الصباح والمساء والنوم</string>
+</resources>

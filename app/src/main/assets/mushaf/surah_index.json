@@ -1,0 +1,800 @@
+[
+  {
+    "number": 1,
+    "name_arabic": "سورة الفاتحة",
+    "ayah_count": 7,
+    "revelation_type": "مكية",
+    "start_page": 1
+  },
+  {
+    "number": 2,
+    "name_arabic": "سورة البقرة",
+    "ayah_count": 286,
+    "revelation_type": "مدنية",
+    "start_page": 2
+  },
+  {
+    "number": 3,
+    "name_arabic": "سورة آل عمران",
+    "ayah_count": 200,
+    "revelation_type": "مدنية",
+    "start_page": 50
+  },
+  {
+    "number": 4,
+    "name_arabic": "سورة النساء",
+    "ayah_count": 176,
+    "revelation_type": "مدنية",
+    "start_page": 77
+  },
+  {
+    "number": 5,
+    "name_arabic": "سورة المائدة",
+    "ayah_count": 120,
+    "revelation_type": "مدنية",
+    "start_page": 106
+  },
+  {
+    "number": 6,
+    "name_arabic": "سورة الأنعام",
+    "ayah_count": 165,
+    "revelation_type": "مكية",
+    "start_page": 128
+  },
+  {
+    "number": 7,
+    "name_arabic": "سورة الأعراف",
+    "ayah_count": 206,
+    "revelation_type": "مكية",
+    "start_page": 151
+  },
+  {
+    "number": 8,
+    "name_arabic": "سورة الأنفال",
+    "ayah_count": 75,
+    "revelation_type": "مدنية",
+    "start_page": 177
+  },
+  {
+    "number": 9,
+    "name_arabic": "سورة التوبة",
+    "ayah_count": 129,
+    "revelation_type": "مدنية",
+    "start_page": 187
+  },
+  {
+    "number": 10,
+    "name_arabic": "سورة يونس",
+    "ayah_count": 109,
+    "revelation_type": "مكية",
+    "start_page": 208
+  },
+  {
+    "number": 11,
+    "name_arabic": "سورة هود",
+    "ayah_count": 123,
+    "revelation_type": "مكية",
+    "start_page": 221
+  },
+  {
+    "number": 12,
+    "name_arabic": "سورة يوسف",
+    "ayah_count": 111,
+    "revelation_type": "مكية",
+    "start_page": 235
+  },
+  {
+    "number": 13,
+    "name_arabic": "سورة الرعد",
+    "ayah_count": 43,
+    "revelation_type": "مدنية",
+    "start_page": 249
+  },
+  {
+    "number": 14,
+    "name_arabic": "سورة إبراهيم",
+    "ayah_count": 52,
+    "revelation_type": "مكية",
+    "start_page": 255
+  },
+  {
+    "number": 15,
+    "name_arabic": "سورة الحجر",
+    "ayah_count": 99,
+    "revelation_type": "مكية",
+    "start_page": 262
+  },
+  {
+    "number": 16,
+    "name_arabic": "سورة النحل",
+    "ayah_count": 128,
+    "revelation_type": "مكية",
+    "start_page": 267
+  },
+  {
+    "number": 17,
+    "name_arabic": "سورة الإسراء",
+    "ayah_count": 111,
+    "revelation_type": "مكية",
+    "start_page": 282
+  },
+  {
+    "number": 18,
+    "name_arabic": "سورة الكهف",
+    "ayah_count": 110,
+    "revelation_type": "مكية",
+    "start_page": 293
+  },
+  {
+    "number": 19,
+    "name_arabic": "سورة مريم",
+    "ayah_count": 98,
+    "revelation_type": "مكية",
+    "start_page": 305
+  },
+  {
+    "number": 20,
+    "name_arabic": "سورة طه",
+    "ayah_count": 135,
+    "revelation_type": "مكية",
+    "start_page": 312
+  },
+  {
+    "number": 21,
+    "name_arabic": "سورة الأنبياء",
+    "ayah_count": 112,
+    "revelation_type": "مكية",
+    "start_page": 322
+  },
+  {
+    "number": 22,
+    "name_arabic": "سورة الحج",
+    "ayah_count": 78,
+    "revelation_type": "مدنية",
+    "start_page": 332
+  },
+  {
+    "number": 23,
+    "name_arabic": "سورة المؤمنون",
+    "ayah_count": 118,
+    "revelation_type": "مكية",
+    "start_page": 342
+  },
+  {
+    "number": 24,
+    "name_arabic": "سورة النور",
+    "ayah_count": 64,
+    "revelation_type": "مدنية",
+    "start_page": 350
+  },
+  {
+    "number": 25,
+    "name_arabic": "سورة الفرقان",
+    "ayah_count": 77,
+    "revelation_type": "مكية",
+    "start_page": 359
+  },
+  {
+    "number": 26,
+    "name_arabic": "سورة الشعراء",
+    "ayah_count": 227,
+    "revelation_type": "مكية",
+    "start_page": 367
+  },
+  {
+    "number": 27,
+    "name_arabic": "سورة النمل",
+    "ayah_count": 93,
+    "revelation_type": "مكية",
+    "start_page": 377
+  },
+  {
+    "number": 28,
+    "name_arabic": "سورة القصص",
+    "ayah_count": 88,
+    "revelation_type": "مكية",
+    "start_page": 385
+  },
+  {
+    "number": 29,
+    "name_arabic": "سورة العنكبوت",
+    "ayah_count": 69,
+    "revelation_type": "مكية",
+    "start_page": 396
+  },
+  {
+    "number": 30,
+    "name_arabic": "سورة الروم",
+    "ayah_count": 60,
+    "revelation_type": "مكية",
+    "start_page": 404
+  },
+  {
+    "number": 31,
+    "name_arabic": "سورة لقمان",
+    "ayah_count": 34,
+    "revelation_type": "مكية",
+    "start_page": 411
+  },
+  {
+    "number": 32,
+    "name_arabic": "سورة السجدة",
+    "ayah_count": 30,
+    "revelation_type": "مكية",
+    "start_page": 415
+  },
+  {
+    "number": 33,
+    "name_arabic": "سورة الأحزاب",
+    "ayah_count": 73,
+    "revelation_type": "مدنية",
+    "start_page": 418
+  },
+  {
+    "number": 34,
+    "name_arabic": "سورة سبأ",
+    "ayah_count": 54,
+    "revelation_type": "مكية",
+    "start_page": 428
+  },
+  {
+    "number": 35,
+    "name_arabic": "سورة فاطر",
+    "ayah_count": 45,
+    "revelation_type": "مكية",
+    "start_page": 434
+  },
+  {
+    "number": 36,
+    "name_arabic": "سورة يس",
+    "ayah_count": 83,
+    "revelation_type": "مكية",
+    "start_page": 440
+  },
+  {
+    "number": 37,
+    "name_arabic": "سورة الصافات",
+    "ayah_count": 182,
+    "revelation_type": "مكية",
+    "start_page": 446
+  },
+  {
+    "number": 38,
+    "name_arabic": "سورة ص",
+    "ayah_count": 88,
+    "revelation_type": "مكية",
+    "start_page": 453
+  },
+  {
+    "number": 39,
+    "name_arabic": "سورة الزمر",
+    "ayah_count": 75,
+    "revelation_type": "مكية",
+    "start_page": 458
+  },
+  {
+    "number": 40,
+    "name_arabic": "سورة غافر",
+    "ayah_count": 85,
+    "revelation_type": "مكية",
+    "start_page": 467
+  },
+  {
+    "number": 41,
+    "name_arabic": "سورة فصلت",
+    "ayah_count": 54,
+    "revelation_type": "مكية",
+    "start_page": 477
+  },
+  {
+    "number": 42,
+    "name_arabic": "سورة الشورى",
+    "ayah_count": 53,
+    "revelation_type": "مكية",
+    "start_page": 483
+  },
+  {
+    "number": 43,
+    "name_arabic": "سورة الزخرف",
+    "ayah_count": 89,
+    "revelation_type": "مكية",
+    "start_page": 489
+  },
+  {
+    "number": 44,
+    "name_arabic": "سورة الدخان",
+    "ayah_count": 59,
+    "revelation_type": "مكية",
+    "start_page": 496
+  },
+  {
+    "number": 45,
+    "name_arabic": "سورة الجاثية",
+    "ayah_count": 37,
+    "revelation_type": "مكية",
+    "start_page": 499
+  },
+  {
+    "number": 46,
+    "name_arabic": "سورة الأحقاف",
+    "ayah_count": 35,
+    "revelation_type": "مكية",
+    "start_page": 502
+  },
+  {
+    "number": 47,
+    "name_arabic": "سورة محمد",
+    "ayah_count": 38,
+    "revelation_type": "مدنية",
+    "start_page": 507
+  },
+  {
+    "number": 48,
+    "name_arabic": "سورة الفتح",
+    "ayah_count": 29,
+    "revelation_type": "مدنية",
+    "start_page": 511
+  },
+  {
+    "number": 49,
+    "name_arabic": "سورة الحجرات",
+    "ayah_count": 18,
+    "revelation_type": "مدنية",
+    "start_page": 515
+  },
+  {
+    "number": 50,
+    "name_arabic": "سورة ق",
+    "ayah_count": 45,
+    "revelation_type": "مكية",
+    "start_page": 518
+  },
+  {
+    "number": 51,
+    "name_arabic": "سورة الذاريات",
+    "ayah_count": 60,
+    "revelation_type": "مكية",
+    "start_page": 520
+  },
+  {
+    "number": 52,
+    "name_arabic": "سورة الطور",
+    "ayah_count": 49,
+    "revelation_type": "مكية",
+    "start_page": 523
+  },
+  {
+    "number": 53,
+    "name_arabic": "سورة النجم",
+    "ayah_count": 62,
+    "revelation_type": "مكية",
+    "start_page": 526
+  },
+  {
+    "number": 54,
+    "name_arabic": "سورة القمر",
+    "ayah_count": 55,
+    "revelation_type": "مكية",
+    "start_page": 528
+  },
+  {
+    "number": 55,
+    "name_arabic": "سورة الرحمن",
+    "ayah_count": 78,
+    "revelation_type": "مدنية",
+    "start_page": 531
+  },
+  {
+    "number": 56,
+    "name_arabic": "سورة الواقعة",
+    "ayah_count": 96,
+    "revelation_type": "مكية",
+    "start_page": 534
+  },
+  {
+    "number": 57,
+    "name_arabic": "سورة الحديد",
+    "ayah_count": 29,
+    "revelation_type": "مدنية",
+    "start_page": 537
+  },
+  {
+    "number": 58,
+    "name_arabic": "سورة المجادلة",
+    "ayah_count": 22,
+    "revelation_type": "مدنية",
+    "start_page": 542
+  },
+  {
+    "number": 59,
+    "name_arabic": "سورة الحشر",
+    "ayah_count": 24,
+    "revelation_type": "مدنية",
+    "start_page": 545
+  },
+  {
+    "number": 60,
+    "name_arabic": "سورة الممتحنة",
+    "ayah_count": 13,
+    "revelation_type": "مدنية",
+    "start_page": 549
+  },
+  {
+    "number": 61,
+    "name_arabic": "سورة الصف",
+    "ayah_count": 14,
+    "revelation_type": "مدنية",
+    "start_page": 551
+  },
+  {
+    "number": 62,
+    "name_arabic": "سورة الجمعة",
+    "ayah_count": 11,
+    "revelation_type": "مدنية",
+    "start_page": 553
+  },
+  {
+    "number": 63,
+    "name_arabic": "سورة المنافقون",
+    "ayah_count": 11,
+    "revelation_type": "مدنية",
+    "start_page": 554
+  },
+  {
+    "number": 64,
+    "name_arabic": "سورة التغابن",
+    "ayah_count": 18,
+    "revelation_type": "مدنية",
+    "start_page": 556
+  },
+  {
+    "number": 65,
+    "name_arabic": "سورة الطلاق",
+    "ayah_count": 12,
+    "revelation_type": "مدنية",
+    "start_page": 558
+  },
+  {
+    "number": 66,
+    "name_arabic": "سورة التحريم",
+    "ayah_count": 12,
+    "revelation_type": "مدنية",
+    "start_page": 560
+  },
+  {
+    "number": 67,
+    "name_arabic": "سورة الملك",
+    "ayah_count": 30,
+    "revelation_type": "مكية",
+    "start_page": 562
+  },
+  {
+    "number": 68,
+    "name_arabic": "سورة القلم",
+    "ayah_count": 52,
+    "revelation_type": "مكية",
+    "start_page": 564
+  },
+  {
+    "number": 69,
+    "name_arabic": "سورة الحاقة",
+    "ayah_count": 52,
+    "revelation_type": "مكية",
+    "start_page": 566
+  },
+  {
+    "number": 70,
+    "name_arabic": "سورة المعارج",
+    "ayah_count": 44,
+    "revelation_type": "مكية",
+    "start_page": 568
+  },
+  {
+    "number": 71,
+    "name_arabic": "سورة نوح",
+    "ayah_count": 28,
+    "revelation_type": "مكية",
+    "start_page": 570
+  },
+  {
+    "number": 72,
+    "name_arabic": "سورة الجن",
+    "ayah_count": 28,
+    "revelation_type": "مكية",
+    "start_page": 572
+  },
+  {
+    "number": 73,
+    "name_arabic": "سورة المزمل",
+    "ayah_count": 20,
+    "revelation_type": "مكية",
+    "start_page": 574
+  },
+  {
+    "number": 74,
+    "name_arabic": "سورة المدثر",
+    "ayah_count": 56,
+    "revelation_type": "مكية",
+    "start_page": 575
+  },
+  {
+    "number": 75,
+    "name_arabic": "سورة القيامة",
+    "ayah_count": 40,
+    "revelation_type": "مكية",
+    "start_page": 577
+  },
+  {
+    "number": 76,
+    "name_arabic": "سورة الإنسان",
+    "ayah_count": 31,
+    "revelation_type": "مدنية",
+    "start_page": 578
+  },
+  {
+    "number": 77,
+    "name_arabic": "سورة المرسلات",
+    "ayah_count": 50,
+    "revelation_type": "مكية",
+    "start_page": 580
+  },
+  {
+    "number": 78,
+    "name_arabic": "سورة النبأ",
+    "ayah_count": 40,
+    "revelation_type": "مكية",
+    "start_page": 582
+  },
+  {
+    "number": 79,
+    "name_arabic": "سورة النازعات",
+    "ayah_count": 46,
+    "revelation_type": "مكية",
+    "start_page": 583
+  },
+  {
+    "number": 80,
+    "name_arabic": "سورة عبس",
+    "ayah_count": 42,
+    "revelation_type": "مكية",
+    "start_page": 585
+  },
+  {
+    "number": 81,
+    "name_arabic": "سورة التكوير",
+    "ayah_count": 29,
+    "revelation_type": "مكية",
+    "start_page": 586
+  },
+  {
+    "number": 82,
+    "name_arabic": "سورة الانفطار",
+    "ayah_count": 19,
+    "revelation_type": "مكية",
+    "start_page": 587
+  },
+  {
+    "number": 83,
+    "name_arabic": "سورة المطففين",
+    "ayah_count": 36,
+    "revelation_type": "مكية",
+    "start_page": 587
+  },
+  {
+    "number": 84,
+    "name_arabic": "سورة الانشقاق",
+    "ayah_count": 25,
+    "revelation_type": "مكية",
+    "start_page": 589
+  },
+  {
+    "number": 85,
+    "name_arabic": "سورة البروج",
+    "ayah_count": 22,
+    "revelation_type": "مكية",
+    "start_page": 590
+  },
+  {
+    "number": 86,
+    "name_arabic": "سورة الطارق",
+    "ayah_count": 17,
+    "revelation_type": "مكية",
+    "start_page": 591
+  },
+  {
+    "number": 87,
+    "name_arabic": "سورة الأعلى",
+    "ayah_count": 19,
+    "revelation_type": "مكية",
+    "start_page": 591
+  },
+  {
+    "number": 88,
+    "name_arabic": "سورة الغاشية",
+    "ayah_count": 26,
+    "revelation_type": "مكية",
+    "start_page": 592
+  },
+  {
+    "number": 89,
+    "name_arabic": "سورة الفجر",
+    "ayah_count": 30,
+    "revelation_type": "مكية",
+    "start_page": 593
+  },
+  {
+    "number": 90,
+    "name_arabic": "سورة البلد",
+    "ayah_count": 20,
+    "revelation_type": "مكية",
+    "start_page": 594
+  },
+  {
+    "number": 91,
+    "name_arabic": "سورة الشمس",
+    "ayah_count": 15,
+    "revelation_type": "مكية",
+    "start_page": 595
+  },
+  {
+    "number": 92,
+    "name_arabic": "سورة الليل",
+    "ayah_count": 21,
+    "revelation_type": "مكية",
+    "start_page": 595
+  },
+  {
+    "number": 93,
+    "name_arabic": "سورة الضحى",
+    "ayah_count": 11,
+    "revelation_type": "مكية",
+    "start_page": 596
+  },
+  {
+    "number": 94,
+    "name_arabic": "سورة الشرح",
+    "ayah_count": 8,
+    "revelation_type": "مكية",
+    "start_page": 596
+  },
+  {
+    "number": 95,
+    "name_arabic": "سورة التين",
+    "ayah_count": 8,
+    "revelation_type": "مكية",
+    "start_page": 597
+  },
+  {
+    "number": 96,
+    "name_arabic": "سورة العلق",
+    "ayah_count": 19,
+    "revelation_type": "مكية",
+    "start_page": 597
+  },
+  {
+    "number": 97,
+    "name_arabic": "سورة القدر",
+    "ayah_count": 5,
+    "revelation_type": "مكية",
+    "start_page": 598
+  },
+  {
+    "number": 98,
+    "name_arabic": "سورة البينة",
+    "ayah_count": 8,
+    "revelation_type": "مدنية",
+    "start_page": 598
+  },
+  {
+    "number": 99,
+    "name_arabic": "سورة الزلزلة",
+    "ayah_count": 8,
+    "revelation_type": "مدنية",
+    "start_page": 599
+  },
+  {
+    "number": 100,
+    "name_arabic": "سورة العاديات",
+    "ayah_count": 11,
+    "revelation_type": "مكية",
+    "start_page": 599
+  },
+  {
+    "number": 101,
+    "name_arabic": "سورة القارعة",
+    "ayah_count": 11,
+    "revelation_type": "مكية",
+    "start_page": 600
+  },
+  {
+    "number": 102,
+    "name_arabic": "سورة التكاثر",
+    "ayah_count": 8,
+    "revelation_type": "مكية",
+    "start_page": 600
+  },
+  {
+    "number": 103,
+    "name_arabic": "سورة العصر",
+    "ayah_count": 3,
+    "revelation_type": "مكية",
+    "start_page": 601
+  },
+  {
+    "number": 104,
+    "name_arabic": "سورة الهمزة",
+    "ayah_count": 9,
+    "revelation_type": "مكية",
+    "start_page": 601
+  },
+  {
+    "number": 105,
+    "name_arabic": "سورة الفيل",
+    "ayah_count": 5,
+    "revelation_type": "مكية",
+    "start_page": 601
+  },
+  {
+    "number": 106,
+    "name_arabic": "سورة قريش",
+    "ayah_count": 4,
+    "revelation_type": "مكية",
+    "start_page": 602
+  },
+  {
+    "number": 107,
+    "name_arabic": "سورة الماعون",
+    "ayah_count": 7,
+    "revelation_type": "مكية",
+    "start_page": 602
+  },
+  {
+    "number": 108,
+    "name_arabic": "سورة الكوثر",
+    "ayah_count": 3,
+    "revelation_type": "مكية",
+    "start_page": 602
+  },
+  {
+    "number": 109,
+    "name_arabic": "سورة الكافرون",
+    "ayah_count": 6,
+    "revelation_type": "مكية",
+    "start_page": 603
+  },
+  {
+    "number": 110,
+    "name_arabic": "سورة النصر",
+    "ayah_count": 3,
+    "revelation_type": "مدنية",
+    "start_page": 603
+  },
+  {
+    "number": 111,
+    "name_arabic": "سورة المسد",
+    "ayah_count": 5,
+    "revelation_type": "مكية",
+    "start_page": 603
+  },
+  {
+    "number": 112,
+    "name_arabic": "سورة الإخلاص",
+    "ayah_count": 4,
+    "revelation_type": "مكية",
+    "start_page": 604
+  },
+  {
+    "number": 113,
+    "name_arabic": "سورة الفلق",
+    "ayah_count": 5,
+    "revelation_type": "مكية",
+    "start_page": 604
+  },
+  {
+    "number": 114,
+    "name_arabic": "سورة الناس",
+    "ayah_count": 6,
+    "revelation_type": "مكية",
+    "start_page": 604
+  }
+]

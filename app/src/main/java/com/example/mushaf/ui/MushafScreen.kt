@@ -1,0 +1,928 @@
+package com.example.mushaf.ui
+
+import android.graphics.Bitmap
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroidSize
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.ZoomOutMap
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.mushaf.model.MushafAssetStatus
+import com.example.mushaf.model.MushafBookmark
+import com.example.mushaf.model.QuranVerse
+import com.example.mushaf.model.SurahIndexEntry
+import com.example.ui.components.DuljahCard
+import com.example.ui.theme.AmiriFontFamily
+import com.example.ui.theme.DuljahThemeTokens
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+
+@Composable
+fun MushafScreen(
+    viewModel: MushafViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DuljahThemeTokens.colors
+    val assetStatus by viewModel.assetStatus.collectAsStateWithLifecycle()
+    val currentSurahNumber by viewModel.currentSurahNumber.collectAsStateWithLifecycle()
+    val currentAyahNumber by viewModel.currentAyahNumber.collectAsStateWithLifecycle()
+    val highlightedAyah by viewModel.highlightedAyah.collectAsStateWithLifecycle()
+    val scrollToAyahRequest by viewModel.scrollToAyahRequest.collectAsStateWithLifecycle()
+    val currentSurahVerses by viewModel.currentSurahVerses.collectAsStateWithLifecycle()
+    val isLoadingVerses by viewModel.isLoadingVerses.collectAsStateWithLifecycle()
+    val currentPage by viewModel.currentPage.collectAsStateWithLifecycle()
+    val preferImageMode by viewModel.preferImageMode.collectAsStateWithLifecycle()
+    val readerFontScale by viewModel.readerFontScale.collectAsStateWithLifecycle()
+    val searchState by viewModel.searchState.collectAsStateWithLifecycle()
+    val lastSavedPosition by viewModel.lastSavedPosition.collectAsStateWithLifecycle()
+    val lastSavedSurahName by viewModel.lastSavedSurahName.collectAsStateWithLifecycle()
+    val currentSurah by viewModel.currentSurah.collectAsStateWithLifecycle()
+    val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
+
+    var showSurahIndex by rememberSaveable { mutableStateOf(false) }
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    var showBookmarks by rememberSaveable { mutableStateOf(false) }
+    var showAttribution by rememberSaveable { mutableStateOf(false) }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        when (val status = assetStatus) {
+            is MushafAssetStatus.Loading -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(color = colors.gold)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "جارٍ تجهيز المصحف الشريف…",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.muted,
+                        )
+                    }
+                }
+            }
+
+            is MushafAssetStatus.MissingOrInvalid -> {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 560.dp)
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    DuljahCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(22.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.ErrorOutline,
+                                contentDescription = null,
+                                tint = colors.danger,
+                                modifier = Modifier.size(34.dp),
+                            )
+                            Text(
+                                text = status.summaryMessage,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.text,
+                                textAlign = TextAlign.Center,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Button(
+                                    onClick = viewModel::refreshAssets,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = colors.gold,
+                                        contentColor = colors.onGold,
+                                    ),
+                                ) {
+                                    Text("إعادة الفحص")
+                                }
+                                TextButton(onClick = { showAttribution = true }) {
+                                    Text("تفاصيل الملفات", color = colors.gold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            is MushafAssetStatus.Ready -> {
+                val isBookmarked = remember(bookmarks, currentSurahNumber, currentAyahNumber, currentPage) {
+                    bookmarks.any {
+                        it.pageNumber == currentPage ||
+                            (it.surahNumber == currentSurahNumber && it.ayahNumber == currentAyahNumber)
+                    }
+                }
+
+                if (preferImageMode && status.hasPageImages) {
+                    MushafImageReader(
+                        totalPages = status.totalPages,
+                        currentPage = currentPage,
+                        currentSurah = currentSurah,
+                        isBookmarked = isBookmarked,
+                        loadBitmap = viewModel::loadPageBitmap,
+                        onPageChanged = viewModel::onPageSelected,
+                        onToggleBookmark = viewModel::toggleCurrentBookmark,
+                        onSwitchToText = { viewModel.setImageReaderMode(false) },
+                        onOpenSurahIndex = { showSurahIndex = true },
+                        onOpenSearch = { showSearch = true },
+                        onOpenBookmarks = { showBookmarks = true },
+                        onOpenAttribution = { showAttribution = true },
+                    )
+                } else {
+                    MushafUthmaniTextReader(
+                        currentSurah = currentSurah,
+                        currentPage = currentPage,
+                        verses = currentSurahVerses,
+                        isLoading = isLoadingVerses,
+                        highlightedAyah = highlightedAyah,
+                        scrollToAyahRequest = scrollToAyahRequest,
+                        bookmarks = bookmarks,
+                        fontScale = readerFontScale,
+                        hasPageImages = status.hasPageImages,
+                        onConsumeScrollRequest = viewModel::consumeScrollRequest,
+                        onVisibleAyahChanged = viewModel::onVisibleAyahChanged,
+                        onToggleAyahBookmark = { ayah ->
+                            viewModel.toggleAyahBookmark(currentSurahNumber, ayah)
+                        },
+                        onPrevSurah = viewModel::selectPreviousSurah,
+                        onNextSurah = viewModel::selectNextSurah,
+                        onDecreaseFont = viewModel::decreaseReaderFont,
+                        onIncreaseFont = viewModel::increaseReaderFont,
+                        onSwitchToImage = { viewModel.setImageReaderMode(true) },
+                        onOpenSurahIndex = { showSurahIndex = true },
+                        onOpenSearch = { showSearch = true },
+                        onOpenBookmarks = { showBookmarks = true },
+                        onOpenAttribution = { showAttribution = true },
+                    )
+                }
+
+                if (showSurahIndex) {
+                    SurahIndexSheet(
+                        surahs = status.surahs,
+                        currentSurahNumber = currentSurahNumber,
+                        onSelectSurah = viewModel::openSurah,
+                        onDismiss = { showSurahIndex = false },
+                    )
+                }
+
+                if (showSearch) {
+                    QuranSearchSheet(
+                        searchState = searchState,
+                        onQueryChange = viewModel::updateSearchQuery,
+                        onSubmitSearch = viewModel::submitSearchNow,
+                        onSelectResult = viewModel::openSearchResult,
+                        onDismiss = { showSearch = false },
+                    )
+                }
+
+                if (showBookmarks) {
+                    MushafBookmarksSheet(
+                        lastSavedPosition = lastSavedPosition,
+                        lastSavedSurahName = lastSavedSurahName,
+                        bookmarks = bookmarks,
+                        onRestoreLastPosition = viewModel::restoreLastSavedPosition,
+                        onSelectBookmark = viewModel::openBookmark,
+                        onDeleteBookmark = viewModel::deleteBookmark,
+                        onDismiss = { showBookmarks = false },
+                    )
+                }
+            }
+        }
+
+        if (showAttribution) {
+            MushafAttributionAndStatusSheet(
+                assetStatus = assetStatus,
+                preferImageMode = preferImageMode,
+                onSelectReaderMode = viewModel::setImageReaderMode,
+                onRefreshStatus = viewModel::refreshAssets,
+                onDismiss = { showAttribution = false },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MushafImageReader(
+    totalPages: Int,
+    currentPage: Int,
+    currentSurah: SurahIndexEntry?,
+    isBookmarked: Boolean,
+    loadBitmap: suspend (Int) -> Result<Bitmap>,
+    onPageChanged: (Int) -> Unit,
+    onToggleBookmark: () -> Unit,
+    onSwitchToText: () -> Unit,
+    onOpenSurahIndex: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenBookmarks: () -> Unit,
+    onOpenAttribution: () -> Unit,
+) {
+    val colors = DuljahThemeTokens.colors
+    val scope = rememberCoroutineScope()
+    val safeTotalPages = totalPages.coerceAtLeast(1)
+
+    val pagerState = rememberPagerState(
+        initialPage = (currentPage - 1).coerceIn(0, safeTotalPages - 1),
+        pageCount = { safeTotalPages },
+    )
+    var showOverlayControls by rememberSaveable { mutableStateOf(true) }
+    var currentPageZoom by remember { mutableFloatStateOf(1f) }
+    var zoomResetSignal by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(currentPage) {
+        val targetIndex = (currentPage - 1).coerceIn(0, safeTotalPages - 1)
+        if (pagerState.currentPage != targetIndex) {
+            pagerState.scrollToPage(targetIndex)
+        }
+    }
+
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }
+            .distinctUntilChanged()
+            .collect { settledIdx ->
+                currentPageZoom = 1f
+                onPageChanged(settledIdx + 1)
+            }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AnimatedVisibility(
+            visible = showOverlayControls,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            Surface(
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                shape = RoundedCornerShape(18.dp),
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.border),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(onClick = onOpenSurahIndex)
+                            .padding(horizontal = 4.dp),
+                    ) {
+                        Text(
+                            text = currentSurah?.let { "سورة ${it.nameArabic}" } ?: "المصحف الشريف",
+                            fontFamily = AmiriFontFamily,
+                            fontSize = 20.sp,
+                            lineHeight = 28.sp,
+                            color = colors.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "صفحة ${toArabicIndic(pagerState.currentPage + 1)} من ${toArabicIndic(safeTotalPages)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.gold,
+                        )
+                    }
+
+                    TextButton(
+                        onClick = onSwitchToText,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("mushaf_switch_to_text"),
+                    ) {
+                        Text("نص", style = MaterialTheme.typography.labelLarge, color = colors.gold)
+                    }
+
+                    IconButton(
+                        onClick = onOpenAttribution,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("mushaf_info_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Info,
+                            contentDescription = "بيانات المصحف",
+                            tint = colors.muted,
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onToggleBookmark,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("mushaf_toggle_bookmark_button"),
+                    ) {
+                        Icon(
+                            imageVector = if (isBookmarked) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
+                            contentDescription = if (isBookmarked) "إزالة العلامة" else "حفظ علامة للصفحة",
+                            tint = colors.gold,
+                        )
+                    }
+                }
+            }
+        }
+
+        HorizontalPager(
+            state = pagerState,
+            userScrollEnabled = currentPageZoom <= 1.03f,
+            beyondViewportPageCount = 1,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .testTag("mushaf_pager"),
+        ) { pageIndex ->
+            val pageNumber = pageIndex + 1
+            ZoomableMushafPage(
+                pageNumber = pageNumber,
+                isCurrentPage = pageIndex == pagerState.currentPage,
+                zoomResetSignal = zoomResetSignal,
+                loadBitmap = loadBitmap,
+                onZoomChanged = { scale ->
+                    if (pageIndex == pagerState.currentPage) {
+                        currentPageZoom = scale
+                    }
+                },
+                onSingleTap = { showOverlayControls = !showOverlayControls },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = showOverlayControls,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            Surface(
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                shape = RoundedCornerShape(18.dp),
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.border),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    TextButton(
+                        onClick = {
+                            val prev = (pagerState.currentPage - 1).coerceAtLeast(0)
+                            scope.launch { pagerState.animateScrollToPage(prev) }
+                        },
+                        enabled = pagerState.currentPage > 0,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("mushaf_prev_page_button"),
+                    ) {
+                        Text(
+                            text = "السابقة",
+                            color = if (pagerState.currentPage > 0) colors.text else colors.muted.copy(alpha = 0.4f),
+                        )
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = onOpenSurahIndex,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("mushaf_index_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.FormatListBulleted,
+                                contentDescription = "فهرس السور",
+                                tint = colors.gold,
+                            )
+                        }
+
+                        IconButton(
+                            onClick = onOpenSearch,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("mushaf_search_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = "بحث في القرآن",
+                                tint = colors.gold,
+                            )
+                        }
+
+                        IconButton(
+                            onClick = onOpenBookmarks,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("mushaf_bookmarks_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Bookmarks,
+                                contentDescription = "العلامات وموضع التلاوة",
+                                tint = colors.gold,
+                            )
+                        }
+
+                        if (currentPageZoom > 1.03f) {
+                            IconButton(
+                                onClick = {
+                                    zoomResetSignal += 1
+                                    currentPageZoom = 1f
+                                },
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.ZoomOutMap,
+                                    contentDescription = "إعادة ضبط التكبير",
+                                    tint = colors.muted,
+                                )
+                            }
+                        }
+                    }
+
+                    TextButton(
+                        onClick = {
+                            val next = (pagerState.currentPage + 1).coerceAtMost(safeTotalPages - 1)
+                            scope.launch { pagerState.animateScrollToPage(next) }
+                        },
+                        enabled = pagerState.currentPage < safeTotalPages - 1,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("mushaf_next_page_button"),
+                    ) {
+                        Text(
+                            text = "التالية",
+                            color = if (pagerState.currentPage < safeTotalPages - 1) colors.text else colors.muted.copy(alpha = 0.4f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ZoomableMushafPage(
+    pageNumber: Int,
+    isCurrentPage: Boolean,
+    zoomResetSignal: Int,
+    loadBitmap: suspend (Int) -> Result<Bitmap>,
+    onZoomChanged: (Float) -> Unit,
+    onSingleTap: () -> Unit,
+) {
+    val colors = DuljahThemeTokens.colors
+    val density = LocalDensity.current
+
+    var bitmap by remember(pageNumber) { mutableStateOf<Bitmap?>(null) }
+    var loadError by remember(pageNumber) { mutableStateOf<String?>(null) }
+    var reloadKey by remember(pageNumber) { mutableIntStateOf(0) }
+
+    var scale by remember(pageNumber) { mutableFloatStateOf(1f) }
+    var offset by remember(pageNumber) { mutableStateOf(Offset.Zero) }
+
+    LaunchedEffect(zoomResetSignal, isCurrentPage) {
+        if (!isCurrentPage || zoomResetSignal > 0) {
+            scale = 1f
+            offset = Offset.Zero
+            onZoomChanged(1f)
+        }
+    }
+
+    LaunchedEffect(pageNumber, reloadKey) {
+        loadError = null
+        loadBitmap(pageNumber)
+            .onSuccess { bmp -> bitmap = bmp }
+            .onFailure { err -> loadError = err.message ?: "تعذّر تحميل صفحة $pageNumber" }
+    }
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background),
+        contentAlignment = Alignment.Center,
+    ) {
+        val maxWidthPx = with(density) { maxWidth.toPx() }
+        val maxHeightPx = with(density) { maxHeight.toPx() }
+        val currentBitmap = bitmap
+        val currentError = loadError
+
+        when {
+            currentBitmap != null -> {
+                Image(
+                    bitmap = currentBitmap.asImageBitmap(),
+                    contentDescription = "صفحة $pageNumber من المصحف الشريف",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            translationX = offset.x
+                            translationY = offset.y
+                        }
+                        .pointerInput(pageNumber) {
+                            detectTapGestures(
+                                onTap = { onSingleTap() },
+                                onDoubleTap = {
+                                    if (scale > 1.05f) {
+                                        scale = 1f
+                                        offset = Offset.Zero
+                                    } else {
+                                        scale = 2.2f
+                                    }
+                                    onZoomChanged(scale)
+                                },
+                            )
+                        }
+                        .pointerInput(pageNumber, maxWidthPx, maxHeightPx) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false)
+                                do {
+                                    val event = awaitPointerEvent()
+                                    val zoomChange = event.calculateZoom()
+                                    val panChange = event.calculatePan()
+                                    val centroidSize = event.calculateCentroidSize(useCurrent = false)
+                                    val pointerCount = event.changes.count { it.pressed }
+
+                                    if (pointerCount >= 2 || scale > 1.03f) {
+                                        if (zoomChange != 1f || centroidSize > 0f || scale > 1.03f) {
+                                            val nextScale = (scale * zoomChange).coerceIn(1f, 3.8f)
+                                            val maxOffsetX = (maxWidthPx * (nextScale - 1f)) / 2f
+                                            val maxOffsetY = (maxHeightPx * (nextScale - 1f)) / 2f
+                                            val nextOffset = if (nextScale <= 1.02f) {
+                                                Offset.Zero
+                                            } else {
+                                                Offset(
+                                                    x = (offset.x + panChange.x).coerceIn(-maxOffsetX, maxOffsetX),
+                                                    y = (offset.y + panChange.y).coerceIn(-maxOffsetY, maxOffsetY),
+                                                )
+                                            }
+                                            scale = nextScale
+                                            offset = nextOffset
+                                            onZoomChanged(nextScale)
+                                            if (pointerCount >= 2 || nextScale > 1.03f) {
+                                                event.changes.forEach { it.consume() }
+                                            }
+                                        }
+                                    }
+                                } while (event.changes.any { it.pressed })
+                            }
+                        },
+                )
+            }
+
+            currentError != null -> {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = currentError,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.muted,
+                        textAlign = TextAlign.Center,
+                    )
+                    TextButton(onClick = { reloadKey += 1 }) {
+                        Text("إعادة المحاولة", color = colors.gold)
+                    }
+                }
+            }
+
+            else -> {
+                CircularProgressIndicator(color = colors.gold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MushafUthmaniTextReader(
+    currentSurah: SurahIndexEntry?,
+    currentPage: Int,
+    verses: List<QuranVerse>,
+    isLoading: Boolean,
+    highlightedAyah: Int?,
+    scrollToAyahRequest: Pair<Int, Int>?,
+    bookmarks: List<MushafBookmark>,
+    fontScale: Float,
+    hasPageImages: Boolean,
+    onConsumeScrollRequest: () -> Unit,
+    onVisibleAyahChanged: (Int) -> Unit,
+    onToggleAyahBookmark: (Int) -> Unit,
+    onPrevSurah: () -> Unit,
+    onNextSurah: () -> Unit,
+    onDecreaseFont: () -> Unit,
+    onIncreaseFont: () -> Unit,
+    onSwitchToImage: () -> Unit,
+    onOpenSurahIndex: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenBookmarks: () -> Unit,
+    onOpenAttribution: () -> Unit,
+) {
+    val colors = DuljahThemeTokens.colors
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(scrollToAyahRequest, verses) {
+        val req = scrollToAyahRequest ?: return@LaunchedEffect
+        if (currentSurah?.number == req.first && verses.isNotEmpty()) {
+            val idx = verses.indexOfFirst { it.ayahNumber == req.second }.coerceAtLeast(0)
+            listState.scrollToItem(idx)
+            onConsumeScrollRequest()
+        }
+    }
+
+    LaunchedEffect(listState, verses) {
+        snapshotFlow { listState.firstVisibleItemIndex }
+            .distinctUntilChanged()
+            .collect { idx ->
+                verses.getOrNull(idx)?.let { onVisibleAyahChanged(it.ayahNumber) }
+            }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Surface(
+            modifier = Modifier
+                .widthIn(max = 760.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            shape = RoundedCornerShape(18.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.border),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(onClick = onOpenSurahIndex),
+                ) {
+                    Text(
+                        text = currentSurah?.let { "سورة ${it.nameArabic}" } ?: "المصحف الشريف",
+                        fontFamily = AmiriFontFamily,
+                        fontSize = 20.sp,
+                        color = colors.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "نص المصحف · صفحة ${toArabicIndic(currentPage)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.gold,
+                    )
+                }
+
+                IconButton(onClick = onDecreaseFont, modifier = Modifier.size(48.dp)) {
+                    Text("أ-", style = MaterialTheme.typography.labelLarge, color = colors.text)
+                }
+                IconButton(onClick = onIncreaseFont, modifier = Modifier.size(48.dp)) {
+                    Text("أ+", style = MaterialTheme.typography.labelLarge, color = colors.gold)
+                }
+                if (hasPageImages) {
+                    TextButton(
+                        onClick = onSwitchToImage,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("mushaf_switch_to_image"),
+                    ) {
+                        Text("مصوّر", style = MaterialTheme.typography.labelLarge, color = colors.gold)
+                    }
+                }
+                IconButton(onClick = onOpenAttribution, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Outlined.Info, contentDescription = "بيانات المصحف", tint = colors.muted)
+                }
+            }
+        }
+
+        if (isLoading) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator(color = colors.gold)
+            }
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(verses, key = { "${it.surahNumber}:${it.ayahNumber}" }) { verse ->
+                    val isHighlighted = highlightedAyah == verse.ayahNumber
+                    val isBookmarked = bookmarks.any {
+                        it.surahNumber == verse.surahNumber && it.ayahNumber == verse.ayahNumber
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isHighlighted) colors.gold.copy(alpha = 0.14f) else colors.surface,
+                        border = BorderStroke(1.dp, if (isHighlighted) colors.gold else colors.border),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "آية ${toArabicIndic(verse.ayahNumber)}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colors.gold,
+                                )
+                                IconButton(
+                                    onClick = { onToggleAyahBookmark(verse.ayahNumber) },
+                                    modifier = Modifier.size(40.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = if (isBookmarked) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
+                                        contentDescription = "علامة الآية",
+                                        tint = colors.gold,
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "${verse.textUthmani} ﴿${toArabicIndic(verse.ayahNumber)}﴾",
+                                fontFamily = AmiriFontFamily,
+                                fontSize = (24f * fontScale).sp,
+                                lineHeight = (40f * fontScale).sp,
+                                color = colors.text,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Surface(
+            modifier = Modifier
+                .widthIn(max = 760.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            shape = RoundedCornerShape(18.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.border),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                TextButton(
+                    onClick = onPrevSurah,
+                    enabled = (currentSurah?.number ?: 1) > 1,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text("السابقة", color = colors.text)
+                }
+
+                Row {
+                    IconButton(onClick = onOpenSurahIndex, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.FormatListBulleted,
+                            contentDescription = "فهرس السور",
+                            tint = colors.gold,
+                        )
+                    }
+                    IconButton(onClick = onOpenSearch, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = "بحث",
+                            tint = colors.gold,
+                        )
+                    }
+                    IconButton(onClick = onOpenBookmarks, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            imageVector = Icons.Outlined.Bookmarks,
+                            contentDescription = "العلامات",
+                            tint = colors.gold,
+                        )
+                    }
+                }
+
+                TextButton(
+                    onClick = onNextSurah,
+                    enabled = (currentSurah?.number ?: 1) < 114,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text("التالية", color = colors.text)
+                }
+            }
+        }
+    }
+}
+
+private fun toArabicIndic(number: Int): String {
+    val digits = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
+    return number.toString().map { ch ->
+        if (ch in '0'..'9') digits[ch - '0'] else ch
+    }.joinToString("")
+}

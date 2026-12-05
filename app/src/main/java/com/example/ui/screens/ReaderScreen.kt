@@ -1,0 +1,580 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.DuljahDataRepository
+import com.example.model.DailyProgress
+import com.example.model.DhikrItem
+import com.example.model.DuljahSettings
+import com.example.model.ReadingBookmark
+import com.example.model.SectionId
+import com.example.ui.components.DuljahCard
+import com.example.ui.components.performGentleHaptic
+import com.example.ui.theme.AmiriFontFamily
+import com.example.ui.theme.DuljahThemeTokens
+import com.example.ui.theme.NaskhFontFamily
+import com.example.ui.viewmodel.ReaderUiState
+import kotlinx.coroutines.launch
+
+const val OPENING_WIRD_AYAH = "﴿وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ عَلَيْهِ تَوَكَّلْتُ وَإِلَيْهِ أُنِيبُ﴾"
+const val CLOSING_WIRD_AYAH = "﴿الْحَمْدُ لِلَّهِ الَّذِي هَدَانَا لِهَذَا وَمَا كُنَّا لِنَهْتَدِيَ لَوْلا أَنْ هَدَانَا اللَّهُ﴾"
+
+fun SectionId.hasOpeningClosingAyahs(): Boolean = when (this) {
+    SectionId.MORNING,
+    SectionId.EVENING,
+    SectionId.NIGHT,
+    SectionId.OPENING_MORNING,
+    SectionId.SUPPLICATIONS -> true
+    else -> false
+}
+
+@Composable
+fun ReaderScreen(
+    uiState: ReaderUiState,
+    settings: DuljahSettings,
+    sirAlAsrarBookmark: ReadingBookmark,
+    onBack: () -> Unit,
+    onToggleTashkeel: () -> Unit,
+    onCycleFontScale: () -> Unit,
+    onIncrementDhikr: (String) -> Unit,
+    onSaveSirBookmark: (Int, Int, Float) -> Unit,
+    onRetry: () -> Unit,
+    onResetDhikr: (String) -> Unit = {},
+    progress: DailyProgress = DailyProgress(),
+    showBackButton: Boolean = true,
+    onSwitchToImageMode: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DuljahThemeTokens.colors
+    val view = LocalView.current
+    val haptic = LocalHapticFeedback.current
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var savedBookmarkFeedback by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        when (uiState) {
+            is ReaderUiState.Loading -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = colors.gold)
+                }
+            }
+
+            is ReaderUiState.Error -> {
+                Box(
+                    modifier = Modifier
+                        .widthIn(max = 520.dp)
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    DuljahCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.ErrorOutline,
+                                contentDescription = null,
+                                tint = colors.danger,
+                                modifier = Modifier.size(34.dp),
+                            )
+                            Text(
+                                text = uiState.message,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.text,
+                                textAlign = TextAlign.Center,
+                            )
+                            Button(
+                                onClick = onRetry,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colors.gold,
+                                    contentColor = colors.onGold,
+                                ),
+                            ) {
+                                Text("إعادة المحاولة")
+                            }
+                        }
+                    }
+                }
+            }
+
+            is ReaderUiState.Ready -> {
+                val section = uiState.section
+                val items = uiState.items
+                val isSir = section.id == SectionId.SIR_AL_ASRAR
+                val showAyahFraming = section.id.hasOpeningClosingAyahs()
+
+                LaunchedEffect(section.id, sirAlAsrarBookmark.hasSavedBookmark) {
+                    if (isSir && sirAlAsrarBookmark.hasSavedBookmark && items.isNotEmpty()) {
+                        val idx = sirAlAsrarBookmark.itemIndex.coerceIn(0, items.lastIndex)
+                        listState.scrollToItem(idx, sirAlAsrarBookmark.itemOffset)
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .widthIn(max = 760.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.surface,
+                    border = BorderStroke(1.dp, colors.border),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (showBackButton) {
+                            IconButton(
+                                onClick = onBack,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("reader_back_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = "رجوع",
+                                    tint = colors.text,
+                                )
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = section.title,
+                                fontFamily = AmiriFontFamily,
+                                fontSize = 21.sp,
+                                color = colors.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = section.subtitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+
+                        if (onSwitchToImageMode != null) {
+                            TextButton(
+                                onClick = onSwitchToImageMode,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("sir_switch_to_image"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.PhotoLibrary,
+                                    contentDescription = null,
+                                    tint = colors.gold,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("مصوّر", color = colors.gold)
+                            }
+                        }
+
+                        TextButton(
+                            onClick = onToggleTashkeel,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("reader_tashkeel_toggle"),
+                        ) {
+                            Text(
+                                text = if (settings.showTashkeel) "تشكيل ✓" else "بلا تشكيل",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.gold,
+                            )
+                        }
+
+                        IconButton(
+                            onClick = onCycleFontScale,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("reader_font_scale_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.FormatSize,
+                                contentDescription = "تغيير حجم الخط",
+                                tint = colors.gold,
+                            )
+                        }
+
+                        if (isSir) {
+                            IconButton(
+                                onClick = {
+                                    val firstIdx = listState.firstVisibleItemIndex
+                                    val offset = listState.firstVisibleItemScrollOffset
+                                    val pct = if (items.isNotEmpty()) ((firstIdx + 1).toFloat() / items.size) * 100f else 0f
+                                    onSaveSirBookmark(firstIdx, offset, pct)
+                                    savedBookmarkFeedback = true
+                                    scope.launch {
+                                        kotlinx.coroutines.delay(1800)
+                                        savedBookmarkFeedback = false
+                                    }
+                                },
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.BookmarkBorder,
+                                    contentDescription = "حفظ موضع القراءة",
+                                    tint = colors.gold,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (savedBookmarkFeedback) {
+                    Text(
+                        text = "تم حفظ موضع القراءة",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.success,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .widthIn(max = 760.dp)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (showAyahFraming) {
+                        item(key = "opening_ayah") {
+                            WirdAyahBanner(
+                                label = "جملة استفتاحية",
+                                ayah = OPENING_WIRD_AYAH,
+                                fontScale = settings.fontScale,
+                                modifier = Modifier.testTag("reader_opening_ayah"),
+                            )
+                        }
+                    }
+
+                    items(items, key = { it.id }) { item ->
+                        val countDone = progress.itemProgress[item.id] ?: 0
+                        DhikrItemCard(
+                            item = item,
+                            countDone = countDone,
+                            showTashkeel = settings.showTashkeel,
+                            fontScale = settings.fontScale,
+                            isLongReading = section.id.isLongReading,
+                            onTapCount = {
+                                val willComplete = countDone + 1 >= item.count
+                                performGentleHaptic(settings.haptics, view, haptic, strong = willComplete)
+                                onIncrementDhikr(item.id)
+                            },
+                            onResetCount = { onResetDhikr(item.id) },
+                        )
+                    }
+
+                    if (showAyahFraming) {
+                        item(key = "closing_ayah") {
+                            WirdAyahBanner(
+                                label = "جملة ختامية",
+                                ayah = CLOSING_WIRD_AYAH,
+                                fontScale = settings.fontScale,
+                                modifier = Modifier.testTag("reader_closing_ayah"),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WirdAyahBanner(
+    label: String,
+    ayah: String,
+    fontScale: Float,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DuljahThemeTokens.colors
+    DuljahCard(
+        modifier = modifier.fillMaxWidth(),
+        borderColor = colors.gold.copy(alpha = 0.45f),
+        backgroundColor = colors.gold.copy(alpha = 0.08f),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.gold,
+            )
+            Text(
+                text = ayah,
+                style = TextStyle(
+                    fontFamily = NaskhFontFamily,
+                    fontSize = (21f * fontScale).sp,
+                    lineHeight = (36f * fontScale).sp,
+                    textDirection = TextDirection.Rtl,
+                    textAlign = TextAlign.Center,
+                ),
+                color = colors.text,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DhikrItemCard(
+    item: DhikrItem,
+    countDone: Int,
+    showTashkeel: Boolean,
+    fontScale: Float,
+    isLongReading: Boolean,
+    onTapCount: () -> Unit,
+    onResetCount: () -> Unit,
+) {
+    val colors = DuljahThemeTokens.colors
+    val target = item.count.coerceAtLeast(1)
+    val completed = countDone >= target
+    val displayText = remember(item.text, showTashkeel) {
+        DuljahDataRepository.formatText(item.text, showTashkeel)
+    }
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        DuljahCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .let { base ->
+                    if (!isLongReading) base.clickable(onClick = onTapCount) else base
+                }
+                .testTag("dhikr_card_${item.id}"),
+            borderColor = when {
+                completed && !isLongReading -> colors.success.copy(alpha = 0.65f)
+                !isLongReading && target > 1 -> colors.gold.copy(alpha = 0.4f)
+                else -> colors.border
+            },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            textDirection = TextDirection.Rtl,
+                        ),
+                        color = colors.gold,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (!isLongReading) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (completed) colors.success.copy(alpha = 0.16f) else colors.surfaceAlt,
+                            border = BorderStroke(1.dp, if (completed) colors.success else colors.border),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                if (completed) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.CheckCircle,
+                                        contentDescription = null,
+                                        tint = colors.success,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                                Text(
+                                    text = "${toArabicIndic(countDone)} / ${toArabicIndic(target)}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (completed) colors.success else colors.text,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Text(
+                    text = displayText,
+                    style = TextStyle(
+                        fontFamily = NaskhFontFamily,
+                        fontSize = (22f * fontScale).sp,
+                        lineHeight = (40f * fontScale).sp,
+                        textDirection = TextDirection.Rtl,
+                        textAlign = TextAlign.Start,
+                    ),
+                    color = colors.text,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                if (item.virtue.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = colors.surfaceAlt,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = item.virtue,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                textDirection = TextDirection.Rtl,
+                                textAlign = TextAlign.Start,
+                            ),
+                            color = colors.muted,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+
+                if (!isLongReading && target > 1) {
+                    val fraction = (countDone.toFloat() / target.toFloat()).coerceIn(0f, 1f)
+                    LinearProgressIndicator(
+                        progress = { fraction },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp)),
+                        color = if (completed) colors.success else colors.gold,
+                        trackColor = colors.surfaceAlt,
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Button(
+                            onClick = onTapCount,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (completed) colors.success.copy(alpha = 0.2f) else colors.gold,
+                                contentColor = if (completed) colors.success else colors.onGold,
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("dhikr_counter_button_${item.id}"),
+                        ) {
+                            val remaining = (target - countDone).coerceAtLeast(0)
+                            Text(
+                                text = if (completed) {
+                                    "اكتمل العدد (${toArabicIndic(countDone)}) · إضافة +"
+                                } else {
+                                    "عدّاد الذكر · المتبقي ${toArabicIndic(remaining)}"
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+
+                        if (countDone > 0) {
+                            IconButton(
+                                onClick = onResetCount,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("dhikr_reset_button_${item.id}"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Refresh,
+                                    contentDescription = "تصفير عداد ${item.title}",
+                                    tint = colors.muted,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun toArabicIndic(number: Int): String {
+    val digits = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
+    return number.toString().map { ch ->
+        if (ch in '0'..'9') digits[ch - '0'] else ch
+    }.joinToString("")
+}

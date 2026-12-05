@@ -1,0 +1,10 @@
+{
+  "edition_id": "madinah_mushaf_604_png",
+  "edition_name": "مصحف المدينة المنورة · ٦٠٤ صفحة",
+  "total_pages": 604,
+  "page_image_extension": "png",
+  "page_filename_digits": 3,
+  "source": "Miftah-Fentaw/Quran-Images (based on GovarJabbar/Quran-PNG & quran.com-images)",
+  "license": "MIT License (Images) + CC BY 3.0 (Tanzil Uthmani Text & Page Metadata)",
+  "license_verified": true
+}
