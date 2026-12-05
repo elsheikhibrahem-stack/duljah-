@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "دلجة",
+    "slug": "duljah",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "duljah",
+    "android": { "package": "com.aistudio.duljah" },
+    "ios": { "bundleIdentifier": "com.aistudio.duljah" }
+  }
+}
