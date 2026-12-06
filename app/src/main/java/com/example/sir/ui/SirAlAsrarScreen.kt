@@ -34,13 +34,17 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FindInPage
+import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.ZoomOutMap
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material3.Button
@@ -72,6 +76,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,7 +86,9 @@ import com.example.model.DuljahSettings
 import com.example.model.ReadingBookmark
 import com.example.sir.model.SirBookStatus
 import com.example.sir.model.SirChapterEntry
+import com.example.sir.model.SirReadingMode
 import com.example.ui.components.DuljahCard
+import com.example.ui.screens.LocalAssetHtmlWebView
 import com.example.ui.screens.ReaderScreen
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.DuljahThemeTokens
@@ -110,29 +117,52 @@ fun SirAlAsrarScreen(
     val lastSavedChapterName by viewModel.lastSavedChapterName.collectAsStateWithLifecycle()
     val currentChapter by viewModel.currentChapter.collectAsStateWithLifecycle()
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
-    val preferImageMode by viewModel.preferImageMode.collectAsStateWithLifecycle()
+    val readingMode by viewModel.readingMode.collectAsStateWithLifecycle()
 
     var showChapterIndex by rememberSaveable { mutableStateOf(false) }
     var showGoToPage by rememberSaveable { mutableStateOf(false) }
     var showBookmarks by rememberSaveable { mutableStateOf(false) }
     var showInfoSheet by rememberSaveable { mutableStateOf(false) }
 
-    if (!preferImageMode) {
-        ReaderScreen(
-            uiState = readerUiState,
-            settings = settings,
-            sirAlAsrarBookmark = sirTextBookmark,
-            onBack = onBack,
-            onToggleTashkeel = onToggleTashkeel,
-            onCycleFontScale = onCycleFontScale,
-            onIncrementDhikr = {},
-            onSaveSirBookmark = onSaveSirTextBookmark,
-            onRetry = onRetryText,
-            showBackButton = showBackButton,
-            onSwitchToImageMode = { viewModel.setImageReaderMode(true) },
-            modifier = modifier,
-        )
-        return
+    when (readingMode) {
+        SirReadingMode.TEXT -> {
+            ReaderScreen(
+                uiState = readerUiState,
+                settings = settings,
+                sirAlAsrarBookmark = sirTextBookmark,
+                onBack = onBack,
+                onToggleTashkeel = onToggleTashkeel,
+                onCycleFontScale = onCycleFontScale,
+                onIncrementDhikr = {},
+                onSaveSirBookmark = onSaveSirTextBookmark,
+                onRetry = onRetryText,
+                showBackButton = showBackButton,
+                topModeSlot = {
+                    SirReadingModeBar(
+                        currentMode = readingMode,
+                        onSelectMode = viewModel::setReadingMode,
+                    )
+                },
+                modifier = modifier,
+            )
+            return
+        }
+
+        SirReadingMode.INTERACTIVE -> {
+            SirInteractiveReader(
+                readingMode = readingMode,
+                settings = settings,
+                showBackButton = showBackButton,
+                onBack = onBack,
+                onToggleTashkeel = onToggleTashkeel,
+                onCycleFontScale = onCycleFontScale,
+                onSelectMode = viewModel::setReadingMode,
+                modifier = modifier,
+            )
+            return
+        }
+
+        SirReadingMode.IMAGE -> Unit
     }
 
     Box(
@@ -183,7 +213,7 @@ fun SirAlAsrarScreen(
                                 color = colors.text,
                                 textAlign = TextAlign.Center,
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(
                                     onClick = viewModel::refreshBook,
                                     colors = ButtonDefaults.buttonColors(
@@ -193,8 +223,11 @@ fun SirAlAsrarScreen(
                                 ) {
                                     Text("إعادة المحاولة")
                                 }
-                                TextButton(onClick = { viewModel.setImageReaderMode(false) }) {
-                                    Text("فتح النسخة النصية", color = colors.gold)
+                                TextButton(onClick = { viewModel.setReadingMode(SirReadingMode.INTERACTIVE) }) {
+                                    Text("التفاعلي", color = colors.gold)
+                                }
+                                TextButton(onClick = { viewModel.setReadingMode(SirReadingMode.TEXT) }) {
+                                    Text("النص", color = colors.gold)
                                 }
                             }
                         }
@@ -212,12 +245,13 @@ fun SirAlAsrarScreen(
                     currentPage = currentPage,
                     currentChapter = currentChapter,
                     isBookmarked = isBookmarked,
+                    readingMode = readingMode,
                     loadBitmap = viewModel::loadPageBitmap,
                     onPageChanged = viewModel::onPageSelected,
                     showBackButton = showBackButton,
                     onBack = onBack,
                     onToggleBookmark = { viewModel.toggleBookmark(currentPage) },
-                    onSwitchToText = { viewModel.setImageReaderMode(false) },
+                    onSelectMode = viewModel::setReadingMode,
                     onOpenIndex = { showChapterIndex = true },
                     onOpenGoToPage = { showGoToPage = true },
                     onOpenBookmarks = { showBookmarks = true },
@@ -269,17 +303,200 @@ fun SirAlAsrarScreen(
 }
 
 @Composable
+private fun SirReadingModeBar(
+    currentMode: SirReadingMode,
+    onSelectMode: (SirReadingMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DuljahThemeTokens.colors
+    Surface(
+        modifier = modifier
+            .widthIn(max = 760.dp)
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.border),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SirReadingMode.entries.forEach { mode ->
+                val selected = mode == currentMode
+                val icon = when (mode) {
+                    SirReadingMode.IMAGE -> Icons.Outlined.PhotoLibrary
+                    SirReadingMode.INTERACTIVE -> Icons.Outlined.TouchApp
+                    SirReadingMode.TEXT -> Icons.AutoMirrored.Outlined.Article
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (selected) colors.gold else colors.surfaceAlt.copy(alpha = 0.55f),
+                    border = if (selected) null else BorderStroke(1.dp, colors.border.copy(alpha = 0.6f)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clickable { onSelectMode(mode) }
+                        .testTag("sir_mode_${mode.name.lowercase()}"),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = if (selected) colors.onGold else colors.muted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = mode.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) colors.onGold else colors.text,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SirInteractiveReader(
+    readingMode: SirReadingMode,
+    settings: DuljahSettings,
+    showBackButton: Boolean,
+    onBack: () -> Unit,
+    onToggleTashkeel: () -> Unit,
+    onCycleFontScale: () -> Unit,
+    onSelectMode: (SirReadingMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DuljahThemeTokens.colors
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        SirReadingModeBar(
+            currentMode = readingMode,
+            onSelectMode = onSelectMode,
+        )
+
+        Surface(
+            modifier = Modifier
+                .widthIn(max = 760.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 4.dp),
+            shape = RoundedCornerShape(18.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.border),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (showBackButton) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("sir_interactive_back_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "رجوع",
+                            tint = colors.text,
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "ورد سر الأسرار التفاعلي",
+                        fontFamily = AmiriFontFamily,
+                        fontSize = 20.sp,
+                        color = colors.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "النسخة التفاعلية · ٢٨ عدادًا للذكر",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                TextButton(
+                    onClick = onToggleTashkeel,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("sir_interactive_tashkeel_toggle"),
+                ) {
+                    Text(
+                        text = if (settings.showTashkeel) "تشكيل ✓" else "بلا تشكيل",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.gold,
+                    )
+                }
+
+                IconButton(
+                    onClick = onCycleFontScale,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("sir_interactive_font_scale_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.FormatSize,
+                        contentDescription = "تغيير حجم الخط",
+                        tint = colors.gold,
+                    )
+                }
+            }
+        }
+
+        LocalAssetHtmlWebView(
+            assetName = "wird_sir_al_asrar.html",
+            isDark = colors.isDark,
+            fontScale = settings.fontScale,
+            showTashkeel = settings.showTashkeel,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .testTag("sir_interactive_webview"),
+        )
+    }
+}
+
+@Composable
 private fun SirReadyImageReader(
     totalPages: Int,
     currentPage: Int,
     currentChapter: SirChapterEntry,
     isBookmarked: Boolean,
+    readingMode: SirReadingMode,
     loadBitmap: suspend (Int, Int) -> Result<Bitmap>,
     onPageChanged: (Int) -> Unit,
     showBackButton: Boolean,
     onBack: () -> Unit,
     onToggleBookmark: () -> Unit,
-    onSwitchToText: () -> Unit,
+    onSelectMode: (SirReadingMode) -> Unit,
     onOpenIndex: () -> Unit,
     onOpenGoToPage: () -> Unit,
     onOpenBookmarks: () -> Unit,
@@ -324,94 +541,95 @@ private fun SirReadyImageReader(
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically(),
         ) {
-            Surface(
-                modifier = Modifier
-                    .widthIn(max = 760.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                shape = RoundedCornerShape(18.dp),
-                color = colors.surface,
-                border = BorderStroke(1.dp, colors.border),
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Row(
+                SirReadingModeBar(
+                    currentMode = readingMode,
+                    onSelectMode = onSelectMode,
+                )
+
+                Surface(
                     modifier = Modifier
+                        .widthIn(max = 760.dp)
                         .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .padding(horizontal = 14.dp, vertical = 4.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.surface,
+                    border = BorderStroke(1.dp, colors.border),
                 ) {
-                    if (showBackButton) {
-                        IconButton(
-                            onClick = onBack,
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        if (showBackButton) {
+                            IconButton(
+                                onClick = onBack,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("sir_back_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = "رجوع",
+                                    tint = colors.text,
+                                )
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+
+                        Column(
                             modifier = Modifier
-                                .size(48.dp)
-                                .testTag("sir_back_button"),
+                                .weight(1f)
+                                .clickable(onClick = onOpenIndex)
+                                .padding(horizontal = 4.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = "رجوع",
-                                tint = colors.text,
+                            Text(
+                                text = currentChapter.title,
+                                fontFamily = AmiriFontFamily,
+                                fontSize = 19.sp,
+                                lineHeight = 27.sp,
+                                color = colors.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "صفحة ${toArabicIndic(pagerState.currentPage + 1)} من ${toArabicIndic(safeTotalPages)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.gold,
                             )
                         }
-                    } else {
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
 
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(onClick = onOpenIndex)
-                            .padding(horizontal = 4.dp),
-                    ) {
-                        Text(
-                            text = currentChapter.title,
-                            fontFamily = AmiriFontFamily,
-                            fontSize = 19.sp,
-                            lineHeight = 27.sp,
-                            color = colors.text,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = "صفحة ${toArabicIndic(pagerState.currentPage + 1)} من ${toArabicIndic(safeTotalPages)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.gold,
-                        )
-                    }
+                        IconButton(
+                            onClick = onOpenInfo,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("sir_info_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = "بيانات النسخة المصوّرة",
+                                tint = colors.muted,
+                            )
+                        }
 
-                    TextButton(
-                        onClick = onSwitchToText,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("sir_switch_to_text"),
-                    ) {
-                        Text("نص", style = MaterialTheme.typography.labelLarge, color = colors.gold)
-                    }
-
-                    IconButton(
-                        onClick = onOpenInfo,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("sir_info_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Info,
-                            contentDescription = "بيانات النسخة المصوّرة",
-                            tint = colors.muted,
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onToggleBookmark,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("sir_toggle_bookmark_button"),
-                    ) {
-                        Icon(
-                            imageVector = if (isBookmarked) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
-                            contentDescription = if (isBookmarked) "إزالة العلامة" else "حفظ علامة للصفحة",
-                            tint = colors.gold,
-                        )
+                        IconButton(
+                            onClick = onToggleBookmark,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("sir_toggle_bookmark_button"),
+                        ) {
+                            Icon(
+                                imageVector = if (isBookmarked) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
+                                contentDescription = if (isBookmarked) "إزالة العلامة" else "حفظ علامة للصفحة",
+                                tint = colors.gold,
+                            )
+                        }
                     }
                 }
             }

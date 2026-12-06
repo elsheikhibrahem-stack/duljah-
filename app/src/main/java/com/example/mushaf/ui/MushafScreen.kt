@@ -23,12 +23,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -40,8 +42,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.ZoomOutMap
 import androidx.compose.material.icons.rounded.Bookmark
@@ -55,6 +59,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -68,14 +73,17 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -92,6 +100,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun MushafScreen(
     viewModel: MushafViewModel,
+    onToggleTheme: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = DuljahThemeTokens.colors
@@ -201,6 +210,7 @@ fun MushafScreen(
                         onPageChanged = viewModel::onPageSelected,
                         onToggleBookmark = viewModel::toggleCurrentBookmark,
                         onSwitchToText = { viewModel.setImageReaderMode(false) },
+                        onToggleTheme = onToggleTheme,
                         onOpenSurahIndex = { showSurahIndex = true },
                         onOpenSearch = { showSearch = true },
                         onOpenBookmarks = { showBookmarks = true },
@@ -227,6 +237,7 @@ fun MushafScreen(
                         onDecreaseFont = viewModel::decreaseReaderFont,
                         onIncreaseFont = viewModel::increaseReaderFont,
                         onSwitchToImage = { viewModel.setImageReaderMode(true) },
+                        onToggleTheme = onToggleTheme,
                         onOpenSurahIndex = { showSurahIndex = true },
                         onOpenSearch = { showSearch = true },
                         onOpenBookmarks = { showBookmarks = true },
@@ -289,12 +300,17 @@ private fun MushafImageReader(
     onPageChanged: (Int) -> Unit,
     onToggleBookmark: () -> Unit,
     onSwitchToText: () -> Unit,
+    onToggleTheme: (() -> Unit)?,
     onOpenSurahIndex: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenAttribution: () -> Unit,
 ) {
     val colors = DuljahThemeTokens.colors
+    val isNightMode = colors.isDark
+    val stageBackground = if (isNightMode) Color.Black else MushafLightPaperColor
+    val barSurfaceColor = if (isNightMode) Color(0xFF0E1319) else colors.surface
+    val barBorderColor = if (isNightMode) Color(0xFF283747) else colors.border
     val scope = rememberCoroutineScope()
     val safeTotalPages = totalPages.coerceAtLeast(1)
 
@@ -325,7 +341,7 @@ private fun MushafImageReader(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background),
+            .background(stageBackground),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AnimatedVisibility(
@@ -339,8 +355,8 @@ private fun MushafImageReader(
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 6.dp),
                 shape = RoundedCornerShape(18.dp),
-                color = colors.surface,
-                border = BorderStroke(1.dp, colors.border),
+                color = barSurfaceColor,
+                border = BorderStroke(1.dp, barBorderColor),
             ) {
                 Row(
                     modifier = Modifier
@@ -369,6 +385,21 @@ private fun MushafImageReader(
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.gold,
                         )
+                    }
+
+                    if (onToggleTheme != null) {
+                        IconButton(
+                            onClick = onToggleTheme,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("mushaf_theme_toggle_button"),
+                        ) {
+                            Icon(
+                                imageVector = if (isNightMode) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                                contentDescription = if (isNightMode) "التبديل إلى الوضع النهاري" else "التبديل إلى الوضع الليلي",
+                                tint = colors.gold,
+                            )
+                        }
                     }
 
                     TextButton(
@@ -422,6 +453,7 @@ private fun MushafImageReader(
             ZoomableMushafPage(
                 pageNumber = pageNumber,
                 isCurrentPage = pageIndex == pagerState.currentPage,
+                isNightMode = isNightMode,
                 zoomResetSignal = zoomResetSignal,
                 loadBitmap = loadBitmap,
                 onZoomChanged = { scale ->
@@ -444,8 +476,8 @@ private fun MushafImageReader(
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 6.dp),
                 shape = RoundedCornerShape(18.dp),
-                color = colors.surface,
-                border = BorderStroke(1.dp, colors.border),
+                color = barSurfaceColor,
+                border = BorderStroke(1.dp, barBorderColor),
             ) {
                 Row(
                     modifier = Modifier
@@ -552,6 +584,7 @@ private fun MushafImageReader(
 private fun ZoomableMushafPage(
     pageNumber: Int,
     isCurrentPage: Boolean,
+    isNightMode: Boolean,
     zoomResetSignal: Int,
     loadBitmap: suspend (Int) -> Result<Bitmap>,
     onZoomChanged: (Float) -> Unit,
@@ -559,6 +592,8 @@ private fun ZoomableMushafPage(
 ) {
     val colors = DuljahThemeTokens.colors
     val density = LocalDensity.current
+    val pageStageBg = if (isNightMode) Color.Black else MushafLightPaperColor
+    val pageColorFilter = if (isNightMode) MushafNightColorFilter else null
 
     var bitmap by remember(pageNumber) { mutableStateOf<Bitmap?>(null) }
     var loadError by remember(pageNumber) { mutableStateOf<String?>(null) }
@@ -585,7 +620,7 @@ private fun ZoomableMushafPage(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background),
+            .background(pageStageBg),
         contentAlignment = Alignment.Center,
     ) {
         val maxWidthPx = with(density) { maxWidth.toPx() }
@@ -595,13 +630,23 @@ private fun ZoomableMushafPage(
 
         when {
             currentBitmap != null -> {
-                Image(
-                    bitmap = currentBitmap.asImageBitmap(),
-                    contentDescription = "صفحة $pageNumber من المصحف الشريف",
-                    contentScale = ContentScale.Fit,
+                val bmpRatio = (currentBitmap.width.toFloat() / currentBitmap.height.toFloat().coerceAtLeast(1f))
+                    .coerceIn(0.45f, 1.2f)
+                val targetRatio = if (pageNumber >= 3) bmpRatio * 1.13f else bmpRatio
+                val containerRatio = if (maxHeightPx > 0f) maxWidthPx / maxHeightPx else targetRatio
+                val (pageW, pageH) = if (containerRatio > targetRatio) {
+                    val h = maxHeight
+                    val w = h * targetRatio
+                    w to h
+                } else {
+                    val w = maxWidth
+                    val h = w / targetRatio
+                    w to h
+                }
+
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
                         .graphicsLayer {
                             scaleX = scale
                             scaleY = scale
@@ -656,7 +701,56 @@ private fun ZoomableMushafPage(
                                 } while (event.changes.any { it.pressed })
                             }
                         },
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (pageNumber >= 3) {
+                        val borderWidth = (pageW * 0.056f).coerceIn(12.dp, 30.dp)
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Row(
+                                modifier = Modifier
+                                    .size(width = pageW, height = pageH)
+                                    .background(pageStageBg)
+                                    .padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                MushafOrnateSideBorder(
+                                    isNightMode = isNightMode,
+                                    isLeftSide = true,
+                                    modifier = Modifier
+                                        .width(borderWidth)
+                                        .fillMaxHeight(),
+                                )
+                                Image(
+                                    bitmap = currentBitmap.asImageBitmap(),
+                                    contentDescription = "صفحة $pageNumber من المصحف الشريف",
+                                    contentScale = ContentScale.Fit,
+                                    colorFilter = pageColorFilter,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                                )
+                                MushafOrnateSideBorder(
+                                    isNightMode = isNightMode,
+                                    isLeftSide = false,
+                                    modifier = Modifier
+                                        .width(borderWidth)
+                                        .fillMaxHeight(),
+                                )
+                            }
+                        }
+                    } else {
+                        Image(
+                            bitmap = currentBitmap.asImageBitmap(),
+                            contentDescription = "صفحة $pageNumber من المصحف الشريف",
+                            contentScale = ContentScale.Fit,
+                            colorFilter = pageColorFilter,
+                            modifier = Modifier
+                                .size(width = pageW, height = pageH)
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                        )
+                    }
+                }
             }
 
             currentError != null -> {
@@ -703,12 +797,17 @@ private fun MushafUthmaniTextReader(
     onDecreaseFont: () -> Unit,
     onIncreaseFont: () -> Unit,
     onSwitchToImage: () -> Unit,
+    onToggleTheme: (() -> Unit)?,
     onOpenSurahIndex: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenAttribution: () -> Unit,
 ) {
     val colors = DuljahThemeTokens.colors
+    val isNightMode = colors.isDark
+    val stageBackground = if (isNightMode) Color.Black else colors.background
+    val cardSurface = if (isNightMode) Color(0xFF0C1118) else colors.surface
+    val ayahTextColor = if (isNightMode) Color.White else colors.text
     val listState = rememberLazyListState()
 
     LaunchedEffect(scrollToAyahRequest, verses) {
@@ -731,7 +830,7 @@ private fun MushafUthmaniTextReader(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background),
+            .background(stageBackground),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Surface(
@@ -740,7 +839,7 @@ private fun MushafUthmaniTextReader(
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 6.dp),
             shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
+            color = cardSurface,
             border = BorderStroke(1.dp, colors.border),
         ) {
             Row(
@@ -768,6 +867,21 @@ private fun MushafUthmaniTextReader(
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.gold,
                     )
+                }
+
+                if (onToggleTheme != null) {
+                    IconButton(
+                        onClick = onToggleTheme,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("mushaf_text_theme_toggle_button"),
+                    ) {
+                        Icon(
+                            imageVector = if (isNightMode) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                            contentDescription = if (isNightMode) "التبديل إلى الوضع النهاري" else "التبديل إلى الوضع الليلي",
+                            tint = colors.gold,
+                        )
+                    }
                 }
 
                 IconButton(onClick = onDecreaseFont, modifier = Modifier.size(48.dp)) {
@@ -818,7 +932,7 @@ private fun MushafUthmaniTextReader(
                     }
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isHighlighted) colors.gold.copy(alpha = 0.14f) else colors.surface,
+                        color = if (isHighlighted) colors.gold.copy(alpha = 0.14f) else cardSurface,
                         border = BorderStroke(1.dp, if (isHighlighted) colors.gold else colors.border),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -838,7 +952,7 @@ private fun MushafUthmaniTextReader(
                                 )
                                 IconButton(
                                     onClick = { onToggleAyahBookmark(verse.ayahNumber) },
-                                    modifier = Modifier.size(40.dp),
+                                    modifier = Modifier.size(48.dp),
                                 ) {
                                     Icon(
                                         imageVector = if (isBookmarked) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
@@ -852,7 +966,7 @@ private fun MushafUthmaniTextReader(
                                 fontFamily = AmiriFontFamily,
                                 fontSize = (24f * fontScale).sp,
                                 lineHeight = (40f * fontScale).sp,
-                                color = colors.text,
+                                color = ayahTextColor,
                             )
                         }
                     }
@@ -866,7 +980,7 @@ private fun MushafUthmaniTextReader(
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 6.dp),
             shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
+            color = cardSurface,
             border = BorderStroke(1.dp, colors.border),
         ) {
             Row(

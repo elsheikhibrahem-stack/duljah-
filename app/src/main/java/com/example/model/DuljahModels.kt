@@ -1,14 +1,17 @@
 package com.example.model
 
-enum class ThemeMode {
-    DARK,
-    LIGHT;
+enum class ThemeMode(val key: String) {
+    SYSTEM("system"),
+    DARK("dark"),
+    LIGHT("light");
 
     companion object {
-        fun fromKey(key: String?): ThemeMode = if (key == "light") LIGHT else DARK
+        fun fromKey(key: String?): ThemeMode = when (key) {
+            "dark" -> DARK
+            "light" -> LIGHT
+            else -> SYSTEM
+        }
     }
-
-    val key: String get() = if (this == LIGHT) "light" else "dark"
 }
 
 enum class SectionGroup {
@@ -54,7 +57,7 @@ data class DhikrItem(
 )
 
 data class DuljahSettings(
-    val themeMode: ThemeMode = ThemeMode.DARK,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val showTashkeel: Boolean = true,
     val haptics: Boolean = true,
     val fontScale: Float = 1.0f,

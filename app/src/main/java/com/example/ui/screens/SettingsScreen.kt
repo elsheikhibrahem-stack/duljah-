@@ -15,12 +15,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BrightnessAuto
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -45,9 +50,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.model.DuljahSettings
 import com.example.model.ThemeMode
@@ -133,29 +140,49 @@ fun SettingsScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            OutlinedButton(
+                            ThemeModeButton(
+                                label = "حسب النظام",
+                                icon = Icons.Outlined.BrightnessAuto,
+                                selected = settings.themeMode == ThemeMode.SYSTEM,
+                                onClick = { onSetThemeMode(ThemeMode.SYSTEM) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("theme_mode_system"),
+                            )
+                            ThemeModeButton(
+                                label = "الليلي",
+                                icon = Icons.Outlined.DarkMode,
+                                selected = settings.themeMode == ThemeMode.DARK,
                                 onClick = { onSetThemeMode(ThemeMode.DARK) },
-                                modifier = Modifier.weight(1f),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = if (settings.themeMode == ThemeMode.DARK) colors.gold.copy(alpha = 0.16f) else colors.surfaceAlt,
-                                ),
-                                border = BorderStroke(1.dp, if (settings.themeMode == ThemeMode.DARK) colors.gold else colors.border),
-                            ) {
-                                Text("الوضع الليلي", color = if (settings.themeMode == ThemeMode.DARK) colors.gold else colors.text)
-                            }
-                            OutlinedButton(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("theme_mode_dark"),
+                            )
+                            ThemeModeButton(
+                                label = "النهاري",
+                                icon = Icons.Outlined.LightMode,
+                                selected = settings.themeMode == ThemeMode.LIGHT,
                                 onClick = { onSetThemeMode(ThemeMode.LIGHT) },
-                                modifier = Modifier.weight(1f),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = if (settings.themeMode == ThemeMode.LIGHT) colors.gold.copy(alpha = 0.16f) else colors.surfaceAlt,
-                                ),
-                                border = BorderStroke(1.dp, if (settings.themeMode == ThemeMode.LIGHT) colors.gold else colors.border),
-                            ) {
-                                Text("الوضع النهاري", color = if (settings.themeMode == ThemeMode.LIGHT) colors.gold else colors.text)
-                            }
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("theme_mode_light"),
+                            )
                         }
+
+                        Text(
+                            text = when (settings.themeMode) {
+                                ThemeMode.SYSTEM -> {
+                                    val activeModeLabel = if (colors.isDark) "الوضع الليلي" else "الوضع النهاري"
+                                    "يتبع مظهر الهاتف تلقائياً (النشط الآن: $activeModeLabel)"
+                                }
+                                ThemeMode.DARK -> "مُثبّت على الوضع الليلي دائماً"
+                                ThemeMode.LIGHT -> "مُثبّت على الوضع النهاري دائماً"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.muted,
+                        )
 
                         HorizontalDivider(color = colors.border)
 
@@ -398,6 +425,42 @@ private fun ReminderRow(
                 uncheckedThumbColor = colors.muted,
                 uncheckedTrackColor = colors.surfaceAlt,
             ),
+        )
+    }
+}
+
+@Composable
+private fun ThemeModeButton(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DuljahThemeTokens.colors
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = RoundedCornerShape(14.dp),
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (selected) colors.gold.copy(alpha = 0.16f) else colors.surfaceAlt,
+        ),
+        border = BorderStroke(1.dp, if (selected) colors.gold else colors.border),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (selected) colors.gold else colors.muted,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) colors.gold else colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

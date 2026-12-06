@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ورد السحر</title>
+  <style>
+    @font-face {
+      font-family: 'Amiri';
+      src: url('amiri.ttf') format('truetype');
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Cairo';
+      src: url('cairo.ttf') format('truetype');
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    /* متغيرات الألوان والخطوط للوضع النهاري والليلي */
+    :root {
+      --bg-page: #f6f1e7;
+      --bg-card: #fffdf9;
+      --bg-soft: #efe7d6;
+      --bg-book: #f7f0e1;
+      --text-main: #1d2b26;
+      --text-muted: #5c6963;
+      --emerald: #0f4c3a;
+      --emerald-light: #186850;
+      --emerald-soft: rgba(15, 76, 58, 0.09);
+      --gold: #b08434;
+      --gold-soft: rgba(176, 132, 52, 0.14);
+      --border: #e3d8c3;
+      --book-border: #c9b489;
+      --shadow: 0 8px 24px rgba(29, 43, 38, 0.06);
+      --quran-bg: rgba(176, 132, 52, 0.09);
+      --font-scale: 1;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #0f1714;
+      --bg-card: #16221d;
+      --bg-soft: #1d2d26;
+      --bg-book: #1c2620;
+      --text-main: #eef3ef;
+      --text-muted: #a3b3ab;
+      --emerald: #2ea87e;
+      --emerald-light: #3bc294;
+      --emerald-soft: rgba(46, 168, 126, 0.14);
+      --gold: #d4a64a;
+      --gold-soft: rgba(212, 166, 74, 0.16);
+      --border: #273b32;
+      --book-border: #4a3f29;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      --quran-bg: rgba(212, 166, 74, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.85;
+      min-height: 100vh;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      background-image: radial-gradient(var(--border) 0.75px, transparent 0.75px);
+      background-size: 24px 24px;
+      overflow-x: hidden;
+    }
+
+    /* شريط تقدم القراءة العلوي */
+    .top-scroll-bar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 4px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--emerald));
+      z-index: 1000;
+      transition: width 0.12s linear;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 16px 16px 86px;
+    }
+
+    .ayah-banner {
+      background: var(--quran-bg);
+      border: 1px solid var(--gold);
+      border-radius: 16px;
+      padding: 14px 18px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .ayah-banner--closing {
+      margin-top: 6px;
+      margin-bottom: 0;
+    }
+
+    .ayah-banner-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .ayah-banner-text {
+      font-family: 'Amiri', serif;
+      font-size: calc(1.32rem * var(--font-scale));
+      line-height: 1.95;
+      color: var(--text-main);
+    }
+
+    /* الترويسة الرئيسية */
+    .hero {
+      background: linear-gradient(135deg, var(--emerald) 0%, #093226 100%);
+      color: #fffdf9;
+      border-radius: 22px;
+      padding: 32px 24px 28px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .hero::before {
+      content: "۞";
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 96px;
+      opacity: 0.07;
+      pointer-events: none;
+    }
+
+    .hero h1 {
+      font-family: 'Amiri', serif;
+      font-size: clamp(2.2rem, 5vw, 3.2rem);
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 12px;
+    }
+
+    .hero p {
+      font-size: 1.02rem;
+      opacity: 0.94;
+      max-width: 680px;
+      margin: 0 auto;
+      line-height: 1.9;
+    }
+
+    /* شريط إنجاز العدادات */
+    .progress-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-top: 18px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--gold));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* تنسيق صفحة الكتاب الكريمي */
+    .book-page {
+      background-color: var(--bg-book);
+      border: 1px solid var(--book-border);
+      border-radius: 14px;
+      padding: 28px 26px;
+      box-shadow:
+        inset 0 0 0 5px var(--bg-book),
+        inset 0 0 0 6.5px var(--book-border),
+        0 10px 28px rgba(29, 43, 38, 0.08);
+      position: relative;
+      margin-bottom: 24px;
+    }
+
+    .book-page-header {
+      text-align: center;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--book-border);
+    }
+
+    .book-chapter-title {
+      font-family: 'Amiri', serif;
+      font-size: calc(1.9rem * var(--font-scale));
+      font-weight: 700;
+      color: var(--emerald);
+      line-height: 1.4;
+    }
+
+    .book-prose {
+      font-family: 'Amiri', serif;
+      font-size: calc(1.52rem * var(--font-scale));
+      line-height: 2.15;
+      color: var(--text-main);
+      text-align: justify;
+    }
+
+    .book-prose p {
+      margin-bottom: 16px;
+    }
+
+    .book-prose p:last-child {
+      margin-bottom: 0;
+    }
+
+    .book-prose .book-subtitle {
+      font-family: 'Amiri', serif;
+      font-size: calc(1.45rem * var(--font-scale));
+      font-weight: 700;
+      color: var(--emerald);
+      text-align: center;
+      margin: 12px 0 16px;
+    }
+
+    .book-divider {
+      text-align: center;
+      color: var(--gold);
+      font-size: 1.25rem;
+      letter-spacing: 8px;
+      margin: 18px 0;
+      user-select: none;
+    }
+
+    /* العدادات المدمجة داخل النصوص */
+    .inline-dhikr {
+      font-weight: 700;
+      color: var(--emerald);
+    }
+
+    .inline-counter, .inline-reset {
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.62em;
+      line-height: 1.4;
+      border: 1.5px solid var(--emerald);
+      background: transparent;
+      color: var(--emerald);
+      border-radius: 999px;
+      padding: 4px 14px;
+      margin: 0 4px;
+      cursor: pointer;
+      vertical-align: middle;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .inline-counter:hover, .inline-reset:hover {
+      background: var(--emerald-soft);
+    }
+
+    .inline-counter.done {
+      background: var(--emerald);
+      color: #fff;
+    }
+
+    .inline-reset {
+      padding: 4px 10px;
+      margin-right: 0;
+      opacity: 0.75;
+    }
+
+    /* إشعار منبثق والأزرار العائمة */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--emerald);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      transition: all 0.28s ease;
+      z-index: 999;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .floating-reset-btn {
+      position: fixed;
+      bottom: 22px;
+      left: 22px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      color: var(--emerald);
+      border: 1.5px solid var(--emerald);
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+      z-index: 950;
+    }
+
+    .floating-reset-btn:hover {
+      transform: translateY(-2px);
+      background: var(--emerald);
+      color: #fff;
+    }
+
+    .back-to-top {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--emerald);
+      color: #fff;
+      border: none;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.2s ease;
+      z-index: 950;
+    }
+
+    .back-to-top.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .back-to-top:hover {
+      transform: translateY(-2px);
+      background: var(--emerald-light);
+    }
+
+    @media (max-width: 600px) {
+      .book-page {
+        padding: 20px 16px;
+      }
+      .back-to-top {
+        bottom: 16px;
+        right: 16px;
+      }
+      .floating-reset-btn {
+        bottom: 16px;
+        left: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-scroll-bar" id="topScrollBar"></div>
+
+  <div class="container">
+    <section class="ayah-banner" aria-label="جملة استفتاحية">
+      <div class="ayah-banner-label">جملة استفتاحية</div>
+      <div class="ayah-banner-text">﴿وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ عَلَيْهِ تَوَكَّلْتُ وَإِلَيْهِ أُنِيبُ﴾</div>
+    </section>
+
+    <!-- الترويسة الرئيسية بدون قائمة علوية -->
+    <header class="hero">
+      <h1>ورد السحر</h1>
+      <p>هذا دعاء مرجو الإجابة في وقت السحر وقد كتبه الواحد المعدود بألف صاحب الكشف ووارث الأنبياء والمرسلين نادرة الزمان سيدي القطب الشيخ مصطفى البكري الصديقي رضي الله عنه وعنا به</p>
+    </header>
+
+    <!-- شريط الإنجاز -->
+    <section class="progress-box" aria-label="تقدم العدادات التفاعلية">
+      <div class="progress-top">
+        <span>إنجاز العدادات التفاعلية في الوِرد</span>
+        <span id="progressStats">0 / 9 مكتمل</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </section>
+
+    <main id="wardContent">
+      <article class="book-page" id="page-sahar">
+        <div class="book-page-header">
+          <h2 class="book-chapter-title">بسمِ اللهِ الرَّحْمَنِ الرَّحِيمِ</h2>
+        </div>
+        <div class="book-prose">
+          <p>إِلَهِي أَنْتَ الْمَدْعُوُّ بِكُلِّ لِسَانٍ، وَالْمَقْصُودُ فِي كُلِّ آنٍ، إِلَهِي أَنْتَ قُلْتَ ادْعُونِي أَسْتَجِبْ لَكُمْ فَهَا نَحْنُ مُتَوَجِّهُونَ إِلَيْكَ بِكُلِّيَّتِنَا فَلَا تَرُدَّنَا وَاسْتَجِبْ لَنَا كَمَا وَعَدْتَنَا. إِلَهِي أَيْنَ الْمَفَرُّ مِنْكَ وَأَنْتَ الْمُحِيطُ بِالْأَكْوَانِ، وَكَيْفَ الْبَرَاحُ عَنْكَ وَأَنْتَ الَّذِي قَيَّدْتَنَا بِلَطَائِفِ الْإِحْسَانِ، إِلَهِي إِنِّي أَخَافُ أَنْ تُعَذِّبَنِي بِأَفْضَلِ أَعْمَالِي، فَكَيْفَ لَا أَخَافُ مِنْ عِقَابِكَ بِأَسْوَأِ أَحْوَالِي. إِلَهِي بِحَقِّ جَمَالِكَ الَّذِي فَتَتَّ بِهِ أَكْبَادَ الْمُحِبِّينَ، وَبِجَلَالِكَ الَّذِي تَحَيَّرَتْ فِي عَظَمَتِهِ أَلْبَابُ الْعَارِفِينَ، إِلَهِي بِحَقِّ حَقِيقَتِكَ الَّتِي لَا تُدْرِكُهَا الْحَقَائِقُ، وَبِسِرِّ سِرِّكَ الَّذِي لَا تَفِي بِالْإِفْصَاحِ عَنْ حَقِيقَتِهِ الرَّقَائِقُ، إِلَهِي بِرُوحِ الْقُدُسِ قَدِّسْ سَرَائِرَنَا، وَبِرُوحِ مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ خَلِّصْ مَعَارِفَنَا وَبِرُوحِ أَبِينَا آدَمَ أَبْقِ أَرْوَاحَنَا سَابِحَاتٍ فِي عَالَمِ الْجَبَرُوتِ ، وَاكْشِفْ لَهُمْ عَنْ حَضَائِرِ اللَّاهُوتِ. إِلَهِي بِالنُّورِ الْمُحَمَّدِيِّ الَّذِي رَفَعْتَ عَلَى كُلِّ رَفِيعٍ مَقَامَهُ، وَضَرَبْتَ فَوْقَ خِزَانَةِ أَسْرَارِ أُلُوهِيَّتِكَ أَعْلَامَهُ افْتَحْ لَنَا فَتْحًا صَمَدَانِيًّا ، وَعِلْمًا رَبَّانِيًّا، وَتَجَلِّيًا رَحْمَانِيًّا وَفَيْضًا إِحْسَانِيًّا . إِلَهِي تَوَلَّنِي بِالْهِدَايَةِ وَالرِّعَايَةِ وَالْحِمَايَةِ وَالْكِفَايَةِ، إِلَهِي تُبْ عَلَيَّ تَوْبَةً نَصُوحًا لَا أَنْقُضُ عَقْدَهَا أَبَدًا، وَاحْفَظْنِي فِي ذَلِكَ لِأَكُونَ بِهَا مِنْ جُمْلَةِ السُّعَدَا إِلَهِي ثَبِّتْنِي لِحَمْلِ أَسْرَارِكَ الْقُدْسِيَّةِ وَقَوِّنِي بِإِمْدَادٍ مِنْ عِنْدِكَ حَتَّى أَسِيرَ بِهِ إِلَى حَضَرَاتِكَ الْعَلِيَّةِ، وَثَبِّتْ اللَّهُمَّ قَدَمَيَّ عَلَى صِرَاطِكَ الْمُسْتَقِيمِ. وَطَرِيقِكَ الْقَوِيمِ إِلَهِي جَلَا لَنَا هَذَا الظَّلَامُ عَنْ جَلَالِكَ أَسْتَارًا ، وَأَفْصَحَ الصُّبْحُ عَنْ بَدِيعِ جَمَالِكَ وَبِذَلِكَ اسْتَنَارَا. إِلَهِي جَمِّلْنِي بِالْأَوْصَافِ الْمَلَكِيَّةِ وَالْأَفْعَالِ الْمَرْضِيَّةِ، إِلَهِي حَلَّا لَنَا ذِكْرَكَ فِي الْأَسْحَارِ وَحَسِّنْ تَخَضُّعَنَا عَلَى أَعْتَابِكَ يَا عَزِيزُ يَا جَبَّارُ، إِلَهِي حُلْ بَيْنِي وَبَيْنَ مَنْ يَشْغَلُنِي عَنْ شُغْلِي بِمُنَاجَاتِكَ ، وَأَفِضْ عَلَيَّ مِنَ الْأَسْرَارِ الَّتِي خَبَّأْتَهَا فِي مَنِيعِ سُرَادِقَاتِكَ . إِلَهِي حُلَّ لَنَا إِزَارَ الْأَسْرَارِ عَنْ عُلُومِ الْأَنْوَارِ، إِلَهِي خَطِفَتْ عُقُولَ الْعُشَّاقِ بِمَا أَشْهَدْتَهُمْ مِنْ سَنَاءِ أَنْوَارِكَ مَعَ وُجُودِ أَسْتَارِكَ فَكَيْفَ لَوْ كَشَفْتَ لَهُمْ عَنْ بَدِيعِ جَمَالِكَ وَرَفِيعِ جَلَالِكَ. إِلَهِي خُصَّنِي بِمَدَدِكَ السُّبُوحِيِّ . لِيَحْيَا بِذَلِكَ لُبِّي وَرُوحِي، إِلَهِي دَاوِنِي بِدَوَاءٍ مِنْ عِنْدِكَ كَيْ يَشْتَفِي بِهِ أَلَمِي الْقَلْبِيُّ، وَأَصْلِحْ مِنِّي يَا مَوْلَايَ ظَاهِرِي وَلُبِّي ، إِلَهِي دُلَّنِي عَلَى مَنْ يَدُلُّنِي عَلَيْكَ وَأَوْصِلْنِي إِلَى مَنْ يُوصِلُنِي إِلَيْكَ، إِلَهِي ذَابَتْ قُلُوبُ الْعُشَّاقِ مِنْ فَرْطِ الْغَرَامِ، وَأَقْلَقَهُمْ إِلَيْكَ شَدِيدُ الْوَجْدِ وَالْهُيَامِ، فَتَعَطَّفْ عَلَيْهِمْ يَا عَطُوفُ يَا رَؤوفُ يَا اللَّهُ يَا رَحْمَنُ يَا رَحِيمُ،</p>
+          <p>اللَّهُمَّ رَقِّقْ حِجَابَ بَشَرِيَّتِي بِلَطَائِفِ إِسْعَافٍ مِنْ عِنْدِكَ ، لِأَشْهَدَ مَا انْطَوَتْ عَلَيْهِ مِنْ عَجَائِبِ قُدْسِكَ. إِلَهِي رَدِّنِي بِرِدَاءٍ مِنْ عِنْدِكَ حَتَّى أَحْتَجِبَ بِهِ عَنْ وُصُولِ أَيْدِي الْأَعْدَاءِ إِلَيَّ إِلَهِي زَيِّنْ ظَاهِرِي بِامْتِثَالِ مَا أَمَرْتَنِي بِهِ وَنَهَيْتَنِي عَنْهُ، وَزَيِّنْ سِرِّي بِالْأَسْرَارِ، وَعَنِ الْأَغْيَارِ فَصُنْهُ؛ إِلَهِي سَلِّمْنَا مِنْ كُلِّ الْأَسْوَا ، وَاكْفِنَا مِنْ جَمِيعِ الْبَلْوَى، وَطَهِّرْ أَسْرَارَنَا مِنَ الشَّكْوَى، وَأَلْسِنَتَنَا مِنَ الدَّعْوَى، إِلَهِي شَرِّفْ مَسَامِعَنَا فِي خِطَابِكَ، وَفَهِّمْنَا أَسْرَارَ كِتَابِكَ، وَقَرِّبْنَا مِنْ أَعْتَابِكَ وَامْنَحْنَا مِنْ لَذِيذِ شَرَابِكَ ؛ إِلَهِي صَرِّفْنَا فِي عَوَالِمِ الْمُلْكِ وَالْمَلَكُوتِ، وَهَيِّئْنَا لِقَبُولِ أَسْرَارِ الْجَبَرُوتِ، وَأَفِضْ عَلَيْنَا مِنْ رَقَائِقِ دَقَائِقِ اللَّاهُوتِ؛ إِلَهِي ضُرِبَتْ أَعْنَاقُ الطَّالِبِينَ دُونَ الْوُصُولِ إِلَى سَاحَاتِ حَضَرَاتِكَ الْعَلِيَّةِ وَتَلَذَّذُوا بِذَلِكَ فَطَابُوا بِعِيشَتِهِمُ الْمَرْضِيَّةِ؛ إِلَهِي طَهِّرْ سَرِيرَتِي مِنْ كُلِّ شَيْءٍ يُبْعِدُنِي عَنْ حَضَرَاتِكَ وَيَقْطَعُنِي عَنْ لَذِيذِ مُوَاصَلَاتِكَ، إِلَهِي ظَمَؤُنَا إِلَى شُرْبِ حُمَيَّاكَ لَا يَخْفَى، وَلَهِيبُ قُلُوبِنَا إِلَى مُشَاهَدَةِ جَمَالِكَ لَا يُطْفَى. إِلَهِي عَرِّفْنِي حَقَائِقَ أَسْمَائِكَ الْحُسْنَى وَأَطْلِعْنِي عَلَى رَقَائِقِ دَقَائِقِ مَعَارِفِكَ الْحُسْنَا، وَأَشْهِدْنِي خَفِيَّ تَجَلِّيَاتِ صِفَاتِكَ وَكُنُوزَ أَسْرَارِ ذَاتِكَ. إِلَهِي غِنَاكَ مُطْلَقٌ وَغِنَانَا مُقَيَّدٌ، فَنَسْأَلُكَ بِغِنَاكَ الْمُطْلَقِ أَنْ تُغْنِيَنَا بِكَ غِنًى لَا فَقْرَ بَعْدَهُ إِلَّا إِلَيْكَ، يَا غَنِيُّ، يَا حَمِيدُ يَا مُبْدِئُ، يَا مُعِيدُ، يَا رَحِيمُ يَا وَدُودُ، يَا اللَّهُ يَا رَحْمَنُ يَا رَحِيمُ، اللَّهُمَّ إِنَّكَ فَتَحْتَ أَقْفَالَ قُلُوبِ أَهْلِ الْإِخْتِصَاصِ، وَخَلَّصْتَهُمْ مِنْ قَيْدِ الْأَقْفَاصِ فَخَلِّصْ سَرَائِرَنَا مِنَ التَّعَلُّقِ بِمُلَاحَظَةِ سِوَاكَ، وَأَفْنِنَا عَنْ شُهُودِ نُفُوسِنَا حَتَّى لَا نَشْهَدَ إِلَّا عُلَاكَ، إِلَهِي قَدْ جِئْنَاكَ بِجَمْعِنَا مُتَوَسِّلِينَ إِلَيْكَ فِي قَبُولِنَا، مُتَشَفِّعِينَ إِلَيْكَ فِي غُفْرَانِ ذُنُوبِنَا، فَلَا تَرُدَّنَا، إِلَهِي كَفَانَا شَرَفًا أَنَّنَا خُدَّامُ حَضَرَاتِكَ وَعَبِيدٌ لِعَظِيمِ رَفِيعِ ذَاتِكَ، إِلَهِي لَوْ أَرَدْنَا الْإِعْرَاضَ عَنْكَ مَا وَجَدْنَا لَنَا سِوَاكَ، فَكَيْفَ بَعْدَ ذَلِكَ نُعْرِضُ عَنْكَ، إِلَهِي لُذْنَا بِجَنَابِكَ خَاضِعِينَ، وَعَلَى أَعْتَابِكَ وَاقِعِينَ فَلَا تَرُدَّنَا يَا عَلِيمُ يَا حَكِيمُ، إِلَهِي مَحِّصْ ذُنُوبَنَا بِظُهُورِ آثَارِ اسْمِكَ الْغَفَّارِ، وَامْحُ مِنْ دِيوَانِ الْأَشْقِيَاءِ شَقِيًّا وَاكْتُبْهُ عِنْدَكَ فِي دِيوَانِ الْأَخْيَارِ، إِلَهِي نَحْنُ الْأَسَارَى فَمِنْ قُيُودِنَا فَأَطْلِقْنَا، وَنَحْنُ الْعَبِيدُ فَمِنْ سِوَاكَ فَخَلِّصْنَا وَأَعْتِقْنَا يَا سَنَدَ الْمُسْتَنِدِينَ وَيَا رَجَاءَ الْمُسْتَجِيرِينَ، إِلَهَنَا وَإِلَهَ كُلِّ مَأْلُوهٍ، وَرَبَّ كُلِّ مَرْبُوبٍ، وَسَيِّدَ كُلِّ ذِي سِيَادَةٍ، وَغَايَةَ مَطْلَبِ كُلِّ طَالِبٍ، نَسْأَلُكَ بِأَهْلِ عِنَايَتِكَ الَّذِينَ اخْتَطَفَتْهُمْ يَدُ جَذَبَاتِكَ، وَأَدْهَشَتْهُمْ سَنَاءُ تَجَلِّيَاتِكَ فَتَاهُوا بِعَجِيبِ كَمَالَاتِكَ أَنْ تَسْقِيَنَا شَرْبَةً مِنْ صَافِي شَرَابِ أَهْلِ مَوَدَّتِكَ الرَّبَّانِيُّونَ، وَعَرَائِسِ أَهْلِ حَضَرَاتِكَ الَّذِينَ هُمْ فِي جَمَالِكَ مُهَيَّمُونَ، إِلَهِي هَذِهِ أَوْقَاتُ تَجَلِّيَاتِكَ وَمَحَلُّ تَنَزُّلَاتِكَ، وَنَحْنُ عَبِيدُكَ الْوَاقِعُونَ عَلَى أَعْتَابِكَ، الْخَاضِعُونَ لِعِزَّةِ جَنَابِكَ الطَّامِعُونَ فِي سَنَى بَهِيِّ شَرَابِكَ، فَلَا تَرُدَّنَا عَلَى أَعْقَابِنَا بَعْدَمَا قَصَدْنَاكَ مُتَذَلِّلِينَ، يَا اللَّهُ يَا رَحْمَنُ يَا رَحِيمُ. اللَّهُمَّ لَا نَقْصُدُ إِلَّا إِيَّاكَ، وَلَا نَتَشَوَّقُ إِلَّا لِشُرْبِ شَرَابِكَ، وَبَدِيعِ حُمَيَّاكَ، اللَّهُمَّ يَا وَاصِلَ الْمُنْقَطِعِينَ أَوْصِلْنَا إِلَيْكَ وَلَا تَقْطَعْنَا بِالْأَغْيَارِ عَنْكَ بِرَحْمَتِكَ يَا أَرْحَمَ الرَّاحِمِينَ. <span class="inline-dhikr">(يَا اللَّهُ)</span> <button class="inline-counter" type="button" data-key="sahar1" data-repeat="66" title="اضغط للتسبيح">0 / 66</button><button class="inline-reset" type="button" data-key="sahar1" title="إعادة ضبط العداد">↺</button> . <span class="inline-dhikr">(يَا وَاجِدُ)</span> <button class="inline-counter" type="button" data-key="sahar2" data-repeat="14" title="اضغط للتسبيح">0 / 14</button><button class="inline-reset" type="button" data-key="sahar2" title="إعادة ضبط العداد">↺</button> . يَا مَاجِدُ، يَا وَاحِدُ ، يَا أَحَدُ، يَا فَرْدُ، يَا صَمَدُ، لَا إِلَهَ إِلَّا أَنْتَ بِرَحْمَتِكَ نَسْتَغِيثُ فَأَغِثْنَا، <span class="inline-dhikr">(يَا مُغِيثُ أَغِثْنَا)</span> <button class="inline-counter" type="button" data-key="sahar3" data-repeat="3" title="اضغط للتسبيح">0 / 3</button><button class="inline-reset" type="button" data-key="sahar3" title="إعادة ضبط العداد">↺</button> . الْغَوْثَ ، الْغَوْثَ ، مِنْ مَقْتِكَ ، وَطَرْدِكَ، وَبُعْدِكَ، <span class="inline-dhikr">(يَا مُجِيرُ أَجِرْنَا)</span> <button class="inline-counter" type="button" data-key="sahar4" data-repeat="3" title="اضغط للتسبيح">0 / 3</button><button class="inline-reset" type="button" data-key="sahar4" title="إعادة ضبط العداد">↺</button> . مِنْ خِزْيِكَ، وَعِقَابِكَ ، وَمِنْ شَرِّ عِبَادِكَ أَجْمَعِينَ. يَا لَطِيفُ الْطُفْ بِنَا بِلُطْفِكَ <span class="inline-dhikr">(يَا لَطِيفُ)</span> <button class="inline-counter" type="button" data-key="sahar5" data-repeat="129" title="اضغط للتسبيح">0 / 129</button><button class="inline-reset" type="button" data-key="sahar5" title="إعادة ضبط العداد">↺</button>. <span class="inline-dhikr">(اللّهُ لَطِيفٌ بِعِبَادِهِ، يَرْزُقُ مَنْ يَشَاءُ وَهُوَ الْقَوِيُّ الْعَزِيزُ)</span> <button class="inline-counter" type="button" data-key="sahar6" data-repeat="10" title="اضغط للتسبيح">0 / 10</button><button class="inline-reset" type="button" data-key="sahar6" title="إعادة ضبط العداد">↺</button> . <span class="inline-dhikr">(اللّهُمَّ يَا لَطِيفاً بِخَلْقِهِ، يَا عَلِيماً بِخَلْقِهِ، يَا خَبِيراً بِخَلْقِهِ، الْطُفْ بِنَا يَا لَطِيفُ يَا عَلِيمُ يَا خَبِيرُ)</span> <button class="inline-counter" type="button" data-key="sahar7" data-repeat="3" title="اضغط للتسبيح">0 / 3</button><button class="inline-reset" type="button" data-key="sahar7" title="إعادة ضبط العداد">↺</button>. يَا لَطِيفُ عَامِلْنَا بِخَفِيِّ وَفِيّ، بَهِيّ، سَنِيّ، عَلِيّ لُطْفِكَ، يَا كَافِيَ الْمُهِمَّاتِ وَالْمُلِمَّاتِ اكْفِنَا مَا أَهَمَّنَا وَالْمُسْلِمِينَ وَالْحَاضِرِينَ وَالْغَائِبِينَ ، وَالْمُنْتَقِلِينَ مِنْ إِخْوَانِنَا هُمُومَ الدُّنْيَا وَالْآخِرَةِ، يَا كَرِيمُ يَا اللَّهُ يَا رَحْمَنُ يَا رَحِيمُ. اللَّهُمَّ أَسْكِنْ وُدَّكَ فِي قُلُوبِنَا ، وَوَدَّنَا فِي قُلُوبِ أَحْبَابِكَ الْمُصْطَفِينَ، وَأَهْلِ جَنَابِكَ الْمُقَرَّبِينَ آمِينَ، <span class="inline-dhikr">(يَا وَدُودُ)</span> <button class="inline-counter" type="button" data-key="sahar8" data-repeat="100" title="اضغط للتسبيح">0 / 100</button><button class="inline-reset" type="button" data-key="sahar8" title="إعادة ضبط العداد">↺</button> . يَا ذَا الْعَرْشِ الْمَجِيدِ، يَا فَعَّالاً لِمَا يُرِيدُ نَسْأَلُكَ بِحُبِّكَ السَّابِقِ فِي يُحِبُّهُمْ، وَبِحُبِّنَا اللَّاحِقِ فِي يُحِبُّونَهُ، أَنْ تَجْعَلَ مَحَبَّتَكَ الْعُظْمَى، وَوُدَّكَ الْأَسْمَى، شِعَارَنَا وَدِثَارَنَا. يَا حَبِيبَ الْمُحِبِّينَ، يَا أَنِيسَ الْمُنْقَطِعِينَ، يَا جَلِيسَ الذَّاكِرِينَ، وَيَا مَنْ هُوَ عِنْدَ قُلُوبِ الْمُنْكَسِرِينَ أَدِمْ لَنَا شُهُودَكَ أَجْمَعِينَ.</p>
+          <div class="book-divider">✦ ✦ ✦</div>
+          <p class="book-subtitle">ثُمَّ يَقُولُ مَآدًّا صَوْتَهُ فِي ذِلَّةٍ وَانْكِسَارٍ:-</p>
+          <p>يَا غَنِيُّ أَنْتَ الْغَنِيُّ، وَأَنَا الْفَقِيرُ، مَنْ لِلْفَقِيرِ سِوَاكَ، يَا عَزِيزُ أَنْتَ الْعَزِيزُ وَأَنَا الذَّلِيلُ مَنْ لِلذَّلِيلِ سِوَاكَ يَا قَوِيُّ أَنْتَ الْقَوِيُّ وَأَنَا الضَّعِيفُ مَنْ لِلضَّعِيفِ سِوَاكَ، يَا قَادِرُ أَنْتَ الْقَادِرُ وَأَنَا الْعَاجِزُ مَنْ لِلْعَاجِزِ سِوَاكَ، <span class="inline-dhikr">(لَا إِلَهَ إِلَّا اللَّهُ مُحَمَّدٌ رَسُولُ اللَّهِ)</span> <button class="inline-counter" type="button" data-key="sahar9" data-repeat="3" title="اضغط للتسبيح">0 / 3</button><button class="inline-reset" type="button" data-key="sahar9" title="إعادة ضبط العداد">↺</button> . صَلَّى اللَّهُ عَلَيْهِ وَعَلَى آلِهِ وَأَصْحَابِهِ، وَأَزْوَاجِهِ وَأَهْلِ بَيْتِهِ بُكْرَةً أَصِيلاً، وَصَلِّ وَسَلِّمْ اللَّهُمَّ عَلَيْهِ وَعَلَى أَبِيهِ إِبْرَاهِيمَ خَلِيلِكَ، وَدَاوُدَ خَلِيفَتِكَ ، وَمُوسَى كَلِيمِكَ، وَعِيسَى رُوحِكَ، وَإِسْحَقَ ذَبِيحِكَ، وَعَلَى جَمِيعِ إِخْوَانِهِمْ مِنَ الْأَنْبِيَاءِ وَالْمُرْسَلِينَ وَالْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ.</p>
+        </div>
+      </article>
+    </main>
+
+    <section class="ayah-banner ayah-banner--closing" aria-label="جملة ختامية">
+      <div class="ayah-banner-label">جملة ختامية</div>
+      <div class="ayah-banner-text">﴿الْحَمْدُ لِلَّهِ الَّذِي هَدَانَا لِهَذَا وَمَا كُنَّا لِنَهْتَدِيَ لَوْلا أَنْ هَدَانَا اللَّهُ﴾</div>
+    </section>
+  </div>
+
+  <button class="floating-reset-btn" id="resetAllBtn" type="button" title="تصفير جميع العدادات" aria-label="تصفير جميع العدادات">↺</button>
+  <button class="back-to-top" id="backToTopBtn" type="button" title="العودة إلى الأعلى" aria-label="العودة إلى الأعلى">↑</button>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // مفتاح التخزين المحلي لحالة الواجهة والعدادات
+    const STORAGE_KEY = "wird_al_sahar_interactive_v1";
+    const TASHKEEL_REGEX = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g;
+    let appControlledTheme = false;
+
+    function detectSystemTheme() {
+      if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        return "dark";
+      }
+      return "light";
+    }
+
+    let state = {
+      theme: detectSystemTheme(),
+      counts: {}
+    };
+
+    // تحميل الحالة المحفوظة بأمان
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        state.theme = detectSystemTheme();
+        if (saved && saved.counts && typeof saved.counts === "object") {
+          state.counts = saved.counts;
+        }
+      } catch (e) {
+        state.theme = detectSystemTheme();
+      }
+    }
+
+    // حفظ الحالة الحالية
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          counts: state.counts
+        }));
+      } catch (e) {
+        // تجاهل أخطاء التخزين
+      }
+    }
+
+    // إظهار رسالة تنبيه قصيرة
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    // تطبيق الوضع اللوني للنظام
+    function applySystemTheme() {
+      if (appControlledTheme) return;
+      state.theme = detectSystemTheme();
+      document.documentElement.setAttribute("data-theme", state.theme);
+    }
+
+    window.setAppTheme = function(theme) {
+      appControlledTheme = true;
+      state.theme = theme === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", state.theme);
+    };
+
+    window.setAppFontScale = function(scale) {
+      const numeric = Number(scale);
+      if (!Number.isNaN(numeric) && numeric > 0) {
+        document.documentElement.style.setProperty("--font-scale", String(numeric));
+      }
+    };
+
+    window.setAppShowTashkeel = function(show) {
+      const targets = document.querySelectorAll("#page-sahar .book-chapter-title, #page-sahar .book-prose");
+      targets.forEach(root => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            if (node.parentElement && node.parentElement.closest(".inline-counter, .inline-reset")) {
+              return NodeFilter.FILTER_REJECT;
+            }
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+        let current;
+        while ((current = walker.nextNode())) {
+          if (typeof current._origText !== "string") {
+            current._origText = current.nodeValue;
+          }
+          current.nodeValue = show ? current._origText : current._origText.replace(TASHKEEL_REGEX, "");
+        }
+      });
+    };
+
+    // الاستماع لتغير سمة النظام تلقائياً
+    if (window.matchMedia) {
+      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+      const handleThemeChange = () => applySystemTheme();
+      if (mediaQuery.addEventListener) {
+        mediaQuery.addEventListener("change", handleThemeChange);
+      } else if (mediaQuery.addListener) {
+        mediaQuery.addListener(handleThemeChange);
+      }
+    }
+
+    // تحديث شريط الإنجاز الكلي للعدادات
+    function updateProgress() {
+      const counters = document.querySelectorAll(".inline-counter");
+      let completedCount = 0;
+      counters.forEach(btn => {
+        if ((state.counts[btn.dataset.key] || 0) >= Number(btn.dataset.repeat)) {
+          completedCount++;
+        }
+      });
+      const total = counters.length;
+      const pct = total ? Math.round((completedCount / total) * 100) : 0;
+      document.getElementById("progressStats").textContent = `${completedCount} / ${total} مكتمل (${pct}%)`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+
+    // عرض العدادات المدمجة
+    function renderInlineCounters() {
+      document.querySelectorAll(".inline-counter").forEach(btn => {
+        const rep = Number(btn.dataset.repeat);
+        const cur = Math.min(rep, state.counts[btn.dataset.key] || 0);
+        const done = cur >= rep;
+        btn.textContent = (done ? "✓ " : "") + cur + " / " + rep;
+        btn.classList.toggle("done", done);
+      });
+      updateProgress();
+    }
+
+    // معالجة النقرات على العدادات وإعادة الضبط
+    document.addEventListener("click", (e) => {
+      const inc = e.target.closest(".inline-counter");
+      if (inc) {
+        const key = inc.dataset.key;
+        const rep = Number(inc.dataset.repeat);
+        const cur = state.counts[key] || 0;
+        if (cur < rep) {
+          state.counts[key] = cur + 1;
+          saveState();
+          renderInlineCounters();
+          if (cur + 1 === rep) showToast("أتممتَ العدد");
+        }
+        return;
+      }
+
+      const rst = e.target.closest(".inline-reset");
+      if (rst) {
+        state.counts[rst.dataset.key] = 0;
+        saveState();
+        renderInlineCounters();
+      }
+    });
+
+    // زر التصفير العائم
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      state.counts = {};
+      saveState();
+      renderInlineCounters();
+      showToast("تم تصفير جميع العدادات");
+    });
+
+    // شريط التمرير العلوي وزر العودة للأعلى
+    const topScrollBar = document.getElementById("topScrollBar");
+    const backToTopBtn = document.getElementById("backToTopBtn");
+
+    window.addEventListener("scroll", () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const scrolled = docHeight > 0 ? Math.min(100, Math.round((window.scrollY / docHeight) * 100)) : 0;
+      topScrollBar.style.width = `${scrolled}%`;
+      backToTopBtn.classList.toggle("visible", window.scrollY > 400);
+    }, { passive: true });
+
+    backToTopBtn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // تهيئة الواجهة عند التحميل
+    loadState();
+    applySystemTheme();
+    renderInlineCounters();
+  </script>
+</body>
+</html>

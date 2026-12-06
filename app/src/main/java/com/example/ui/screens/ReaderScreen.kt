@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import android.annotation.SuppressLint
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +32,6 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FormatSize
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -62,6 +66,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.example.R
 import com.example.data.DuljahDataRepository
 import com.example.model.DailyProgress
 import com.example.model.DhikrItem
@@ -102,7 +108,7 @@ fun ReaderScreen(
     onResetDhikr: (String) -> Unit = {},
     progress: DailyProgress = DailyProgress(),
     showBackButton: Boolean = true,
-    onSwitchToImageMode: (() -> Unit)? = null,
+    topModeSlot: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = DuljahThemeTokens.colors
@@ -178,6 +184,8 @@ fun ReaderScreen(
                     }
                 }
 
+                topModeSlot?.invoke()
+
                 Surface(
                     modifier = Modifier
                         .widthIn(max = 760.dp)
@@ -226,24 +234,6 @@ fun ReaderScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                        }
-
-                        if (onSwitchToImageMode != null) {
-                            TextButton(
-                                onClick = onSwitchToImageMode,
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("sir_switch_to_image"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.PhotoLibrary,
-                                    contentDescription = null,
-                                    tint = colors.gold,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("مصوّر", color = colors.gold)
-                            }
                         }
 
                         TextButton(
@@ -306,56 +296,181 @@ fun ReaderScreen(
                     )
                 }
 
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .weight(1f)
-                        .widthIn(max = 760.dp)
-                        .fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (showAyahFraming) {
-                        item(key = "opening_ayah") {
-                            WirdAyahBanner(
-                                label = "جملة استفتاحية",
-                                ayah = OPENING_WIRD_AYAH,
-                                fontScale = settings.fontScale,
-                                modifier = Modifier.testTag("reader_opening_ayah"),
-                            )
-                        }
-                    }
-
-                    items(items, key = { it.id }) { item ->
-                        val countDone = progress.itemProgress[item.id] ?: 0
-                        DhikrItemCard(
-                            item = item,
-                            countDone = countDone,
-                            showTashkeel = settings.showTashkeel,
+                when (section.id) {
+                    SectionId.NIGHT -> {
+                        LocalAssetHtmlWebView(
+                            assetName = "wird_al_sahar.html",
+                            isDark = colors.isDark,
                             fontScale = settings.fontScale,
-                            isLongReading = section.id.isLongReading,
-                            onTapCount = {
-                                val willComplete = countDone + 1 >= item.count
-                                performGentleHaptic(settings.haptics, view, haptic, strong = willComplete)
-                                onIncrementDhikr(item.id)
-                            },
-                            onResetCount = { onResetDhikr(item.id) },
+                            showTashkeel = settings.showTashkeel,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .testTag("duljah_wird_al_sahar_webview"),
                         )
                     }
 
-                    if (showAyahFraming) {
-                        item(key = "closing_ayah") {
-                            WirdAyahBanner(
-                                label = "جملة ختامية",
-                                ayah = CLOSING_WIRD_AYAH,
+                    SectionId.SUPPLICATIONS -> {
+                        LocalAssetHtmlWebView(
+                            assetName = "dua_sunrise_sunset.html",
+                            isDark = colors.isDark,
+                            fontScale = settings.fontScale,
+                            showTashkeel = settings.showTashkeel,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .testTag("supplications_dua_webview"),
+                        )
+                    }
+
+                    else -> {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .weight(1f)
+                            .widthIn(max = 760.dp)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (showAyahFraming) {
+                            item(key = "opening_ayah") {
+                                WirdAyahBanner(
+                                    label = "جملة استفتاحية",
+                                    ayah = OPENING_WIRD_AYAH,
+                                    fontScale = settings.fontScale,
+                                    modifier = Modifier.testTag("reader_opening_ayah"),
+                                )
+                            }
+                        }
+
+                        items(items, key = { it.id }) { item ->
+                            val countDone = progress.itemProgress[item.id] ?: 0
+                            DhikrItemCard(
+                                item = item,
+                                countDone = countDone,
+                                showTashkeel = settings.showTashkeel,
                                 fontScale = settings.fontScale,
-                                modifier = Modifier.testTag("reader_closing_ayah"),
+                                isLongReading = section.id.isLongReading,
+                                onTapCount = {
+                                    val willComplete = countDone + 1 >= item.count
+                                    performGentleHaptic(settings.haptics, view, haptic, strong = willComplete)
+                                    onIncrementDhikr(item.id)
+                                },
+                                onResetCount = { onResetDhikr(item.id) },
                             )
                         }
+
+                        if (showAyahFraming) {
+                            item(key = "closing_ayah") {
+                                WirdAyahBanner(
+                                    label = "جملة ختامية",
+                                    ayah = CLOSING_WIRD_AYAH,
+                                    fontScale = settings.fontScale,
+                                    modifier = Modifier.testTag("reader_closing_ayah"),
+                                )
+                            }
+                        }
+                    }
                     }
                 }
             }
         }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+internal fun LocalAssetHtmlWebView(
+    assetName: String,
+    isDark: Boolean,
+    fontScale: Float,
+    showTashkeel: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DuljahThemeTokens.colors
+    var pageLoaded by remember(assetName) { mutableStateOf(false) }
+
+    Box(
+        modifier = modifier.background(colors.background),
+    ) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { ctx ->
+                val htmlContent = runCatching {
+                    ctx.assets.open(assetName)
+                        .bufferedReader(Charsets.UTF_8)
+                        .use { it.readText() }
+                }.getOrDefault("")
+
+                WebView(ctx).apply {
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
+                    settings.useWideViewPort = true
+                    settings.loadWithOverviewMode = true
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldInterceptRequest(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                        ): WebResourceResponse? {
+                            val url = request?.url?.toString().orEmpty()
+                            val fontRes = when {
+                                url.endsWith("/amiri.ttf") -> R.font.amiri
+                                url.endsWith("/cairo.ttf") -> R.font.cairo
+                                else -> null
+                            }
+                            if (fontRes != null) {
+                                val stream = runCatching {
+                                    ctx.resources.openRawResource(fontRes)
+                                }.getOrNull()
+                                if (stream != null) {
+                                    return WebResourceResponse("font/ttf", null, stream)
+                                }
+                            }
+                            return super.shouldInterceptRequest(view, request)
+                        }
+
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                        ): Boolean = request?.url?.toString()?.startsWith("https://duljah.local/") != true
+
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            super.onPageFinished(view, url)
+                            pageLoaded = true
+                            val themeArg = if (isDark) "dark" else "light"
+                            view?.evaluateJavascript(
+                                "window.setAppTheme('$themeArg');window.setAppFontScale($fontScale);window.setAppShowTashkeel($showTashkeel);",
+                                null,
+                            )
+                        }
+                    }
+                    loadDataWithBaseURL(
+                        "https://duljah.local/",
+                        htmlContent,
+                        "text/html",
+                        "UTF-8",
+                        null,
+                    )
+                }
+            },
+            update = { webView ->
+                if (pageLoaded) {
+                    val themeArg = if (isDark) "dark" else "light"
+                    webView.evaluateJavascript(
+                        "window.setAppTheme('$themeArg');window.setAppFontScale($fontScale);window.setAppShowTashkeel($showTashkeel);",
+                        null,
+                    )
+                }
+            },
+            onRelease = { webView ->
+                webView.stopLoading()
+                webView.destroy()
+            },
+        )
     }
 }
 

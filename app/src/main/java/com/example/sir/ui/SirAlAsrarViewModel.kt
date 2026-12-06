@@ -11,6 +11,7 @@ import com.example.sir.data.SirBookmarkRepository
 import com.example.sir.model.SirBookStatus
 import com.example.sir.model.SirBookmark
 import com.example.sir.model.SirChapterEntry
+import com.example.sir.model.SirReadingMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,8 +34,8 @@ class SirAlAsrarViewModel(application: Application) : AndroidViewModel(applicati
     private val _currentPage = MutableStateFlow(1)
     val currentPage: StateFlow<Int> = _currentPage.asStateFlow()
 
-    private val _preferImageMode = MutableStateFlow(true)
-    val preferImageMode: StateFlow<Boolean> = _preferImageMode.asStateFlow()
+    private val _readingMode = MutableStateFlow(SirReadingMode.IMAGE)
+    val readingMode: StateFlow<SirReadingMode> = _readingMode.asStateFlow()
 
     val lastSavedPage: StateFlow<Int> = prefsRepository.sirLastPageFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 1)
@@ -125,8 +126,8 @@ class SirAlAsrarViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun setImageReaderMode(imageMode: Boolean) {
-        _preferImageMode.value = imageMode
+    fun setReadingMode(mode: SirReadingMode) {
+        _readingMode.value = mode
     }
 
     override fun onCleared() {

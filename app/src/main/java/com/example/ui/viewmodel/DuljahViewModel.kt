@@ -133,9 +133,9 @@ class DuljahViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun toggleTheme() {
+    fun toggleTheme(isCurrentlyDark: Boolean) {
         updateSettings { current ->
-            val next = if (current.themeMode == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK
+            val next = if (isCurrentlyDark) ThemeMode.LIGHT else ThemeMode.DARK
             current.copy(themeMode = next)
         }
     }

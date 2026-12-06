@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دعاء قبل طلوع الشمس وقبل غروبها</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* متغيرات الألوان والخطوط للوضع النهاري والليلي */
+    :root {
+      --bg-page: #f6f1e7;
+      --bg-card: #fffdf9;
+      --bg-soft: #efe7d6;
+      --bg-book: #f7f0e1;
+      --text-main: #1d2b26;
+      --text-muted: #5c6963;
+      --emerald: #0f4c3a;
+      --emerald-light: #186850;
+      --emerald-soft: rgba(15, 76, 58, 0.09);
+      --gold: #b08434;
+      --gold-soft: rgba(176, 132, 52, 0.14);
+      --border: #e3d8c3;
+      --book-border: #c9b489;
+      --shadow: 0 8px 24px rgba(29, 43, 38, 0.06);
+      --quran-bg: rgba(176, 132, 52, 0.09);
+      --font-scale: 1;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #0f1714;
+      --bg-card: #16221d;
+      --bg-soft: #1d2d26;
+      --bg-book: #1c2620;
+      --text-main: #eef3ef;
+      --text-muted: #a3b3ab;
+      --emerald: #2ea87e;
+      --emerald-light: #3bc294;
+      --emerald-soft: rgba(46, 168, 126, 0.14);
+      --gold: #d4a64a;
+      --gold-soft: rgba(212, 166, 74, 0.16);
+      --border: #273b32;
+      --book-border: #4a3f29;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      --quran-bg: rgba(212, 166, 74, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.85;
+      min-height: 100vh;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      background-image: radial-gradient(var(--border) 0.75px, transparent 0.75px);
+      background-size: 24px 24px;
+      overflow-x: hidden;
+    }
+
+    /* شريط تقدم القراءة العلوي */
+    .top-scroll-bar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 4px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--emerald));
+      z-index: 1000;
+      transition: width 0.12s linear;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px 18px 90px;
+    }
+
+    /* الترويسة الرئيسية بدون قائمة علوية */
+    .hero {
+      background: linear-gradient(135deg, var(--emerald) 0%, #093226 100%);
+      color: #fffdf9;
+      border-radius: 22px;
+      padding: 32px 24px 28px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .hero::before {
+      content: "۞";
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 96px;
+      opacity: 0.07;
+      pointer-events: none;
+    }
+
+    .hero h1 {
+      font-family: 'Amiri', serif;
+      font-size: clamp(2rem, 4.8vw, 3rem);
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    /* شريط إنجاز العدادات */
+    .progress-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-top: 18px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--gold));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* تنسيق صفحة الكتاب الكريمي */
+    .book-page {
+      background-color: var(--bg-book);
+      border: 1px solid var(--book-border);
+      border-radius: 14px;
+      padding: 28px 26px;
+      box-shadow:
+        inset 0 0 0 5px var(--bg-book),
+        inset 0 0 0 6.5px var(--book-border),
+        0 10px 28px rgba(29, 43, 38, 0.08);
+      position: relative;
+      margin-bottom: 24px;
+    }
+
+    .book-page-header {
+      text-align: center;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--book-border);
+    }
+
+    .book-chapter-title {
+      font-family: 'Amiri', serif;
+      font-size: calc(1.85rem * var(--font-scale));
+      font-weight: 700;
+      color: var(--emerald);
+      line-height: 1.4;
+    }
+
+    .book-prose {
+      font-family: 'Amiri', serif;
+      font-size: calc(1.52rem * var(--font-scale));
+      line-height: 2.15;
+      color: var(--text-main);
+      text-align: justify;
+    }
+
+    .book-prose p {
+      margin-bottom: 18px;
+    }
+
+    .book-prose p:last-child {
+      margin-bottom: 0;
+    }
+
+    .book-prose .book-subtitle {
+      font-family: 'Amiri', serif;
+      font-size: calc(1.45rem * var(--font-scale));
+      font-weight: 700;
+      color: var(--emerald);
+      margin: 14px 0 8px;
+    }
+
+    /* تمييز الآيات القرآنية بصرياً */
+    .quran-highlight {
+      background: var(--quran-bg);
+      padding: 2px 7px;
+      border-radius: 6px;
+      border-bottom: 1.5px solid var(--gold);
+    }
+
+    .book-divider {
+      text-align: center;
+      color: var(--gold);
+      font-size: 1.2rem;
+      letter-spacing: 8px;
+      margin: 16px 0;
+      user-select: none;
+    }
+
+    /* العدادات المدمجة داخل النصوص */
+    .inline-dhikr {
+      font-weight: 700;
+      color: var(--emerald);
+    }
+
+    .inline-counter, .inline-reset {
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.62em;
+      line-height: 1.4;
+      border: 1.5px solid var(--emerald);
+      background: transparent;
+      color: var(--emerald);
+      border-radius: 999px;
+      padding: 4px 14px;
+      margin: 0 4px;
+      cursor: pointer;
+      vertical-align: middle;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .inline-counter:hover, .inline-reset:hover {
+      background: var(--emerald-soft);
+    }
+
+    .inline-counter.done {
+      background: var(--emerald);
+      color: #fff;
+    }
+
+    .inline-reset {
+      padding: 4px 10px;
+      margin-right: 0;
+      opacity: 0.75;
+    }
+
+    /* إشعار منبثق والأزرار العائمة */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--emerald);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      transition: all 0.28s ease;
+      z-index: 999;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .floating-reset-btn {
+      position: fixed;
+      bottom: 22px;
+      left: 22px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      color: var(--emerald);
+      border: 1.5px solid var(--emerald);
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+      z-index: 950;
+    }
+
+    .floating-reset-btn:hover {
+      transform: translateY(-2px);
+      background: var(--emerald);
+      color: #fff;
+    }
+
+    .back-to-top {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--emerald);
+      color: #fff;
+      border: none;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.2s ease;
+      z-index: 950;
+    }
+
+    .back-to-top.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .back-to-top:hover {
+      transform: translateY(-2px);
+      background: var(--emerald-light);
+    }
+
+    @media (max-width: 600px) {
+      .book-page {
+        padding: 20px 16px;
+      }
+      .back-to-top {
+        bottom: 16px;
+        right: 16px;
+      }
+      .floating-reset-btn {
+        bottom: 16px;
+        left: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-scroll-bar" id="topScrollBar"></div>
+
+  <div class="container">
+    <!-- الترويسة الجمالية الزمردية بدون قائمة علوية -->
+    <header class="hero">
+      <h1>دعاء قبل طلوع الشمس وقبل غروبها</h1>
+    </header>
+
+    <!-- شريط إنجاز العدادات التفاعلية -->
+    <section class="progress-box" aria-label="تقدم العدادات التفاعلية">
+      <div class="progress-top">
+        <span>إنجاز العدادات التفاعلية</span>
+        <span id="progressStats">0 / 4 مكتمل</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </section>
+
+    <main id="wardContent">
+      <article class="book-page" id="page-dua">
+        <div class="book-page-header">
+          <h2 class="book-chapter-title">دعاء يقال قبل طلوع الشمس وقبل غروبها</h2>
+        </div>
+        <div class="book-prose">
+          <p><span class="quran-highlight">(وَقُل رَّبِّ أَعُوذُ بِكَ مِنْ هَمَزَاتِ الشَّيَاطِينِ ۝ وَأَعُوذُ بِكَ رَبِّ أَن يَحْضُرُونِ)</span></p>
+
+          <p><span class="inline-dhikr">دعاء سيدنا محمد بن واسع :</span> (اللهم إنك سلطت علينا عدوا من غيرنا بصيرا بعيوبنا مطلعا على عوراتنا يرانا هو وقبيله من حيث لا نراهم, اللهم يأسه منا كما يأسته من رحمتك، وقنطه منا كما قنطته من عفوك, وباعد بيننا وبينه كما باعدت بينه وبين جنتك)</p>
+
+          <p class="book-subtitle">دعاء سيدنا الخضر عليه السلام:</p>
+          <p>(بسم الله ما شاء الله لا يسوق الخير إلا الله بسم الله ما شاء الله لا يصرف السوء إلا الله بسم الله ما شاء الله ما كان من نعمة فمن الله بسم الله والحمد لله محمد رسول الله لا قوة إلا بالله بسم الله على ديني ونفسي بسم الله على أهلي ومالي بسم الله على كل شيء اعطانيه ربي بسم الله خير الأسماء بسم الله رب الأرض والسماء بسم الله الذي لا يضر مع اسمه داء، بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم بسم الله افتتحت وبالله اختتمت وعلى الله توكلت، لا قوة إلا بالله الله أكبر)</p>
+
+          <p>(يا حي يا قيوم برحمتك أستغيث أصلح لي شأني كله ولا تكلني إلى نفسي طرفة عين )</p>
+
+          <p><span class="inline-dhikr quran-highlight">﴿وَمَنْ يَتَّقِ اللَّهَ يَجْعَلْ لَهُ مَخْرَجًا ۝ وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ وَمَنْ يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ إِنَّ اللَّهَ بَالِغُ أَمْرِهِ قَدْ جَعَلَ اللَّهُ لِكُلِّ شَيْءٍ قَدْرًا﴾</span> <button class="inline-counter" type="button" data-key="dua1" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="dua1" title="إعادة ضبط العداد">↺</button></p>
+
+          <p><span class="inline-dhikr quran-highlight">( حَسْبُنَا اللَّهُ سَيُؤْتِينَا اللَّهُ مِن فَضْلِهِ وَرَسُولُهُ إِنَّا إِلَى اللَّهِ رَاغِبُونَ )</span> <button class="inline-counter" type="button" data-key="dua2" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="dua2" title="إعادة ضبط العداد">↺</button></p>
+
+          <p>(اللهم اغفر لي ذنبي، ووسع لي في داري، وبارك لي في رزقي)</p>
+
+          <p>(اللهم إني أقسم عليك بحبيبك سيدنا محمد أن تصلي عليه بقدر حبك فيه، و بجاهه عندك فرج عنا ما نحن فيه وبقدرك له اقدر لنا ما نبتقيه وبسره إليك وسيره لك حقق لنا ما نرتجيه مع تمام الستر واللطف فى كل ما نبتقيه ونتقيه وصل اللهم وسلم على سيدنا وحبيبنا محمد وعلى آله وصحبه وتابعيه فى كل لمحة و نفس الى مالانهاية له ليوم يقوم الناس فيه)</p>
+
+          <p><span class="inline-dhikr quran-highlight">(﴿وَٱلضُّحَىٰ (1) وَٱلَّيۡلِ إِذَا سَجَىٰ (2) مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ (3) وَلَلۡأٓخِرَةُ خَيۡرٞ لَّكَ مِنَ ٱلۡأُولَىٰ (4) وَلَسَوۡفَ يُعۡطِيكَ رَبُّكَ فَتَرۡضَىٰٓ (5) أَلَمۡ يَجِدۡكَ يَتِيمٗا فَـَٔاوَىٰ (6) وَوَجَدَكَ ضَآلّٗا فَهَدَىٰ (7) وَوَجَدَكَ عَآئِلٗا فَأَغۡنَىٰ (8) فَأَمَّا ٱلۡيَتِيمَ فَلَا تَقۡهَرۡ (9) وَأَمَّا ٱلسَّآئِلَ فَلَا تَنۡهَرۡ (10) وَأَمَّا بِنِعۡمَةِ رَبِّكَ فَحَدِّثۡ (11)﴾)</span> <button class="inline-counter" type="button" data-key="dua3" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="dua3" title="إعادة ضبط العداد">↺</button></p>
+
+          <p>(اللهم إن كان رزقي في السماء فأنزله، وإن كان في الأرض فأخرجه، وإن كان بعيداً فقربه، وإن كان قريباً فيسره، وإن كان قليلاً فكثره، وإن كان كثيراً فبارك لي فيه و باعد بيني و بين الحرام كما باعدت بين المشرق و المغرب)</p>
+
+          <p>(أعوذ بوجه الله العظيم الذي ليس شيئ أعظم منه وبكلمات الله التامات التي لا يجاوزهن بر ولا فاجر، وبأسماء الله الحسنى كلها ما علمت منها وما لم أعلم من شر ما خلق وذرأ وبرأ، ومن شر كل دابة هو آخذ بناصيتها، إن ربي على صراط مستقيم)</p>
+
+          <p>(اللَّهُمَّ أَنْتَ رَبِّي، لَا إِلَهَ إِلَّا أَنْتَ، عَلَيْكَ تَوَكَّلْتُ، وَأَنْتَ رَبُّ الْعَرْشِ الْعَظِيمِ، مَا شَاءَ اللَّهُ كَانَ، وَمَا لَمْ يَشَأْ لَمْ يَكُنْ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ الْعَلِيِّ الْعَظِيمِ، أَعْلَمُ أَنَّ اللَّهَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، وَأَنَّ اللَّهَ قَدْ أَحَاطَ بِكُلِّ شَيْءٍ عِلْمًا، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ كُلِّ دَابَّةٍ أَنْتَ آخِذٌ بِنَاصِيَتِهَا، إِنَّ رَبِّي عَلَى صِرَاطٍ مُسْتَقِيمٍ)</p>
+
+          <p>(اللهم إليك أشكو ضعف قوتي، وقلة حيلتي، وهواني على الناس، يا أرحم الراحمين، أنت رب المستضعفين، وأنت ربي، إلى من تكلني، إلى بعيد يتجهمني، أم إلى عدو ملكته أمري، إن لم يكن بك غضب علي فلا أبالي، ولكن عافيتك هي أوسع لي، أعوذ بنور وجهك الذي أشرقت له الظلمات، وصلح عليه أمر الدنيا والآخرة، من أن تنزل بي غضبك، أو يحل علي سخطك، لك العتبى حتى ترضى، ولا حول ولا قوة إلا بك).</p>
+
+          <p>(اللهم لك الحمد هديتني من الضلاله فلامكرم لمن اهنت ولامهين لمن اكرمت ولامعز لمن اذللت ولامذل لمن اعززت ولاناصر لمن خذلت ولاخاذل لمن نصرت ولامعطي لمن منعت ولامانع لمن اعطيت ولا رازق لمن حرمت ولاحارم لمن رزقت ولا رافع لمن خفضت ولاخافض لمن رفعت ولا خارق لمن سترت ولاساتر لمن خرقت ولامقرب لما بعدت ولا مبعد لما قاربت)</p>
+
+          <p>(اللهم اقذف في قلبي رجاءك واقطع رجائي عمن سواك حتى لا أرجوا أحدا غيرك اللهم وما ضعفت عنه قوتي وقصر عنه عملي ولم تنته إليه رغبتي . ولم تبلغه مسألتي ولم يجر على لساني ولم يخطر على بالي مما أعطيته أحدا من الأولين والآخرين من اليقين فخصني به يارب العالمين)</p>
+
+          <p><span class="inline-dhikr">(اللهم إن في تدبيرك ما يغني عن الحيل، وفي كرمك ما هو فوق الأمل، وفي حلمك ما يسد الخلل، وفي عفوك ما يمحو الزلل، اللهم فبقوة تدبيرك، وعظيم عفوك، وسعة حلمك، وفيض كرمك، أسألك أن تدبرني وذريتي بأحسن التدابير، وتلطف بنا، وتنجينا من ما يخيفنا ويهمنا، اللهم لا نضام وأنت حسبنا، ولا نفتقر وأنت ربنا، فاصلح لنا شأننا كله، ولا تكلنا إلى أنفسنا طرفة عين)</span> <button class="inline-counter" type="button" data-key="dua4" data-repeat="3" title="اضغط للتسبيح">0 / 3</button><button class="inline-reset" type="button" data-key="dua4" title="إعادة ضبط العداد">↺</button></p>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <button class="floating-reset-btn" id="resetAllBtn" type="button" title="تصفير جميع العدادات" aria-label="تصفير جميع العدادات">↺</button>
+  <button class="back-to-top" id="backToTopBtn" type="button" title="العودة إلى الأعلى" aria-label="العودة إلى الأعلى">↑</button>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // مفتاح التخزين المحلي المستقل لحالة الواجهة والعدادات
+    const STORAGE_KEY = "dua_sunrise_sunset_interactive_v1";
+
+    // الكشف التلقائي عن سمة النظام (ليلي / نهاري)
+    function detectSystemTheme() {
+      if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        return "dark";
+      }
+      return "light";
+    }
+
+    let state = {
+      theme: detectSystemTheme(),
+      counts: {}
+    };
+
+    // تحميل الحالة المحفوظة بأمان
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        state.theme = detectSystemTheme();
+        if (saved && saved.counts && typeof saved.counts === "object") {
+          state.counts = saved.counts;
+        }
+      } catch (e) {
+        state.theme = detectSystemTheme();
+      }
+    }
+
+    // حفظ الحالة الحالية في التخزين المحلي
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          counts: state.counts
+        }));
+      } catch (e) {
+        // تجاهل أخطاء التخزين في حال التصفح الخاص
+      }
+    }
+
+    // إظهار رسالة تنبيه قصيرة
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    // تطبيق الوضع اللوني للنظام
+    function applySystemTheme() {
+      state.theme = detectSystemTheme();
+      document.documentElement.setAttribute("data-theme", state.theme);
+    }
+
+    // الاستماع لتغير سمة النظام تلقائياً
+    if (window.matchMedia) {
+      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+      const handleThemeChange = () => applySystemTheme();
+      if (mediaQuery.addEventListener) {
+        mediaQuery.addEventListener("change", handleThemeChange);
+      } else if (mediaQuery.addListener) {
+        mediaQuery.addListener(handleThemeChange);
+      }
+    }
+
+    // تحديث شريط الإنجاز الكلي للعدادات التفاعلية
+    function updateProgress() {
+      const counters = document.querySelectorAll(".inline-counter");
+      let completedCount = 0;
+      counters.forEach(btn => {
+        if ((state.counts[btn.dataset.key] || 0) >= Number(btn.dataset.repeat)) {
+          completedCount++;
+        }
+      });
+      const total = counters.length;
+      const pct = total ? Math.round((completedCount / total) * 100) : 0;
+      document.getElementById("progressStats").textContent = `${completedCount} / ${total} مكتمل (${pct}%)`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+
+    // تحديث عرض الأزرار المدمجة للعدادات
+    function renderInlineCounters() {
+      document.querySelectorAll(".inline-counter").forEach(btn => {
+        const rep = Number(btn.dataset.repeat);
+        const cur = Math.min(rep, state.counts[btn.dataset.key] || 0);
+        const done = cur >= rep;
+        btn.textContent = (done ? "✓ " : "") + cur + " / " + rep;
+        btn.classList.toggle("done", done);
+      });
+      updateProgress();
+    }
+
+    // معالجة النقرات على العدادات وأزرار إعادة الضبط
+    document.addEventListener("click", (e) => {
+      const inc = e.target.closest(".inline-counter");
+      if (inc) {
+        const key = inc.dataset.key;
+        const rep = Number(inc.dataset.repeat);
+        const cur = state.counts[key] || 0;
+        if (cur < rep) {
+          state.counts[key] = cur + 1;
+          saveState();
+          renderInlineCounters();
+          if (cur + 1 === rep) showToast("أتممتَ العدد");
+        }
+        return;
+      }
+
+      const rst = e.target.closest(".inline-reset");
+      if (rst) {
+        state.counts[rst.dataset.key] = 0;
+        saveState();
+        renderInlineCounters();
+      }
+    });
+
+    // زر التصفير العائم لجميع العدادات
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      state.counts = {};
+      saveState();
+      renderInlineCounters();
+      showToast("تم تصفير جميع العدادات");
+    });
+
+    // شريط التمرير العلوي وزر العودة للأعلى
+    const topScrollBar = document.getElementById("topScrollBar");
+    const backToTopBtn = document.getElementById("backToTopBtn");
+
+    window.addEventListener("scroll", () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const scrolled = docHeight > 0 ? Math.min(100, Math.round((window.scrollY / docHeight) * 100)) : 0;
+      topScrollBar.style.width = `${scrolled}%`;
+      backToTopBtn.classList.toggle("visible", window.scrollY > 400);
+    }, { passive: true });
+
+    backToTopBtn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // تهيئة الواجهة عند التحميل
+    loadState();
+    applySystemTheme();
+    renderInlineCounters();
+  </script>
+</body>
+</html>

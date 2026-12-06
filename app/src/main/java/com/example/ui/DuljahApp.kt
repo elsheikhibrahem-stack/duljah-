@@ -292,7 +292,10 @@ fun DuljahApp(
                         }
 
                         composable(DuljahRoutes.MUSHAF) {
-                            MushafScreen(viewModel = mushafViewModel)
+                            MushafScreen(
+                                viewModel = mushafViewModel,
+                                onToggleTheme = { duljahViewModel.toggleTheme(colors.isDark) },
+                            )
                         }
 
                         composable(DuljahRoutes.SIR_AL_ASRAR) {

@@ -4,8 +4,10 @@ import com.example.data.DuljahDataRepository
 import com.example.model.SectionId
 import com.example.model.ThemeMode
 import com.example.mushaf.data.ArabicSearchNormalizer
+import com.example.mushaf.ui.MushafNightColorMatrixValues
 import com.example.notifications.ReminderScheduler
 import com.example.sir.data.SirAlAsrarBookRepository
+import com.example.sir.model.SirReadingMode
 import com.example.ui.screens.CLOSING_WIRD_AYAH
 import com.example.ui.screens.OPENING_WIRD_AYAH
 import com.example.ui.screens.hasOpeningClosingAyahs
@@ -53,29 +55,121 @@ class DuljahUnitTest {
     }
 
     @Test
+    fun `sir al asrar supports three reading modes and bundled interactive html`() {
+        val modes = SirReadingMode.entries
+        assertEquals(3, modes.size)
+        assertEquals(listOf("مصوّر", "تفاعلي", "نص"), modes.map { it.label })
+
+        val htmlFile = listOf(
+            java.io.File("src/main/assets/wird_sir_al_asrar.html"),
+            java.io.File("app/src/main/assets/wird_sir_al_asrar.html"),
+        ).first { it.exists() }.readText()
+
+        assertTrue(htmlFile.contains("ورد سر الأسرار التفاعلي"))
+        for (idx in 1..11) {
+            assertTrue(htmlFile.contains("data-key=\"intro$idx\""))
+        }
+        for (idx in 1..10) {
+            assertTrue(htmlFile.contains("data-key=\"sab$idx\""))
+        }
+        for (idx in 1..7) {
+            assertTrue(htmlFile.contains("data-key=\"hizb$idx\""))
+        }
+        val clickListeners = Regex("""document\.addEventListener\(\s*"click"""").findAll(htmlFile).toList()
+        assertEquals(1, clickListeners.size)
+        assertTrue(htmlFile.contains("window.setAppTheme"))
+        assertTrue(htmlFile.contains("window.setAppFontScale"))
+        assertTrue(htmlFile.contains("window.setAppShowTashkeel"))
+    }
+
+    @Test
     fun `reminder time parser and section keys handle valid and fallback inputs`() {
         assertEquals(6 to 30, ReminderScheduler.parseTimeOrDefault("06:30", 7, 0))
         assertEquals(17 to 45, ReminderScheduler.parseTimeOrDefault("17:45", 17, 30))
         assertEquals(22 to 30, ReminderScheduler.parseTimeOrDefault("invalid", 22, 30))
         assertEquals(SectionId.SIR_AL_ASRAR, SectionId.fromKey("sirAlAsrar"))
         assertEquals(ThemeMode.LIGHT, ThemeMode.fromKey("light"))
-        assertEquals(ThemeMode.DARK, ThemeMode.fromKey(null))
+        assertEquals(ThemeMode.DARK, ThemeMode.fromKey("dark"))
+        assertEquals(ThemeMode.SYSTEM, ThemeMode.fromKey("system"))
+        assertEquals(ThemeMode.SYSTEM, ThemeMode.fromKey(null))
     }
 
     @Test
-    fun `night section contains wird al sahar and all repeated dhikr counters`() {
+    fun `night section uses interactive html attachment instead of old json items`() {
         val rawFile = listOf(
             java.io.File("src/main/res/raw/adhkar_data.json"),
             java.io.File("app/src/main/res/raw/adhkar_data.json"),
         ).first { it.exists() }.readText()
 
         val nightMatches = Regex("\"id\":\\s*\"night-\\d+\"").findAll(rawFile).toList()
-        assertEquals(20, nightMatches.size)
-        assertTrue(rawFile.contains("سيدي القطب الشيخ مصطفى البكري الصديقي"))
-        assertTrue(rawFile.contains("\"count\": 66"))
-        assertTrue(rawFile.contains("\"count\": 14"))
-        assertTrue(rawFile.contains("\"count\": 129"))
-        assertTrue(rawFile.contains("\"count\": 100"))
-        assertFalse(rawFile.contains("بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا"))
+        assertEquals(0, nightMatches.size)
+        assertFalse(rawFile.contains("\"section\": \"night\""))
+        assertTrue(rawFile.contains("\"id\": \"daily-1\""))
+
+        val htmlFile = listOf(
+            java.io.File("src/main/assets/wird_al_sahar.html"),
+            java.io.File("app/src/main/assets/wird_al_sahar.html"),
+        ).first { it.exists() }.readText()
+
+        assertTrue(htmlFile.contains("سيدي القطب الشيخ مصطفى البكري الصديقي"))
+        for (idx in 1..9) {
+            assertTrue(htmlFile.contains("data-key=\"sahar$idx\""))
+        }
+        assertTrue(htmlFile.contains("window.setAppTheme"))
+        assertTrue(htmlFile.contains("وَمَا تَوْفِيقِي"))
+        assertTrue(htmlFile.contains("الْحَمْدُ لِلَّهِ"))
+    }
+
+    @Test
+    fun `supplications section uses interactive html attachment instead of old json items`() {
+        val rawFile = listOf(
+            java.io.File("src/main/res/raw/adhkar_data.json"),
+            java.io.File("app/src/main/res/raw/adhkar_data.json"),
+        ).first { it.exists() }.readText()
+
+        val oldMatches = Regex("\"id\":\\s*\"supplication-\\d+\"").findAll(rawFile).toList()
+        assertEquals(0, oldMatches.size)
+        assertFalse(rawFile.contains("\"section\": \"supplications\""))
+        assertTrue(rawFile.contains("\"id\": \"opening-morning-1\""))
+
+        val htmlFile = listOf(
+            java.io.File("src/main/assets/dua_sunrise_sunset.html"),
+            java.io.File("app/src/main/assets/dua_sunrise_sunset.html"),
+        ).first { it.exists() }.readText()
+
+        assertTrue(htmlFile.contains("دعاء قبل طلوع الشمس وقبل غروبها"))
+        for (idx in 1..4) {
+            assertTrue(htmlFile.contains("data-key=\"dua$idx\""))
+        }
+        assertTrue(htmlFile.contains("window.setAppTheme"))
+        assertTrue(htmlFile.contains("window.setAppFontScale"))
+        assertTrue(htmlFile.contains("window.setAppShowTashkeel"))
+        assertTrue(htmlFile.contains("وَمَا تَوْفِيقِي"))
+        assertTrue(htmlFile.contains("الْحَمْدُ لِلَّهِ"))
+    }
+
+    @Test
+    fun `mushaf night color matrix produces crisp white ink black paper and cool slate medallions`() {
+        val m = MushafNightColorMatrixValues
+        fun transformChannel(value: Int, rowIndex: Int): Int {
+            val out = m[rowIndex * 5 + rowIndex] * value + m[rowIndex * 5 + 4]
+            return out.toInt().coerceIn(0, 255)
+        }
+
+        // Charcoal ink (36, 32, 28) -> bright crisp white (>= 240)
+        assertTrue(transformChannel(36, 0) >= 240)
+        assertTrue(transformChannel(32, 1) >= 240)
+        assertTrue(transformChannel(28, 2) >= 240)
+
+        // Pure paper (255, 255, 255) -> pure black (0)
+        assertEquals(0, transformChannel(255, 0))
+        assertEquals(0, transformChannel(255, 1))
+        assertEquals(0, transformChannel(255, 2))
+
+        // Warm tan medallion (198, 165, 137) -> cool slate-blue (b > g > r)
+        val r = transformChannel(198, 0)
+        val g = transformChannel(165, 1)
+        val b = transformChannel(137, 2)
+        assertTrue(b > g && g > r)
     }
 }

@@ -23,3 +23,10 @@ sealed interface SirBookStatus {
     ) : SirBookStatus
     data class Error(val message: String) : SirBookStatus
 }
+
+enum class SirReadingMode(val label: String) {
+    IMAGE("مصوّر"),
+    INTERACTIVE("تفاعلي"),
+    TEXT("نص"),
+}
+

@@ -30,7 +30,7 @@ private val Context.duljahDataStore: DataStore<Preferences> by preferencesDataSt
 class DuljahPreferencesRepository(private val context: Context) {
 
     private object Keys {
-        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val THEME_MODE = stringPreferencesKey("theme_mode_v2")
         val SHOW_TASHKEEL = booleanPreferencesKey("show_tashkeel")
         val HAPTICS = booleanPreferencesKey("haptics")
         val FONT_SCALE = floatPreferencesKey("font_scale")

@@ -37,7 +37,7 @@ class DuljahDataRepository(private val context: Context) {
             title = "الدلجة",
             subtitle = "ورد السحر · للشيخ مصطفى البكري الصديقي",
             group = SectionGroup.CORE_TIMES,
-            itemCountLabel = "ورد السحر · ٢٠ فقرة و٩ أذكار بعدّاد",
+            itemCountLabel = "ورد السحر التفاعلي · ٩ عدّادات",
         ),
         DhikrSection(
             id = SectionId.DAILY,
@@ -56,9 +56,9 @@ class DuljahDataRepository(private val context: Context) {
         DhikrSection(
             id = SectionId.SIR_AL_ASRAR,
             title = "ورد سر الأسرار",
-            subtitle = "النسخة المصوّرة الكاملة من الصلاة على النبي المختار والصلوات الطيبية",
+            subtitle = "ثلاثة نماذج للقراءة: مصوّر وتفاعلي ونص كامل",
             group = SectionGroup.SPECIAL_AWRAD,
-            itemCountLabel = "١٤٣ صفحة مصورة · فهرس وعلامات",
+            itemCountLabel = "٣ نماذج قراءة · ١٤٣ صفحة و٢٨ عدادًا",
         ),
         DhikrSection(
             id = SectionId.NIGHT_SUPPLICATIONS,
@@ -77,9 +77,9 @@ class DuljahDataRepository(private val context: Context) {
         DhikrSection(
             id = SectionId.SUPPLICATIONS,
             title = "أدعية الصباح والمساء",
-            subtitle = "الأدعية الواردة في المرفق، مرتبة للقراءة",
+            subtitle = "دعاء قبل طلوع الشمس وقبل غروبها",
             group = SectionGroup.SPECIAL_AWRAD,
-            itemCountLabel = "14 دعاءً",
+            itemCountLabel = "دعاء تفاعلي · ٤ عدّادات",
         ),
     )
 

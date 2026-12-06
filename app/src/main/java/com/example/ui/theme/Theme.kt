@@ -1,6 +1,7 @@
 package com.example.ui.theme
 
 import android.app.Activity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -38,7 +39,13 @@ fun DuljahTheme(
     themeMode: ThemeMode,
     content: @Composable () -> Unit,
 ) {
-    val palette = if (themeMode == ThemeMode.LIGHT) LightDuljahPalette else DarkDuljahPalette
+    val systemDark = isSystemInDarkTheme()
+    val useDark = when (themeMode) {
+        ThemeMode.SYSTEM -> systemDark
+        ThemeMode.DARK -> true
+        ThemeMode.LIGHT -> false
+    }
+    val palette = if (useDark) DarkDuljahPalette else LightDuljahPalette
 
     val colorScheme = if (palette.isDark) {
         darkColorScheme(
