@@ -198,6 +198,37 @@ class DuljahPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun resetDhikrItems(itemIds: Collection<String>) {
+        if (itemIds.isEmpty()) return
+        val today = todayKey()
+        systemDateTicker.value = today
+        context.duljahDataStore.edit { prefs ->
+            val savedDate = prefs[Keys.PROGRESS_DATE] ?: today
+            if (savedDate != today) {
+                prefs[Keys.PROGRESS_DATE] = today
+                prefs[Keys.PROGRESS_TOTAL] = 0
+                prefs[Keys.PROGRESS_ITEMS_JSON] = "{}"
+                return@edit
+            }
+            val currentMap = parseItemProgress(prefs[Keys.PROGRESS_ITEMS_JSON]).toMutableMap()
+            var changed = false
+            itemIds.forEach { id ->
+                if (currentMap.remove(id) != null) {
+                    changed = true
+                }
+            }
+            if (changed) {
+                prefs[Keys.PROGRESS_ITEMS_JSON] = encodeItemProgress(currentMap)
+            }
+        }
+    }
+
+    suspend fun clearAllDhikrItemProgress() {
+        context.duljahDataStore.edit { prefs ->
+            prefs[Keys.PROGRESS_ITEMS_JSON] = "{}"
+        }
+    }
+
     suspend fun resetToday() {
         val today = todayKey()
         systemDateTicker.value = today

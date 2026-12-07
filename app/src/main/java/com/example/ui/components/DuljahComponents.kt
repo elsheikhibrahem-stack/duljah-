@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,31 +36,45 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.model.DhikrSection
 import com.example.model.SectionId
+import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.DuljahThemeTokens
 import com.example.ui.theme.sectionBadgeColors
 
 @Composable
 fun DuljahCard(
     modifier: Modifier = Modifier,
-    borderColor: androidx.compose.ui.graphics.Color? = null,
-    backgroundColor: androidx.compose.ui.graphics.Color? = null,
+    borderColor: Color? = null,
+    borderWidth: Dp = 1.dp,
+    backgroundColor: Color? = null,
+    cornerRadius: Dp = 22.dp,
+    elevation: Dp = 3.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = DuljahThemeTokens.colors
+    val shape = RoundedCornerShape(cornerRadius)
     Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
+        modifier = modifier.shadow(
+            elevation = elevation,
+            shape = shape,
+            ambientColor = colors.shadow.copy(alpha = 0.16f),
+            spotColor = colors.shadow.copy(alpha = 0.22f),
+        ),
+        shape = shape,
         color = backgroundColor ?: colors.surface,
-        border = BorderStroke(1.dp, borderColor ?: colors.border),
-        tonalElevation = 1.dp,
+        border = BorderStroke(borderWidth, borderColor ?: colors.border),
+        tonalElevation = 0.dp,
     ) {
         Column(content = content)
     }
@@ -74,16 +89,24 @@ fun DuljahSectionCard(
 ) {
     val colors = DuljahThemeTokens.colors
     val badge = sectionBadgeColors(section.id, colors.isDark)
+    val shape = RoundedCornerShape(22.dp)
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .heightIn(min = 84.dp)
+            .shadow(
+                elevation = 3.dp,
+                shape = shape,
+                ambientColor = colors.shadow.copy(alpha = 0.14f),
+                spotColor = colors.shadow.copy(alpha = 0.20f),
+            )
+            .clip(shape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = shape,
         color = colors.surface,
         border = BorderStroke(1.dp, colors.border),
-        tonalElevation = 1.dp,
+        tonalElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -93,15 +116,14 @@ fun DuljahSectionCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .background(badge.iconBackground, RoundedCornerShape(14.dp)),
+                    .size(56.dp)
+                    .background(badge.iconBackground, RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = sectionIcon(section.id),
-                    contentDescription = null,
-                    tint = badge.iconTint,
-                    modifier = Modifier.size(24.dp),
+                SectionEmblem(
+                    sectionId = section.id,
+                    badge = badge,
+                    modifier = Modifier.size(32.dp),
                 )
             }
             Spacer(modifier = Modifier.width(14.dp))
@@ -115,9 +137,13 @@ fun DuljahSectionCard(
                 ) {
                     Text(
                         text = section.title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFamily = AmiriFontFamily,
+                            fontSize = 20.sp,
+                            lineHeight = 26.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
                         color = colors.text,
-                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -137,22 +163,25 @@ fun DuljahSectionCard(
                 }
                 Text(
                     text = section.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                     color = colors.muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = section.itemCountLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.gold.copy(alpha = 0.9f),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.gold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                 contentDescription = "فتح ${section.title}",
-                tint = colors.muted,
+                tint = colors.gold,
+                modifier = Modifier.size(22.dp),
             )
         }
     }

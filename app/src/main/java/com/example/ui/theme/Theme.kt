@@ -51,7 +51,7 @@ fun DuljahTheme(
         darkColorScheme(
             primary = palette.gold,
             onPrimary = palette.onGold,
-            secondary = palette.success,
+            secondary = palette.emerald,
             onSecondary = palette.onSuccess,
             background = palette.background,
             onBackground = palette.text,
@@ -67,7 +67,7 @@ fun DuljahTheme(
         lightColorScheme(
             primary = palette.gold,
             onPrimary = palette.onGold,
-            secondary = palette.success,
+            secondary = palette.emerald,
             onSecondary = palette.onSuccess,
             background = palette.background,
             onBackground = palette.text,

@@ -23,21 +23,21 @@
 
     /* متغيرات الألوان والخطوط للوضع النهاري والليلي */
     :root {
-      --bg-page: #f6f1e7;
-      --bg-card: #fffdf9;
-      --bg-soft: #efe7d6;
-      --bg-book: #f7f0e1;
+      --bg-page: #e8e0cc;
+      --bg-card: #e8e0cc;
+      --bg-soft: #ddd3bb;
+      --bg-book: #e8e0cc;
       --text-main: #1d2b26;
-      --text-muted: #5c6963;
+      --text-muted: #55615b;
       --emerald: #0f4c3a;
       --emerald-light: #186850;
-      --emerald-soft: rgba(15, 76, 58, 0.09);
-      --gold: #b08434;
-      --gold-soft: rgba(176, 132, 52, 0.14);
-      --border: #e3d8c3;
-      --book-border: #c9b489;
+      --emerald-soft: rgba(15, 76, 58, 0.10);
+      --gold: #9c7429;
+      --gold-soft: rgba(156, 116, 41, 0.15);
+      --border: #cbbd9f;
+      --book-border: #bfa97a;
       --shadow: 0 8px 24px rgba(29, 43, 38, 0.06);
-      --quran-bg: rgba(176, 132, 52, 0.09);
+      --quran-bg: rgba(156, 116, 41, 0.12);
       --font-scale: 1;
     }
 
@@ -96,7 +96,7 @@
     .container {
       max-width: 900px;
       margin: 0 auto;
-      padding: 16px 16px 86px;
+      padding: 16px 16px 28px;
     }
 
     .ayah-banner {
@@ -333,71 +333,9 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    .floating-reset-btn {
-      position: fixed;
-      bottom: 22px;
-      left: 22px;
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: var(--bg-card);
-      color: var(--emerald);
-      border: 1.5px solid var(--emerald);
-      font-size: 1.15rem;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
-      transition: transform 0.2s ease, background-color 0.2s ease;
-      z-index: 950;
-    }
-
-    .floating-reset-btn:hover {
-      transform: translateY(-2px);
-      background: var(--emerald);
-      color: #fff;
-    }
-
-    .back-to-top {
-      position: fixed;
-      bottom: 22px;
-      right: 22px;
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: var(--emerald);
-      color: #fff;
-      border: none;
-      font-size: 1.15rem;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.2s ease;
-      z-index: 950;
-    }
-
-    .back-to-top.visible {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .back-to-top:hover {
-      transform: translateY(-2px);
-      background: var(--emerald-light);
-    }
-
     @media (max-width: 600px) {
       .book-page {
         padding: 20px 16px;
-      }
-      .back-to-top {
-        bottom: 16px;
-        right: 16px;
-      }
-      .floating-reset-btn {
-        bottom: 16px;
-        left: 16px;
       }
     }
   </style>
@@ -449,8 +387,6 @@
     </section>
   </div>
 
-  <button class="floating-reset-btn" id="resetAllBtn" type="button" title="تصفير جميع العدادات" aria-label="تصفير جميع العدادات">↺</button>
-  <button class="back-to-top" id="backToTopBtn" type="button" title="العودة إلى الأعلى" aria-label="العودة إلى الأعلى">↑</button>
   <div class="toast" id="toast"></div>
 
   <script>
@@ -471,29 +407,26 @@
       counts: {}
     };
 
-    // تحميل الحالة المحفوظة بأمان
+    // تهيئة حالة العدادات مصفّرة عند كل دخول
     function loadState() {
+      state.theme = detectSystemTheme();
+      state.counts = {};
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        state.theme = detectSystemTheme();
-        if (saved && saved.counts && typeof saved.counts === "object") {
-          state.counts = saved.counts;
-        }
-      } catch (e) {
-        state.theme = detectSystemTheme();
-      }
-    }
-
-    // حفظ الحالة الحالية
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          counts: state.counts
-        }));
+        localStorage.removeItem(STORAGE_KEY);
       } catch (e) {
         // تجاهل أخطاء التخزين
       }
     }
+
+    // حفظ مؤقت خلال الجلسة فقط دون استبقائها بعد الخروج
+    function saveState() {
+      // تظل العدادات لجلسة القراءة الحالية وتُصفَّر تلقائياً عند الخروج
+    }
+
+    window.resetAppCounters = function() {
+      state.counts = {};
+      renderInlineCounters();
+    };
 
     // إظهار رسالة تنبيه قصيرة
     function showToast(msg) {
@@ -607,28 +540,14 @@
       }
     });
 
-    // زر التصفير العائم
-    document.getElementById("resetAllBtn").addEventListener("click", () => {
-      state.counts = {};
-      saveState();
-      renderInlineCounters();
-      showToast("تم تصفير جميع العدادات");
-    });
-
-    // شريط التمرير العلوي وزر العودة للأعلى
+    // شريط التمرير العلوي
     const topScrollBar = document.getElementById("topScrollBar");
-    const backToTopBtn = document.getElementById("backToTopBtn");
 
     window.addEventListener("scroll", () => {
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
       const scrolled = docHeight > 0 ? Math.min(100, Math.round((window.scrollY / docHeight) * 100)) : 0;
       topScrollBar.style.width = `${scrolled}%`;
-      backToTopBtn.classList.toggle("visible", window.scrollY > 400);
     }, { passive: true });
-
-    backToTopBtn.addEventListener("click", () => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
 
     // تهيئة الواجهة عند التحميل
     loadState();

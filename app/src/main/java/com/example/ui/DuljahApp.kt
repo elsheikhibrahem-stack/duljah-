@@ -1,11 +1,31 @@
 package com.example.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -19,22 +39,37 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -49,6 +84,7 @@ import com.example.mushaf.ui.MushafScreen
 import com.example.mushaf.ui.MushafViewModel
 import com.example.sir.ui.SirAlAsrarScreen
 import com.example.sir.ui.SirAlAsrarViewModel
+import com.example.ui.components.IslamicLanternIcon
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.NotesScreen
 import com.example.ui.screens.ReaderScreen
@@ -142,7 +178,14 @@ fun DuljahApp(
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route
 
-        val showBottomNav = currentRoute in TopLevelTabs.map { it.route }
+        val showBottomNav = currentRoute == DuljahRoutes.HOME ||
+            currentRoute == DuljahRoutes.NOTES ||
+            currentRoute == DuljahRoutes.SETTINGS
+        var isReadingChromeVisible by rememberSaveable { mutableStateOf(true) }
+
+        LaunchedEffect(currentRoute) {
+            isReadingChromeVisible = true
+        }
 
         LaunchedEffect(sectionNavigationSeq, initialSectionKey) {
             if (!initialSectionKey.isNullOrBlank()) {
@@ -161,6 +204,7 @@ fun DuljahApp(
         }
 
         val navigateTopTab: (String) -> Unit = { route ->
+            isReadingChromeVisible = true
             if (route == DuljahRoutes.SIR_AL_ASRAR) {
                 duljahViewModel.openSection(SectionId.SIR_AL_ASRAR)
             }
@@ -175,54 +219,31 @@ fun DuljahApp(
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useNavRail = maxWidth >= 600.dp
+            val isMushafRoute = currentRoute == DuljahRoutes.MUSHAF
 
             Scaffold(
                 containerColor = colors.background,
-                contentWindowInsets = WindowInsets.safeDrawing,
+                contentWindowInsets = if (isMushafRoute) WindowInsets(0, 0, 0, 0) else WindowInsets.safeDrawing,
                 bottomBar = {
-                    if (showBottomNav && !useNavRail) {
-                        NavigationBar(
-                            containerColor = colors.surface,
-                            contentColor = colors.text,
-                        ) {
-                            TopLevelTabs.forEach { tab ->
-                                val selected = currentRoute == tab.route
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { navigateTopTab(tab.route) },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = tab.label,
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = tab.label,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    },
-                                    alwaysShowLabel = true,
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = colors.gold,
-                                        selectedTextColor = colors.gold,
-                                        indicatorColor = colors.gold.copy(alpha = 0.16f),
-                                        unselectedIconColor = colors.muted,
-                                        unselectedTextColor = colors.muted,
-                                    ),
-                                    modifier = Modifier.testTag(tab.testTag),
-                                )
-                            }
-                        }
+                    AnimatedVisibility(
+                        visible = showBottomNav && !useNavRail && isReadingChromeVisible,
+                        enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
+                        exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
+                    ) {
+                        DuljahBottomNavBar(
+                            tabs = TopLevelTabs,
+                            currentRoute = currentRoute,
+                            onSelectTab = navigateTopTab,
+                        )
                     }
                 },
             ) { innerPadding ->
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding),
+                        .let { base ->
+                            if (isMushafRoute) base else base.padding(innerPadding)
+                        },
                 ) {
                     if (showBottomNav && useNavRail) {
                         NavigationRail(
@@ -235,9 +256,11 @@ fun DuljahApp(
                                     selected = selected,
                                     onClick = { navigateTopTab(tab.route) },
                                     icon = {
-                                        Icon(
-                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = tab.label,
+                                        NavTabIcon(
+                                            tab = tab,
+                                            selected = selected,
+                                            tint = if (selected) colors.gold else colors.emerald,
+                                            accentTint = colors.gold,
                                         )
                                     },
                                     label = {
@@ -250,9 +273,9 @@ fun DuljahApp(
                                     },
                                     colors = NavigationRailItemDefaults.colors(
                                         selectedIconColor = colors.gold,
-                                        selectedTextColor = colors.gold,
-                                        indicatorColor = colors.gold.copy(alpha = 0.16f),
-                                        unselectedIconColor = colors.muted,
+                                        selectedTextColor = colors.text,
+                                        indicatorColor = colors.goldLight.copy(alpha = 0.28f),
+                                        unselectedIconColor = colors.emerald,
                                         unselectedTextColor = colors.muted,
                                     ),
                                     modifier = Modifier.testTag(tab.testTag),
@@ -294,7 +317,12 @@ fun DuljahApp(
                         composable(DuljahRoutes.MUSHAF) {
                             MushafScreen(
                                 viewModel = mushafViewModel,
+                                onBack = { navController.popBackStack() },
                                 onToggleTheme = { duljahViewModel.toggleTheme(colors.isDark) },
+                                onReadingChromeVisibleChange = { visible ->
+                                    isReadingChromeVisible = visible
+                                },
+                                bottomBarPadding = innerPadding.calculateBottomPadding(),
                             )
                         }
 
@@ -312,7 +340,10 @@ fun DuljahApp(
                                 onCycleFontScale = duljahViewModel::cycleFontScale,
                                 onSaveSirTextBookmark = duljahViewModel::saveSirAlAsrarBookmark,
                                 onRetryText = { duljahViewModel.openSection(SectionId.SIR_AL_ASRAR) },
-                                showBackButton = false,
+                                showBackButton = true,
+                                onReadingChromeVisibleChange = { visible ->
+                                    isReadingChromeVisible = visible
+                                },
                             )
                         }
 
@@ -384,6 +415,7 @@ fun DuljahApp(
                                     onCycleFontScale = duljahViewModel::cycleFontScale,
                                     onIncrementDhikr = { id -> duljahViewModel.incrementDhikr(id) },
                                     onResetDhikr = { id -> duljahViewModel.resetDhikr(id) },
+                                    onResetSectionCounters = { ids -> duljahViewModel.resetSectionCounters(ids) },
                                     onSaveSirBookmark = duljahViewModel::saveSirAlAsrarBookmark,
                                     onRetry = { duljahViewModel.openSection(sectionId) },
                                     progress = progress,
@@ -395,5 +427,149 @@ fun DuljahApp(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DuljahBottomNavBar(
+    tabs: List<DuljahNavTab>,
+    currentRoute: String?,
+    onSelectTab: (String) -> Unit,
+) {
+    val colors = DuljahThemeTokens.colors
+    val barShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 10.dp,
+                shape = barShape,
+                ambientColor = colors.shadow.copy(alpha = 0.20f),
+                spotColor = colors.shadow.copy(alpha = 0.25f),
+            )
+            .drawWithContent {
+                drawContent()
+                val strokePx = 2.6.dp.toPx()
+                val radiusPx = 24.dp.toPx()
+                val halfStroke = strokePx / 2f
+                val topBorder = Path().apply {
+                    moveTo(halfStroke, radiusPx)
+                    arcTo(
+                        rect = Rect(
+                            left = halfStroke,
+                            top = halfStroke,
+                            right = radiusPx * 2f - halfStroke,
+                            bottom = radiusPx * 2f - halfStroke,
+                        ),
+                        startAngleDegrees = 180f,
+                        sweepAngleDegrees = 90f,
+                        forceMoveTo = false,
+                    )
+                    lineTo(size.width - radiusPx, halfStroke)
+                    arcTo(
+                        rect = Rect(
+                            left = size.width - radiusPx * 2f + halfStroke,
+                            top = halfStroke,
+                            right = size.width - halfStroke,
+                            bottom = radiusPx * 2f - halfStroke,
+                        ),
+                        startAngleDegrees = 270f,
+                        sweepAngleDegrees = 90f,
+                        forceMoveTo = false,
+                    )
+                }
+                drawPath(
+                    path = topBorder,
+                    color = colors.emerald,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                )
+            },
+        shape = barShape,
+        color = colors.surface,
+        tonalElevation = 0.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .height(72.dp)
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            tabs.forEach { tab ->
+                val selected = currentRoute == tab.route
+                val interactionSource = remember { MutableInteractionSource() }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = ripple(bounded = true, color = colors.gold),
+                            role = Role.Tab,
+                            onClick = { onSelectTab(tab.route) },
+                        )
+                        .testTag(tab.testTag),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(58.dp)
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(17.dp))
+                            .background(
+                                if (selected) colors.goldLight.copy(alpha = 0.34f) else Color.Transparent,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        NavTabIcon(
+                            tab = tab,
+                            selected = selected,
+                            tint = if (selected) colors.gold else colors.emerald,
+                            accentTint = colors.gold,
+                        )
+                    }
+                    Text(
+                        text = tab.label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.5.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                        ),
+                        color = if (selected) colors.text else colors.text.copy(alpha = 0.85f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavTabIcon(
+    tab: DuljahNavTab,
+    selected: Boolean,
+    tint: Color,
+    accentTint: Color,
+) {
+    if (tab.route == DuljahRoutes.SIR_AL_ASRAR) {
+        IslamicLanternIcon(
+            tint = tint,
+            accentTint = accentTint,
+            filled = selected,
+            modifier = Modifier.size(23.dp),
+        )
+    } else {
+        Icon(
+            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+            contentDescription = tab.label,
+            tint = tint,
+            modifier = Modifier.size(23.dp),
+        )
     }
 }

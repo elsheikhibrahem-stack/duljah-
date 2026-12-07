@@ -6,6 +6,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,8 +33,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
@@ -58,6 +61,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -72,6 +76,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -88,11 +93,16 @@ import com.example.sir.model.SirBookStatus
 import com.example.sir.model.SirChapterEntry
 import com.example.sir.model.SirReadingMode
 import com.example.ui.components.DuljahCard
+import com.example.ui.components.rememberLazyListScrollChromeConnection
 import com.example.ui.screens.LocalAssetHtmlWebView
 import com.example.ui.screens.ReaderScreen
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.DuljahThemeTokens
+import com.example.ui.theme.ReadingPaperBorderColor
+import com.example.ui.theme.ReadingPaperColor
+import com.example.ui.theme.ReadingPaperSoftColor
 import com.example.ui.viewmodel.ReaderUiState
+import kotlin.math.abs
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -108,6 +118,7 @@ fun SirAlAsrarScreen(
     onSaveSirTextBookmark: (Int, Int, Float) -> Unit,
     onRetryText: () -> Unit,
     showBackButton: Boolean = true,
+    onReadingChromeVisibleChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = DuljahThemeTokens.colors
@@ -137,10 +148,15 @@ fun SirAlAsrarScreen(
                 onSaveSirBookmark = onSaveSirTextBookmark,
                 onRetry = onRetryText,
                 showBackButton = showBackButton,
+                onReadingChromeVisibleChange = onReadingChromeVisibleChange,
                 topModeSlot = {
                     SirReadingModeBar(
                         currentMode = readingMode,
-                        onSelectMode = viewModel::setReadingMode,
+                        usePaperPalette = true,
+                        onSelectMode = { mode ->
+                            onReadingChromeVisibleChange(true)
+                            viewModel.setReadingMode(mode)
+                        },
                     )
                 },
                 modifier = modifier,
@@ -156,7 +172,11 @@ fun SirAlAsrarScreen(
                 onBack = onBack,
                 onToggleTashkeel = onToggleTashkeel,
                 onCycleFontScale = onCycleFontScale,
-                onSelectMode = viewModel::setReadingMode,
+                onSelectMode = { mode ->
+                    onReadingChromeVisibleChange(true)
+                    viewModel.setReadingMode(mode)
+                },
+                onReadingChromeVisibleChange = onReadingChromeVisibleChange,
                 modifier = modifier,
             )
             return
@@ -251,11 +271,15 @@ fun SirAlAsrarScreen(
                     showBackButton = showBackButton,
                     onBack = onBack,
                     onToggleBookmark = { viewModel.toggleBookmark(currentPage) },
-                    onSelectMode = viewModel::setReadingMode,
+                    onSelectMode = { mode ->
+                        onReadingChromeVisibleChange(true)
+                        viewModel.setReadingMode(mode)
+                    },
                     onOpenIndex = { showChapterIndex = true },
                     onOpenGoToPage = { showGoToPage = true },
                     onOpenBookmarks = { showBookmarks = true },
                     onOpenInfo = { showInfoSheet = true },
+                    onReadingChromeVisibleChange = onReadingChromeVisibleChange,
                 )
 
                 if (showChapterIndex) {
@@ -307,16 +331,25 @@ private fun SirReadingModeBar(
     currentMode: SirReadingMode,
     onSelectMode: (SirReadingMode) -> Unit,
     modifier: Modifier = Modifier,
+    usePaperPalette: Boolean = false,
 ) {
     val colors = DuljahThemeTokens.colors
+    val barBg = if (usePaperPalette && !colors.isDark) ReadingPaperColor else colors.surface
+    val barBorder = if (usePaperPalette && !colors.isDark) ReadingPaperBorderColor else colors.border
+    val unselectedBg = if (usePaperPalette && !colors.isDark) {
+        ReadingPaperSoftColor
+    } else {
+        colors.surfaceAlt.copy(alpha = 0.55f)
+    }
+
     Surface(
         modifier = modifier
             .widthIn(max = 760.dp)
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 4.dp),
         shape = RoundedCornerShape(16.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.border),
+        color = barBg,
+        border = BorderStroke(1.dp, barBorder),
     ) {
         Row(
             modifier = Modifier
@@ -334,8 +367,8 @@ private fun SirReadingModeBar(
                 }
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (selected) colors.gold else colors.surfaceAlt.copy(alpha = 0.55f),
-                    border = if (selected) null else BorderStroke(1.dp, colors.border.copy(alpha = 0.6f)),
+                    color = if (selected) colors.gold else unselectedBg,
+                    border = if (selected) null else BorderStroke(1.dp, barBorder.copy(alpha = 0.7f)),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
@@ -379,94 +412,116 @@ private fun SirInteractiveReader(
     onToggleTashkeel: () -> Unit,
     onCycleFontScale: () -> Unit,
     onSelectMode: (SirReadingMode) -> Unit,
+    onReadingChromeVisibleChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = DuljahThemeTokens.colors
+    val paperBackground = if (colors.isDark) colors.background else ReadingPaperColor
+    val paperSurface = if (colors.isDark) colors.surface else ReadingPaperColor
+    val paperBorder = if (colors.isDark) colors.border else ReadingPaperBorderColor
+    var showOverlayControls by rememberSaveable { mutableStateOf(true) }
+
+    LaunchedEffect(showOverlayControls) {
+        onReadingChromeVisibleChange(showOverlayControls)
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background),
+            .background(paperBackground),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        SirReadingModeBar(
-            currentMode = readingMode,
-            onSelectMode = onSelectMode,
-        )
-
-        Surface(
-            modifier = Modifier
-                .widthIn(max = 760.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 4.dp),
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surface,
-            border = BorderStroke(1.dp, colors.border),
+        AnimatedVisibility(
+            visible = showOverlayControls,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (showBackButton) {
-                    IconButton(
-                        onClick = onBack,
+                SirReadingModeBar(
+                    currentMode = readingMode,
+                    usePaperPalette = true,
+                    onSelectMode = onSelectMode,
+                )
+
+                Surface(
+                    modifier = Modifier
+                        .widthIn(max = 760.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 4.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = paperSurface,
+                    border = BorderStroke(1.dp, paperBorder),
+                ) {
+                    Row(
                         modifier = Modifier
-                            .size(48.dp)
-                            .testTag("sir_interactive_back_button"),
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "رجوع",
-                            tint = colors.text,
-                        )
+                        if (showBackButton) {
+                            IconButton(
+                                onClick = onBack,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("sir_interactive_back_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = "رجوع",
+                                    tint = colors.text,
+                                )
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "ورد سر الأسرار التفاعلي",
+                                fontFamily = AmiriFontFamily,
+                                fontSize = 20.sp,
+                                color = colors.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "النسخة التفاعلية · ٢٩ عدادًا للذكر",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+
+                        TextButton(
+                            onClick = onToggleTashkeel,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("sir_interactive_tashkeel_toggle"),
+                        ) {
+                            Text(
+                                text = if (settings.showTashkeel) "تشكيل ✓" else "بلا تشكيل",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.gold,
+                            )
+                        }
+
+                        IconButton(
+                            onClick = onCycleFontScale,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("sir_interactive_font_scale_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.FormatSize,
+                                contentDescription = "تغيير حجم الخط",
+                                tint = colors.gold,
+                            )
+                        }
                     }
-                } else {
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "ورد سر الأسرار التفاعلي",
-                        fontFamily = AmiriFontFamily,
-                        fontSize = 20.sp,
-                        color = colors.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "النسخة التفاعلية · ٢٨ عدادًا للذكر",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                TextButton(
-                    onClick = onToggleTashkeel,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("sir_interactive_tashkeel_toggle"),
-                ) {
-                    Text(
-                        text = if (settings.showTashkeel) "تشكيل ✓" else "بلا تشكيل",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.gold,
-                    )
-                }
-
-                IconButton(
-                    onClick = onCycleFontScale,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("sir_interactive_font_scale_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.FormatSize,
-                        contentDescription = "تغيير حجم الخط",
-                        tint = colors.gold,
-                    )
                 }
             }
         }
@@ -476,6 +531,7 @@ private fun SirInteractiveReader(
             isDark = colors.isDark,
             fontScale = settings.fontScale,
             showTashkeel = settings.showTashkeel,
+            onScrollChromeVisibleChange = { showOverlayControls = it },
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -501,45 +557,101 @@ private fun SirReadyImageReader(
     onOpenGoToPage: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenInfo: () -> Unit,
+    onReadingChromeVisibleChange: (Boolean) -> Unit,
 ) {
     val colors = DuljahThemeTokens.colors
     val scope = rememberCoroutineScope()
     val safeTotalPages = totalPages.coerceAtLeast(1)
+    val initialIndex = (currentPage - 1).coerceIn(0, safeTotalPages - 1)
 
-    val pagerState = rememberPagerState(
-        initialPage = (currentPage - 1).coerceIn(0, safeTotalPages - 1),
-        pageCount = { safeTotalPages },
-    )
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
     var showOverlayControls by rememberSaveable { mutableStateOf(true) }
     var currentPageZoom by remember { mutableFloatStateOf(1f) }
     var zoomResetSignal by remember { mutableIntStateOf(0) }
+    var lastReportedPage by remember { mutableIntStateOf(currentPage.coerceIn(1, safeTotalPages)) }
 
-    LaunchedEffect(currentPage) {
-        val targetIndex = (currentPage - 1).coerceIn(0, safeTotalPages - 1)
-        if (pagerState.currentPage != targetIndex) {
-            pagerState.scrollToPage(targetIndex)
+    val activePage by remember(safeTotalPages) {
+        derivedStateOf {
+            val layoutInfo = listState.layoutInfo
+            val visibleItems = layoutInfo.visibleItemsInfo
+            if (visibleItems.isEmpty()) {
+                (listState.firstVisibleItemIndex + 1).coerceIn(1, safeTotalPages)
+            } else {
+                val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
+                val centerItem = visibleItems.minByOrNull { item ->
+                    val itemCenter = item.offset + item.size / 2
+                    abs(itemCenter - viewportCenter)
+                } ?: visibleItems.first()
+                (centerItem.index + 1).coerceIn(1, safeTotalPages)
+            }
         }
     }
 
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }
+    val scrollChromeConnection = rememberLazyListScrollChromeConnection(listState) { visible ->
+        showOverlayControls = visible
+    }
+
+    LaunchedEffect(showOverlayControls) {
+        onReadingChromeVisibleChange(showOverlayControls)
+    }
+
+    LaunchedEffect(currentPage) {
+        val clamped = currentPage.coerceIn(1, safeTotalPages)
+        if (clamped != lastReportedPage) {
+            lastReportedPage = clamped
+            listState.scrollToItem(clamped - 1)
+        }
+    }
+
+    LaunchedEffect(listState) {
+        snapshotFlow { activePage }
             .distinctUntilChanged()
-            .collect { settledIdx ->
+            .collect { page ->
                 currentPageZoom = 1f
-                onPageChanged(settledIdx + 1)
+                lastReportedPage = page
+                onPageChanged(page)
             }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background),
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        LazyColumn(
+            state = listState,
+            userScrollEnabled = currentPageZoom <= 1.03f,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .nestedScroll(scrollChromeConnection)
+                .testTag("sir_pager"),
+        ) {
+            items(
+                count = safeTotalPages,
+                key = { pageIndex -> pageIndex + 1 },
+            ) { pageIndex ->
+                val pageNumber = pageIndex + 1
+                ZoomableSirPage(
+                    pageNumber = pageNumber,
+                    isCurrentPage = pageNumber == activePage,
+                    zoomResetSignal = zoomResetSignal,
+                    loadBitmap = loadBitmap,
+                    onZoomChanged = { scale ->
+                        if (pageNumber == activePage) {
+                            currentPageZoom = scale
+                        }
+                    },
+                    onSingleTap = { showOverlayControls = !showOverlayControls },
+                )
+            }
+        }
+
         AnimatedVisibility(
             visible = showOverlayControls,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
+            enter = fadeIn() + slideInVertically { -it },
+            exit = fadeOut() + slideOutVertically { -it },
+            modifier = Modifier.align(Alignment.TopCenter),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -556,8 +668,9 @@ private fun SirReadyImageReader(
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(18.dp),
-                    color = colors.surface,
+                    color = colors.surface.copy(alpha = 0.96f),
                     border = BorderStroke(1.dp, colors.border),
+                    shadowElevation = 6.dp,
                 ) {
                     Row(
                         modifier = Modifier
@@ -599,7 +712,7 @@ private fun SirReadyImageReader(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "صفحة ${toArabicIndic(pagerState.currentPage + 1)} من ${toArabicIndic(safeTotalPages)}",
+                                text = "صفحة ${toArabicIndic(activePage)} من ${toArabicIndic(safeTotalPages)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.gold,
                             )
@@ -635,34 +748,11 @@ private fun SirReadyImageReader(
             }
         }
 
-        HorizontalPager(
-            state = pagerState,
-            userScrollEnabled = currentPageZoom <= 1.03f,
-            beyondViewportPageCount = 1,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .testTag("sir_pager"),
-        ) { pageIndex ->
-            val pageNumber = pageIndex + 1
-            ZoomableSirPage(
-                pageNumber = pageNumber,
-                isCurrentPage = pageIndex == pagerState.currentPage,
-                zoomResetSignal = zoomResetSignal,
-                loadBitmap = loadBitmap,
-                onZoomChanged = { scale ->
-                    if (pageIndex == pagerState.currentPage) {
-                        currentPageZoom = scale
-                    }
-                },
-                onSingleTap = { showOverlayControls = !showOverlayControls },
-            )
-        }
-
         AnimatedVisibility(
             visible = showOverlayControls,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
+            modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             Surface(
                 modifier = Modifier
@@ -670,8 +760,9 @@ private fun SirReadyImageReader(
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 6.dp),
                 shape = RoundedCornerShape(18.dp),
-                color = colors.surface,
+                color = colors.surface.copy(alpha = 0.96f),
                 border = BorderStroke(1.dp, colors.border),
+                shadowElevation = 6.dp,
             ) {
                 Row(
                     modifier = Modifier
@@ -682,17 +773,17 @@ private fun SirReadyImageReader(
                 ) {
                     TextButton(
                         onClick = {
-                            val prev = (pagerState.currentPage - 1).coerceAtLeast(0)
-                            scope.launch { pagerState.animateScrollToPage(prev) }
+                            val prevIndex = (activePage - 2).coerceAtLeast(0)
+                            scope.launch { listState.animateScrollToItem(prevIndex) }
                         },
-                        enabled = pagerState.currentPage > 0,
+                        enabled = activePage > 1,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .testTag("sir_prev_page_button"),
                     ) {
                         Text(
                             text = "السابقة",
-                            color = if (pagerState.currentPage > 0) colors.text else colors.muted.copy(alpha = 0.4f),
+                            color = if (activePage > 1) colors.text else colors.muted.copy(alpha = 0.4f),
                         )
                     }
 
@@ -755,17 +846,17 @@ private fun SirReadyImageReader(
 
                     TextButton(
                         onClick = {
-                            val next = (pagerState.currentPage + 1).coerceAtMost(safeTotalPages - 1)
-                            scope.launch { pagerState.animateScrollToPage(next) }
+                            val nextIndex = activePage.coerceAtMost(safeTotalPages - 1)
+                            scope.launch { listState.animateScrollToItem(nextIndex) }
                         },
-                        enabled = pagerState.currentPage < safeTotalPages - 1,
+                        enabled = activePage < safeTotalPages,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .testTag("sir_next_page_button"),
                     ) {
                         Text(
                             text = "التالية",
-                            color = if (pagerState.currentPage < safeTotalPages - 1) colors.text else colors.muted.copy(alpha = 0.4f),
+                            color = if (activePage < safeTotalPages) colors.text else colors.muted.copy(alpha = 0.4f),
                         )
                     }
                 }
@@ -793,8 +884,16 @@ private fun ZoomableSirPage(
     var scale by remember(pageNumber) { mutableFloatStateOf(1f) }
     var offset by remember(pageNumber) { mutableStateOf(Offset.Zero) }
 
-    LaunchedEffect(zoomResetSignal, isCurrentPage) {
-        if (!isCurrentPage || zoomResetSignal > 0) {
+    LaunchedEffect(zoomResetSignal) {
+        if (zoomResetSignal > 0 && (scale != 1f || offset != Offset.Zero)) {
+            scale = 1f
+            offset = Offset.Zero
+            onZoomChanged(1f)
+        }
+    }
+
+    LaunchedEffect(isCurrentPage) {
+        if (!isCurrentPage && (scale != 1f || offset != Offset.Zero)) {
             scale = 1f
             offset = Offset.Zero
             onZoomChanged(1f)
@@ -803,7 +902,7 @@ private fun ZoomableSirPage(
 
     BoxWithConstraints(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .background(colors.background),
         contentAlignment = Alignment.Center,
     ) {
@@ -823,16 +922,18 @@ private fun ZoomableSirPage(
         val currentError = loadError
         when {
             currentBitmap != null -> {
+                val pageAspectRatio = (currentBitmap.width.toFloat() / currentBitmap.height.toFloat().coerceAtLeast(1f))
+                    .coerceIn(0.45f, 1.5f)
                 val maxWidthPx = with(density) { maxWidth.toPx() }
-                val maxHeightPx = with(density) { maxHeight.toPx() }
+                val maxHeightPx = maxWidthPx / pageAspectRatio
 
                 Image(
                     bitmap = currentBitmap.asImageBitmap(),
                     contentDescription = "صفحة $pageNumber من ورد سر الأسرار",
-                    contentScale = ContentScale.Fit,
+                    contentScale = ContentScale.FillWidth,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .fillMaxWidth()
+                        .aspectRatio(pageAspectRatio)
                         .graphicsLayer {
                             scaleX = scale
                             scaleY = scale
@@ -891,25 +992,39 @@ private fun ZoomableSirPage(
             }
 
             currentError != null -> {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(0.70f),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = currentError,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.muted,
-                        textAlign = TextAlign.Center,
-                    )
-                    TextButton(onClick = { reloadKey += 1 }) {
-                        Text("إعادة المحاولة", color = colors.gold)
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = currentError,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.muted,
+                            textAlign = TextAlign.Center,
+                        )
+                        TextButton(onClick = { reloadKey += 1 }) {
+                            Text("إعادة المحاولة", color = colors.gold)
+                        }
                     }
                 }
             }
 
             else -> {
-                CircularProgressIndicator(color = colors.gold)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(0.70f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(color = colors.gold)
+                }
             }
         }
     }

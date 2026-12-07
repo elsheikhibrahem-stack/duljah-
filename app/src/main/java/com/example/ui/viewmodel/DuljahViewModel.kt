@@ -56,6 +56,7 @@ class DuljahViewModel(application: Application) : AndroidViewModel(application) 
     init {
         viewModelScope.launch {
             prefsRepo.refreshSystemDate()
+            prefsRepo.clearAllDhikrItemProgress()
             val initialSettings = prefsRepo.settingsFlow.first()
             ReminderScheduler.syncAll(getApplication(), initialSettings)
         }
@@ -87,6 +88,13 @@ class DuljahViewModel(application: Application) : AndroidViewModel(application) 
     fun resetDhikr(itemId: String) {
         viewModelScope.launch {
             prefsRepo.resetDhikr(itemId)
+        }
+    }
+
+    fun resetSectionCounters(itemIds: Collection<String>) {
+        if (itemIds.isEmpty()) return
+        viewModelScope.launch {
+            prefsRepo.resetDhikrItems(itemIds)
         }
     }
 

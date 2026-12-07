@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,14 +23,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -35,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
@@ -58,6 +57,11 @@ import com.example.model.TasbihState
 import com.example.mushaf.model.MushafLastPosition
 import com.example.ui.components.DuljahCard
 import com.example.ui.components.DuljahSectionCard
+import com.example.ui.components.EmeraldTasbihIcon
+import com.example.ui.components.OrnateCornerFiligree
+import com.example.ui.components.OrnateFlankedLine
+import com.example.ui.components.OrnateMushafIcon
+import com.example.ui.components.OrnateSectionHeader
 import com.example.ui.components.performGentleHaptic
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.DuljahThemeTokens
@@ -105,119 +109,149 @@ fun HomeScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background),
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(colors.backgroundGlow, colors.background),
+                )
+            ),
         contentAlignment = Alignment.TopCenter,
     ) {
+        // Delicate top corner arabesque ornaments
+        OrnateCornerFiligree(
+            color = colors.gold,
+            mirrorHorizontal = false,
+            modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft),
+        )
+        OrnateCornerFiligree(
+            color = colors.gold,
+            mirrorHorizontal = true,
+            modifier = Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopRight),
+        )
+
         LazyColumn(
             modifier = Modifier
                 .widthIn(max = 680.dp)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 6.dp)
+                        .padding(top = 6.dp, bottom = 4.dp)
                         .testTag("home_uthmani_header"),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
-                        style = TextStyle(
-                            fontFamily = UthmaniFontFamily,
-                            fontSize = 26.sp,
-                            lineHeight = 46.sp,
-                            textDirection = TextDirection.Rtl,
-                            textAlign = TextAlign.Center,
-                        ),
-                        color = colors.gold,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        text = "وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
-                        style = TextStyle(
-                            fontFamily = UthmaniFontFamily,
-                            fontSize = 23.sp,
-                            lineHeight = 42.sp,
-                            textDirection = TextDirection.Rtl,
-                            textAlign = TextAlign.Center,
-                        ),
-                        color = colors.text,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    OrnateFlankedLine(lineColor = colors.gold) {
+                        Text(
+                            text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+                            style = TextStyle(
+                                fontFamily = UthmaniFontFamily,
+                                fontSize = 25.sp,
+                                lineHeight = 42.sp,
+                                textDirection = TextDirection.Rtl,
+                                textAlign = TextAlign.Center,
+                            ),
+                            color = colors.gold,
+                        )
+                    }
+                    OrnateFlankedLine(lineColor = colors.emerald) {
+                        Text(
+                            text = "وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
+                            style = TextStyle(
+                                fontFamily = UthmaniFontFamily,
+                                fontSize = 22.sp,
+                                lineHeight = 38.sp,
+                                textDirection = TextDirection.Rtl,
+                                textAlign = TextAlign.Center,
+                            ),
+                            color = colors.text,
+                        )
+                    }
                 }
             }
 
             item {
+                val outerShape = RoundedCornerShape(24.dp)
+                val innerShape = RoundedCornerShape(20.dp)
                 DuljahCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
+                        .clip(outerShape)
                         .clickable(onClick = onOpenMushaf)
                         .testTag("home_mushaf_card"),
-                    borderColor = colors.gold.copy(alpha = 0.45f),
+                    borderColor = colors.emerald,
+                    borderWidth = 1.6.dp,
+                    cornerRadius = 24.dp,
+                    elevation = 5.dp,
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(
-                                        colors.gold.copy(alpha = 0.14f),
-                                        colors.surface,
-                                    )
+                                Brush.verticalGradient(
+                                    colors = listOf(colors.featuredTop, colors.featuredBottom),
                                 )
                             )
-                            .padding(18.dp),
+                            .padding(4.dp)
+                            .border(
+                                border = BorderStroke(0.75.dp, colors.gold.copy(alpha = 0.48f)),
+                                shape = innerShape,
+                            )
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(52.dp)
-                                    .background(colors.gold.copy(alpha = 0.18f), RoundedCornerShape(16.dp)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.MenuBook,
-                                    contentDescription = null,
-                                    tint = colors.gold,
-                                    modifier = Modifier.size(28.dp),
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(14.dp))
+                            OrnateMushafIcon(modifier = Modifier.size(54.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(3.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
                                 Text(
                                     text = "المصحف الشريف",
                                     fontFamily = AmiriFontFamily,
                                     fontSize = 23.sp,
+                                    lineHeight = 30.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = colors.text,
+                                    color = colors.gold,
                                 )
                                 val surahName = mushafLastSurahName?.let { "سورة $it" } ?: "سورة الفاتحة"
                                 Text(
                                     text = "متابعة التلاوة: $surahName · صفحة ${toArabicIndic(mushafLastPosition.pageNumber)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.muted,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                                    color = colors.text.copy(alpha = 0.85f),
                                 )
                             }
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = colors.gold,
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Box(
+                                modifier = Modifier
+                                    .heightIn(min = 42.dp)
+                                    .shadow(
+                                        elevation = 3.dp,
+                                        shape = RoundedCornerShape(21.dp),
+                                        ambientColor = colors.goldDeep.copy(alpha = 0.35f),
+                                    )
+                                    .clip(RoundedCornerShape(21.dp))
+                                    .background(
+                                        Brush.verticalGradient(
+                                            colors = listOf(colors.goldLight, colors.gold, colors.goldDeep),
+                                        )
+                                    )
+                                    .padding(horizontal = 20.dp, vertical = 9.dp),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     text = "فتح",
-                                    style = MaterialTheme.typography.labelLarge,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                    ),
                                     color = colors.onGold,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                                 )
                             }
                         }
@@ -232,6 +266,7 @@ fun HomeScreen(
                         .clip(RoundedCornerShape(22.dp))
                         .clickable(onClick = onOpenTasbih)
                         .testTag("home_tasbih_card"),
+                    elevation = 3.dp,
                 ) {
                     Row(
                         modifier = Modifier
@@ -241,15 +276,14 @@ fun HomeScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
-                                .background(colors.success.copy(alpha = 0.16f), RoundedCornerShape(14.dp)),
+                                .size(54.dp)
+                                .background(colors.emeraldSoft, RoundedCornerShape(16.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.TouchApp,
-                                contentDescription = null,
-                                tint = colors.success,
-                                modifier = Modifier.size(24.dp),
+                            EmeraldTasbihIcon(
+                                beadColor = colors.emerald,
+                                accentColor = colors.gold,
+                                modifier = Modifier.size(32.dp),
                             )
                         }
                         Spacer(modifier = Modifier.width(14.dp))
@@ -259,8 +293,12 @@ fun HomeScreen(
                         ) {
                             Text(
                                 text = "السبحة والتسبيح",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = AmiriFontFamily,
+                                    fontSize = 20.sp,
+                                    lineHeight = 26.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
                                 color = colors.text,
                             )
                             val targetLabel = if (tasbihState.target > 0) {
@@ -270,27 +308,40 @@ fun HomeScreen(
                             }
                             Text(
                                 text = "${tasbihState.phrase} · $targetLabel",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.muted,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                ),
+                                color = colors.gold,
                             )
                         }
-                        FilledTonalIconButton(
-                            onClick = {
-                                performGentleHaptic(settings.haptics, view, haptic, strong = false)
-                                onQuickIncrementTasbih()
-                            },
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = colors.gold.copy(alpha = 0.18f),
-                                contentColor = colors.gold,
-                            ),
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
                             modifier = Modifier
                                 .size(48.dp)
+                                .shadow(
+                                    elevation = 4.dp,
+                                    shape = CircleShape,
+                                    ambientColor = colors.goldDeep.copy(alpha = 0.35f),
+                                )
                                 .clip(CircleShape)
+                                .background(
+                                    Brush.linearGradient(
+                                        colors = listOf(colors.goldLight, colors.gold, colors.goldDeep),
+                                    )
+                                )
+                                .clickable {
+                                    performGentleHaptic(settings.haptics, view, haptic, strong = false)
+                                    onQuickIncrementTasbih()
+                                }
                                 .testTag("home_tasbih_increment"),
+                            contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Add,
                                 contentDescription = "زيادة التسبيح",
+                                tint = colors.onGold,
+                                modifier = Modifier.size(24.dp),
                             )
                         }
                     }
@@ -298,11 +349,9 @@ fun HomeScreen(
             }
 
             item {
-                Text(
-                    text = "أوراد اليوم والليلة",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.muted,
-                    modifier = Modifier.padding(top = 4.dp),
+                OrnateSectionHeader(
+                    title = "أوراد اليوم والليلة",
+                    modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
                 )
             }
 
@@ -316,11 +365,9 @@ fun HomeScreen(
             }
 
             item {
-                Text(
-                    text = "الأوراد الخاصة والأدعية",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.muted,
-                    modifier = Modifier.padding(top = 6.dp),
+                OrnateSectionHeader(
+                    title = "الأوراد الخاصة والأدعية",
+                    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
                 )
             }
 
@@ -342,7 +389,7 @@ fun HomeScreen(
             }
 
             item {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
             }
         }
     }

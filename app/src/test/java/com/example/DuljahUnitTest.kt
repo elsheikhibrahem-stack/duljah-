@@ -66,9 +66,10 @@ class DuljahUnitTest {
         ).first { it.exists() }.readText()
 
         assertTrue(htmlFile.contains("ورد سر الأسرار التفاعلي"))
-        for (idx in 1..11) {
+        for (idx in 1..12) {
             assertTrue(htmlFile.contains("data-key=\"intro$idx\""))
         }
+        assertFalse(htmlFile.contains("خمس مرات. أستغفر الله العظيم"))
         for (idx in 1..10) {
             assertTrue(htmlFile.contains("data-key=\"sab$idx\""))
         }

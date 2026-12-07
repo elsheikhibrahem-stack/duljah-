@@ -23,21 +23,21 @@
 
     /* متغيرات الألوان والخطوط للوضع النهاري والليلي */
     :root {
-      --bg-page: #f6f1e7;
-      --bg-card: #fffdf9;
-      --bg-soft: #efe7d6;
-      --bg-book: #f7f0e1;
+      --bg-page: #e8e0cc;
+      --bg-card: #e8e0cc;
+      --bg-soft: #ddd3bb;
+      --bg-book: #e8e0cc;
       --text-main: #1d2b26;
-      --text-muted: #5c6963;
+      --text-muted: #55615b;
       --emerald: #0f4c3a;
       --emerald-light: #186850;
-      --emerald-soft: rgba(15, 76, 58, 0.09);
-      --gold: #b08434;
-      --gold-soft: rgba(176, 132, 52, 0.14);
-      --border: #e3d8c3;
-      --book-border: #c9b489;
+      --emerald-soft: rgba(15, 76, 58, 0.10);
+      --gold: #9c7429;
+      --gold-soft: rgba(156, 116, 41, 0.15);
+      --border: #cbbd9f;
+      --book-border: #bfa97a;
       --shadow: 0 8px 24px rgba(29, 43, 38, 0.06);
-      --quran-bg: rgba(176, 132, 52, 0.09);
+      --quran-bg: rgba(156, 116, 41, 0.12);
       --font-scale: 1;
     }
 
@@ -96,7 +96,7 @@
     .container {
       max-width: 900px;
       margin: 0 auto;
-      padding: 20px 18px 90px;
+      padding: 20px 18px 28px;
     }
 
     /* الترويسة الرئيسية */
@@ -398,43 +398,9 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    .back-to-top {
-      position: fixed;
-      bottom: 22px;
-      right: 22px;
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: var(--emerald);
-      color: #fff;
-      border: none;
-      font-size: 1.15rem;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.2s ease;
-      z-index: 950;
-    }
-
-    .back-to-top.visible {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .back-to-top:hover {
-      transform: translateY(-2px);
-      background: var(--emerald-light);
-    }
-
     @media (max-width: 600px) {
       .book-page {
         padding: 20px 16px;
-      }
-      .back-to-top {
-        bottom: 16px;
-        right: 16px;
       }
     }
 
@@ -543,7 +509,7 @@
     <section class="progress-box" aria-label="تقدم العدادات التفاعلية">
       <div class="progress-top">
         <span>إنجاز العدادات التفاعلية في الوِرد</span>
-        <span id="progressStats">0 / 28 مكتمل</span>
+        <span id="progressStats">0 / 29 مكتمل</span>
       </div>
       <div class="progress-track">
         <div class="progress-fill" id="progressFill"></div>
@@ -562,7 +528,8 @@
           <h3 class="book-chapter-title">الأذكار التمهيدية</h3>
         </div>
         <div class="book-prose">
-          <p><span class="inline-dhikr">(اللهمَّ أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت. أعوذ بك من شر ما صنعت، أبوء لك بنعمتك عليّ، وأبوء بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت، خمس مرات. أستغفر الله العظيم الذي لا إله إلا هو الحي القيوم وأتوب إليه)</span> <button class="inline-counter" type="button" data-key="intro1" data-repeat="5" title="اضغط للتسبيح">0 / 5</button><button class="inline-reset" type="button" data-key="intro1" title="إعادة ضبط العداد">↺</button></p>
+          <p><span class="inline-dhikr">(اللهم أنت ربي لا إله إلا أنت خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك علي وأبوء بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت)</span> <button class="inline-counter" type="button" data-key="intro1" data-repeat="5" title="اضغط للتسبيح">0 / 5</button><button class="inline-reset" type="button" data-key="intro1" title="إعادة ضبط العداد">↺</button></p>
+          <p><span class="inline-dhikr">(أستغفر الله العظيم الذي لا إله إلا هو الحي القيوم وأتوب إليه)</span> <button class="inline-counter" type="button" data-key="intro12" data-repeat="5" title="اضغط للتسبيح">0 / 5</button><button class="inline-reset" type="button" data-key="intro12" title="إعادة ضبط العداد">↺</button></p>
           <p><span class="inline-dhikr">(بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم)</span> <button class="inline-counter" type="button" data-key="intro2" data-repeat="5" title="اضغط للتسبيح">0 / 5</button><button class="inline-reset" type="button" data-key="intro2" title="إعادة ضبط العداد">↺</button></p>
           <p><span class="inline-dhikr">(اللهم إني أصبحتُ، إن كان في الصباح، أو أمسيتُ، إن كان في المساء، أُشهدك، وأُشهد حملة عرشك وملائكتك وجميع خلقك، أنك أنت الله لا إله إلا أنت وحدك لا شريك لك، وأن سيدنا محمدًا عبدك ورسولك)</span> <button class="inline-counter" type="button" data-key="intro3" data-repeat="4" title="اضغط للتسبيح">0 / 4</button><button class="inline-reset" type="button" data-key="intro3" title="إعادة ضبط العداد">↺</button></p>
           <p>سبحان الله وبحمده، والحمد لله، ولا حول ولا قوة إلا بالله. سبحان الله وبحمده، سبحان الله العظيم وبحمده، ولا حول ولا قوة إلا بالله. <span class="inline-dhikr">(حسبنا الله ونعم الوكيل)</span> <button class="inline-counter" type="button" data-key="intro4" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="intro4" title="إعادة ضبط العداد">↺</button></p>
@@ -1016,7 +983,6 @@
     </main>
   </div>
 
-  <button class="back-to-top" id="backToTopBtn" type="button" title="العودة إلى الأعلى" aria-label="العودة إلى الأعلى">↑</button>
   <div class="toast" id="toast"></div>
 
   <script>
@@ -1045,8 +1011,9 @@
       dayNightPeriod: detectAutoPeriod()
     };
 
-    // تحميل الحالة المحفوظة بأمان
+    // تحميل تفضيلات العرض فقط مع تصفير العدادات تلقائياً عند كل دخول
     function loadState() {
+      state.counts = {};
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
         if (!appControlledTheme) {
@@ -1054,10 +1021,12 @@
         }
         if (saved) {
           state.fontScale = typeof saved.fontScale === "number" ? saved.fontScale : 1;
-          state.counts = saved.counts && typeof saved.counts === "object" ? saved.counts : {};
           state.dayNightPeriod = (saved.dayNightPeriod === "morning" || saved.dayNightPeriod === "evening")
             ? saved.dayNightPeriod
             : detectAutoPeriod();
+          if (saved.counts) {
+            saveState();
+          }
         }
       } catch (e) {
         if (!appControlledTheme) {
@@ -1066,18 +1035,22 @@
       }
     }
 
-    // حفظ الحالة الحالية
+    // حفظ تفضيلات العرض فقط دون الاحتفاظ بالعدادات بعد الخروج
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           fontScale: state.fontScale,
-          counts: state.counts,
           dayNightPeriod: state.dayNightPeriod
         }));
       } catch (e) {
         // تجاهل أخطاء التخزين
       }
     }
+
+    window.resetAppCounters = function() {
+      state.counts = {};
+      renderInlineCounters();
+    };
 
     // إظهار رسالة تنبيه قصيرة
     function showToast(msg) {
@@ -1278,20 +1251,14 @@
       showToast("تم تصفير جميع العدادات");
     });
 
-    // شريط التمرير العلوي وزر العودة للأعلى
+    // شريط التمرير العلوي
     const topScrollBar = document.getElementById("topScrollBar");
-    const backToTopBtn = document.getElementById("backToTopBtn");
 
     window.addEventListener("scroll", () => {
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
       const scrolled = docHeight > 0 ? Math.min(100, Math.round((window.scrollY / docHeight) * 100)) : 0;
       topScrollBar.style.width = `${scrolled}%`;
-      backToTopBtn.classList.toggle("visible", window.scrollY > 400);
     }, { passive: true });
-
-    backToTopBtn.addEventListener("click", () => {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
 
     // تهيئة الواجهة عند التحميل
     loadState();

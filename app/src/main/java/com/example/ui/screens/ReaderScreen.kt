@@ -1,10 +1,17 @@
 package com.example.ui.screens
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.os.SystemClock
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,15 +52,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -76,9 +88,13 @@ import com.example.model.ReadingBookmark
 import com.example.model.SectionId
 import com.example.ui.components.DuljahCard
 import com.example.ui.components.performGentleHaptic
+import com.example.ui.components.rememberLazyListScrollChromeConnection
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.DuljahThemeTokens
 import com.example.ui.theme.NaskhFontFamily
+import com.example.ui.theme.ReadingPaperBorderColor
+import com.example.ui.theme.ReadingPaperColor
+import com.example.ui.theme.ReadingPaperSoftColor
 import com.example.ui.viewmodel.ReaderUiState
 import kotlinx.coroutines.launch
 
@@ -106,8 +122,10 @@ fun ReaderScreen(
     onSaveSirBookmark: (Int, Int, Float) -> Unit,
     onRetry: () -> Unit,
     onResetDhikr: (String) -> Unit = {},
+    onResetSectionCounters: (List<String>) -> Unit = {},
     progress: DailyProgress = DailyProgress(),
     showBackButton: Boolean = true,
+    onReadingChromeVisibleChange: (Boolean) -> Unit = {},
     topModeSlot: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -117,11 +135,25 @@ fun ReaderScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var savedBookmarkFeedback by remember { mutableStateOf(false) }
+    var showChrome by rememberSaveable { mutableStateOf(true) }
+
+    LaunchedEffect(showChrome) {
+        onReadingChromeVisibleChange(showChrome)
+    }
+
+    val scrollChromeConnection = rememberLazyListScrollChromeConnection(
+        listState = listState,
+        onChromeVisibleChange = { showChrome = it },
+    )
+
+    val pageBackground = if (colors.isDark) colors.background else ReadingPaperColor
+    val pageSurface = if (colors.isDark) colors.surface else ReadingPaperColor
+    val pageBorder = if (colors.isDark) colors.border else ReadingPaperBorderColor
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background),
+            .background(pageBackground),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         when (uiState) {
@@ -176,6 +208,21 @@ fun ReaderScreen(
                 val items = uiState.items
                 val isSir = section.id == SectionId.SIR_AL_ASRAR
                 val showAyahFraming = section.id.hasOpeningClosingAyahs()
+                val context = LocalContext.current
+                val itemIds = remember(items) { items.map { it.id } }
+
+                LaunchedEffect(section.id) {
+                    showChrome = true
+                }
+
+                DisposableEffect(section.id, itemIds) {
+                    onDispose {
+                        val activity = context as? Activity
+                        if (activity?.isChangingConfigurations != true && itemIds.isNotEmpty()) {
+                            onResetSectionCounters(itemIds)
+                        }
+                    }
+                }
 
                 LaunchedEffect(section.id, sirAlAsrarBookmark.hasSavedBookmark) {
                     if (isSir && sirAlAsrarBookmark.hasSavedBookmark && items.isNotEmpty()) {
@@ -184,17 +231,26 @@ fun ReaderScreen(
                     }
                 }
 
-                topModeSlot?.invoke()
-
-                Surface(
-                    modifier = Modifier
-                        .widthIn(max = 760.dp)
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    color = colors.surface,
-                    border = BorderStroke(1.dp, colors.border),
+                AnimatedVisibility(
+                    visible = showChrome,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
                 ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        topModeSlot?.invoke()
+
+                        Surface(
+                            modifier = Modifier
+                                .widthIn(max = 760.dp)
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            color = pageSurface,
+                            border = BorderStroke(1.dp, pageBorder),
+                        ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -286,6 +342,8 @@ fun ReaderScreen(
                         }
                     }
                 }
+                    }
+                }
 
                 if (savedBookmarkFeedback) {
                     Text(
@@ -303,6 +361,7 @@ fun ReaderScreen(
                             isDark = colors.isDark,
                             fontScale = settings.fontScale,
                             showTashkeel = settings.showTashkeel,
+                            onScrollChromeVisibleChange = { showChrome = it },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
@@ -316,6 +375,7 @@ fun ReaderScreen(
                             isDark = colors.isDark,
                             fontScale = settings.fontScale,
                             showTashkeel = settings.showTashkeel,
+                            onScrollChromeVisibleChange = { showChrome = it },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
@@ -329,7 +389,8 @@ fun ReaderScreen(
                         modifier = Modifier
                             .weight(1f)
                             .widthIn(max = 760.dp)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .nestedScroll(scrollChromeConnection),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -386,13 +447,17 @@ internal fun LocalAssetHtmlWebView(
     isDark: Boolean,
     fontScale: Float,
     showTashkeel: Boolean,
+    onScrollChromeVisibleChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = DuljahThemeTokens.colors
     var pageLoaded by remember(assetName) { mutableStateOf(false) }
+    val currentScrollCallback by rememberUpdatedState(onScrollChromeVisibleChange)
+
+    val hostBackground = if (colors.isDark) colors.background else ReadingPaperColor
 
     Box(
-        modifier = modifier.background(colors.background),
+        modifier = modifier.background(hostBackground),
     ) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
@@ -411,6 +476,34 @@ internal fun LocalAssetHtmlWebView(
                     settings.allowContentAccess = false
                     settings.useWideViewPort = true
                     settings.loadWithOverviewMode = true
+                    var accumulatedDelta = 0
+                    var lastToggleUptime = 0L
+                    setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+                        val now = SystemClock.uptimeMillis()
+                        if (now - lastToggleUptime < 320L) {
+                            accumulatedDelta = 0
+                            return@setOnScrollChangeListener
+                        }
+                        if (scrollY <= 16) {
+                            accumulatedDelta = 0
+                            currentScrollCallback(true)
+                            return@setOnScrollChangeListener
+                        }
+                        val dy = scrollY - oldScrollY
+                        if ((dy > 0 && accumulatedDelta < 0) || (dy < 0 && accumulatedDelta > 0)) {
+                            accumulatedDelta = 0
+                        }
+                        accumulatedDelta += dy
+                        if (accumulatedDelta > 44 && scrollY > 48) {
+                            lastToggleUptime = now
+                            accumulatedDelta = 0
+                            currentScrollCallback(false)
+                        } else if (accumulatedDelta < -36) {
+                            lastToggleUptime = now
+                            accumulatedDelta = 0
+                            currentScrollCallback(true)
+                        }
+                    }
                     webViewClient = object : WebViewClient() {
                         override fun shouldInterceptRequest(
                             view: WebView?,
@@ -484,8 +577,8 @@ private fun WirdAyahBanner(
     val colors = DuljahThemeTokens.colors
     DuljahCard(
         modifier = modifier.fillMaxWidth(),
-        borderColor = colors.gold.copy(alpha = 0.45f),
-        backgroundColor = colors.gold.copy(alpha = 0.08f),
+        borderColor = colors.gold.copy(alpha = 0.50f),
+        backgroundColor = if (colors.isDark) colors.gold.copy(alpha = 0.08f) else ReadingPaperSoftColor,
     ) {
         Column(
             modifier = Modifier
@@ -531,6 +624,10 @@ private fun DhikrItemCard(
         DuljahDataRepository.formatText(item.text, showTashkeel)
     }
 
+    val cardBackground = if (colors.isDark) colors.surface else ReadingPaperColor
+    val cardSoftBackground = if (colors.isDark) colors.surfaceAlt else ReadingPaperSoftColor
+    val cardDefaultBorder = if (colors.isDark) colors.border else ReadingPaperBorderColor
+
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         DuljahCard(
             modifier = Modifier
@@ -540,10 +637,11 @@ private fun DhikrItemCard(
                     if (!isLongReading) base.clickable(onClick = onTapCount) else base
                 }
                 .testTag("dhikr_card_${item.id}"),
+            backgroundColor = cardBackground,
             borderColor = when {
                 completed && !isLongReading -> colors.success.copy(alpha = 0.65f)
-                !isLongReading && target > 1 -> colors.gold.copy(alpha = 0.4f)
-                else -> colors.border
+                !isLongReading && target > 1 -> colors.gold.copy(alpha = 0.48f)
+                else -> cardDefaultBorder
             },
         ) {
             Column(
@@ -569,8 +667,8 @@ private fun DhikrItemCard(
                     if (!isLongReading) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = if (completed) colors.success.copy(alpha = 0.16f) else colors.surfaceAlt,
-                            border = BorderStroke(1.dp, if (completed) colors.success else colors.border),
+                            color = if (completed) colors.success.copy(alpha = 0.16f) else cardSoftBackground,
+                            border = BorderStroke(1.dp, if (completed) colors.success else cardDefaultBorder),
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -611,7 +709,7 @@ private fun DhikrItemCard(
                 if (item.virtue.isNotBlank()) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = colors.surfaceAlt,
+                        color = cardSoftBackground,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
@@ -635,7 +733,7 @@ private fun DhikrItemCard(
                             .height(6.dp)
                             .clip(RoundedCornerShape(3.dp)),
                         color = if (completed) colors.success else colors.gold,
-                        trackColor = colors.surfaceAlt,
+                        trackColor = cardSoftBackground,
                     )
 
                     Row(

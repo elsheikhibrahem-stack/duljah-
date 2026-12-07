@@ -29,7 +29,7 @@ val MushafNightColorFilter: ColorFilter = ColorFilter.colorMatrix(
     ColorMatrix(MushafNightColorMatrixValues)
 )
 
-val MushafLightPaperColor = Color(0xFFFDFBF5)
+val MushafLightPaperColor = Color(0xFFE8E0CC)
 
 @Composable
 fun MushafOrnateSideBorder(
@@ -41,7 +41,7 @@ fun MushafOrnateSideBorder(
     val slateFill = if (isNightMode) Color(0xFF4F79A4) else Color(0xFFD2B486)
     val darkAccent = if (isNightMode) Color(0xFF162535) else Color(0xFF7D5D38)
     val lineColor = if (isNightMode) Color(0xFFEAF2FA) else Color(0xFF5E4528)
-    val innerGlow = if (isNightMode) Color(0xFF9BBCE0) else Color(0xFFF5EBDC)
+    val innerGlow = if (isNightMode) Color(0xFF9BBCE0) else Color(0xFFF2EBDA)
 
     Canvas(modifier = modifier) {
         val w = size.width

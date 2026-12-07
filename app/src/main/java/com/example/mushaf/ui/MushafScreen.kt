@@ -20,26 +20,33 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.DarkMode
@@ -61,6 +68,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -76,6 +84,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -83,6 +92,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,15 +102,20 @@ import com.example.mushaf.model.MushafBookmark
 import com.example.mushaf.model.QuranVerse
 import com.example.mushaf.model.SurahIndexEntry
 import com.example.ui.components.DuljahCard
+import com.example.ui.components.rememberLazyListScrollChromeConnection
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.DuljahThemeTokens
+import kotlin.math.abs
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 @Composable
 fun MushafScreen(
     viewModel: MushafViewModel,
+    onBack: (() -> Unit)? = null,
     onToggleTheme: (() -> Unit)? = null,
+    onReadingChromeVisibleChange: (Boolean) -> Unit = {},
+    bottomBarPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     val colors = DuljahThemeTokens.colors
@@ -208,13 +223,19 @@ fun MushafScreen(
                         isBookmarked = isBookmarked,
                         loadBitmap = viewModel::loadPageBitmap,
                         onPageChanged = viewModel::onPageSelected,
+                        onBack = onBack,
                         onToggleBookmark = viewModel::toggleCurrentBookmark,
-                        onSwitchToText = { viewModel.setImageReaderMode(false) },
+                        onSwitchToText = {
+                            onReadingChromeVisibleChange(true)
+                            viewModel.setImageReaderMode(false)
+                        },
                         onToggleTheme = onToggleTheme,
                         onOpenSurahIndex = { showSurahIndex = true },
                         onOpenSearch = { showSearch = true },
                         onOpenBookmarks = { showBookmarks = true },
                         onOpenAttribution = { showAttribution = true },
+                        onReadingChromeVisibleChange = onReadingChromeVisibleChange,
+                        bottomBarPadding = bottomBarPadding,
                     )
                 } else {
                     MushafUthmaniTextReader(
@@ -232,16 +253,22 @@ fun MushafScreen(
                         onToggleAyahBookmark = { ayah ->
                             viewModel.toggleAyahBookmark(currentSurahNumber, ayah)
                         },
+                        onBack = onBack,
                         onPrevSurah = viewModel::selectPreviousSurah,
                         onNextSurah = viewModel::selectNextSurah,
                         onDecreaseFont = viewModel::decreaseReaderFont,
                         onIncreaseFont = viewModel::increaseReaderFont,
-                        onSwitchToImage = { viewModel.setImageReaderMode(true) },
+                        onSwitchToImage = {
+                            onReadingChromeVisibleChange(true)
+                            viewModel.setImageReaderMode(true)
+                        },
                         onToggleTheme = onToggleTheme,
                         onOpenSurahIndex = { showSurahIndex = true },
                         onOpenSearch = { showSearch = true },
                         onOpenBookmarks = { showBookmarks = true },
                         onOpenAttribution = { showAttribution = true },
+                        onReadingChromeVisibleChange = onReadingChromeVisibleChange,
+                        bottomBarPadding = bottomBarPadding,
                     )
                 }
 
@@ -298,6 +325,7 @@ private fun MushafImageReader(
     isBookmarked: Boolean,
     loadBitmap: suspend (Int) -> Result<Bitmap>,
     onPageChanged: (Int) -> Unit,
+    onBack: (() -> Unit)?,
     onToggleBookmark: () -> Unit,
     onSwitchToText: () -> Unit,
     onToggleTheme: (() -> Unit)?,
@@ -305,49 +333,110 @@ private fun MushafImageReader(
     onOpenSearch: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenAttribution: () -> Unit,
+    onReadingChromeVisibleChange: (Boolean) -> Unit,
+    bottomBarPadding: Dp,
 ) {
     val colors = DuljahThemeTokens.colors
     val isNightMode = colors.isDark
     val stageBackground = if (isNightMode) Color.Black else MushafLightPaperColor
-    val barSurfaceColor = if (isNightMode) Color(0xFF0E1319) else colors.surface
+    val barSurfaceColor = if (isNightMode) Color(0xEE0E1319) else colors.surface.copy(alpha = 0.96f)
     val barBorderColor = if (isNightMode) Color(0xFF283747) else colors.border
     val scope = rememberCoroutineScope()
     val safeTotalPages = totalPages.coerceAtLeast(1)
+    val initialIndex = (currentPage - 1).coerceIn(0, safeTotalPages - 1)
 
-    val pagerState = rememberPagerState(
-        initialPage = (currentPage - 1).coerceIn(0, safeTotalPages - 1),
-        pageCount = { safeTotalPages },
-    )
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
     var showOverlayControls by rememberSaveable { mutableStateOf(true) }
     var currentPageZoom by remember { mutableFloatStateOf(1f) }
     var zoomResetSignal by remember { mutableIntStateOf(0) }
+    var lastReportedPage by remember { mutableIntStateOf(currentPage.coerceIn(1, safeTotalPages)) }
 
-    LaunchedEffect(currentPage) {
-        val targetIndex = (currentPage - 1).coerceIn(0, safeTotalPages - 1)
-        if (pagerState.currentPage != targetIndex) {
-            pagerState.scrollToPage(targetIndex)
+    val activePage by remember(safeTotalPages) {
+        derivedStateOf {
+            val layoutInfo = listState.layoutInfo
+            val visibleItems = layoutInfo.visibleItemsInfo
+            if (visibleItems.isEmpty()) {
+                (listState.firstVisibleItemIndex + 1).coerceIn(1, safeTotalPages)
+            } else {
+                val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
+                val centerItem = visibleItems.minByOrNull { item ->
+                    val itemCenter = item.offset + item.size / 2
+                    abs(itemCenter - viewportCenter)
+                } ?: visibleItems.first()
+                (centerItem.index + 1).coerceIn(1, safeTotalPages)
+            }
         }
     }
 
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }
+    val scrollChromeConnection = rememberLazyListScrollChromeConnection(listState) { visible ->
+        showOverlayControls = visible
+    }
+
+    LaunchedEffect(showOverlayControls) {
+        onReadingChromeVisibleChange(showOverlayControls)
+    }
+
+    LaunchedEffect(currentPage) {
+        val clamped = currentPage.coerceIn(1, safeTotalPages)
+        if (clamped != lastReportedPage) {
+            lastReportedPage = clamped
+            listState.scrollToItem(clamped - 1)
+        }
+    }
+
+    LaunchedEffect(listState) {
+        snapshotFlow { activePage }
             .distinctUntilChanged()
-            .collect { settledIdx ->
+            .collect { page ->
                 currentPageZoom = 1f
-                onPageChanged(settledIdx + 1)
+                lastReportedPage = page
+                onPageChanged(page)
             }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(stageBackground),
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        LazyColumn(
+            state = listState,
+            userScrollEnabled = currentPageZoom <= 1.03f,
+            contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .nestedScroll(scrollChromeConnection)
+                .testTag("mushaf_pager"),
+        ) {
+            items(
+                count = safeTotalPages,
+                key = { pageIndex -> pageIndex + 1 },
+            ) { pageIndex ->
+                val pageNumber = pageIndex + 1
+                ZoomableMushafPage(
+                    pageNumber = pageNumber,
+                    isCurrentPage = pageNumber == activePage,
+                    isNightMode = isNightMode,
+                    zoomResetSignal = zoomResetSignal,
+                    loadBitmap = loadBitmap,
+                    onZoomChanged = { scale ->
+                        if (pageNumber == activePage) {
+                            currentPageZoom = scale
+                        }
+                    },
+                    onSingleTap = { showOverlayControls = !showOverlayControls },
+                )
+            }
+        }
+
         AnimatedVisibility(
             visible = showOverlayControls,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
+            enter = fadeIn() + slideInVertically { -it },
+            exit = fadeOut() + slideOutVertically { -it },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding(),
         ) {
             Surface(
                 modifier = Modifier
@@ -357,14 +446,30 @@ private fun MushafImageReader(
                 shape = RoundedCornerShape(18.dp),
                 color = barSurfaceColor,
                 border = BorderStroke(1.dp, barBorderColor),
+                shadowElevation = 6.dp,
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
+                    if (onBack != null) {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("mushaf_back_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "رجوع",
+                                tint = colors.text,
+                            )
+                        }
+                    }
+
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -381,7 +486,7 @@ private fun MushafImageReader(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "صفحة ${toArabicIndic(pagerState.currentPage + 1)} من ${toArabicIndic(safeTotalPages)}",
+                            text = "صفحة ${toArabicIndic(activePage)} من ${toArabicIndic(safeTotalPages)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.gold,
                         )
@@ -440,35 +545,15 @@ private fun MushafImageReader(
             }
         }
 
-        HorizontalPager(
-            state = pagerState,
-            userScrollEnabled = currentPageZoom <= 1.03f,
-            beyondViewportPageCount = 1,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .testTag("mushaf_pager"),
-        ) { pageIndex ->
-            val pageNumber = pageIndex + 1
-            ZoomableMushafPage(
-                pageNumber = pageNumber,
-                isCurrentPage = pageIndex == pagerState.currentPage,
-                isNightMode = isNightMode,
-                zoomResetSignal = zoomResetSignal,
-                loadBitmap = loadBitmap,
-                onZoomChanged = { scale ->
-                    if (pageIndex == pagerState.currentPage) {
-                        currentPageZoom = scale
-                    }
-                },
-                onSingleTap = { showOverlayControls = !showOverlayControls },
-            )
-        }
-
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val effectiveBottomPadding = if (bottomBarPadding > navBarBottom) bottomBarPadding else navBarBottom
         AnimatedVisibility(
             visible = showOverlayControls,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = effectiveBottomPadding),
         ) {
             Surface(
                 modifier = Modifier
@@ -478,6 +563,7 @@ private fun MushafImageReader(
                 shape = RoundedCornerShape(18.dp),
                 color = barSurfaceColor,
                 border = BorderStroke(1.dp, barBorderColor),
+                shadowElevation = 6.dp,
             ) {
                 Row(
                     modifier = Modifier
@@ -488,17 +574,17 @@ private fun MushafImageReader(
                 ) {
                     TextButton(
                         onClick = {
-                            val prev = (pagerState.currentPage - 1).coerceAtLeast(0)
-                            scope.launch { pagerState.animateScrollToPage(prev) }
+                            val prevIndex = (activePage - 2).coerceAtLeast(0)
+                            scope.launch { listState.animateScrollToItem(prevIndex) }
                         },
-                        enabled = pagerState.currentPage > 0,
+                        enabled = activePage > 1,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .testTag("mushaf_prev_page_button"),
                     ) {
                         Text(
                             text = "السابقة",
-                            color = if (pagerState.currentPage > 0) colors.text else colors.muted.copy(alpha = 0.4f),
+                            color = if (activePage > 1) colors.text else colors.muted.copy(alpha = 0.4f),
                         )
                     }
 
@@ -561,17 +647,17 @@ private fun MushafImageReader(
 
                     TextButton(
                         onClick = {
-                            val next = (pagerState.currentPage + 1).coerceAtMost(safeTotalPages - 1)
-                            scope.launch { pagerState.animateScrollToPage(next) }
+                            val nextIndex = activePage.coerceAtMost(safeTotalPages - 1)
+                            scope.launch { listState.animateScrollToItem(nextIndex) }
                         },
-                        enabled = pagerState.currentPage < safeTotalPages - 1,
+                        enabled = activePage < safeTotalPages,
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .testTag("mushaf_next_page_button"),
                     ) {
                         Text(
                             text = "التالية",
-                            color = if (pagerState.currentPage < safeTotalPages - 1) colors.text else colors.muted.copy(alpha = 0.4f),
+                            color = if (activePage < safeTotalPages) colors.text else colors.muted.copy(alpha = 0.4f),
                         )
                     }
                 }
@@ -602,8 +688,16 @@ private fun ZoomableMushafPage(
     var scale by remember(pageNumber) { mutableFloatStateOf(1f) }
     var offset by remember(pageNumber) { mutableStateOf(Offset.Zero) }
 
-    LaunchedEffect(zoomResetSignal, isCurrentPage) {
-        if (!isCurrentPage || zoomResetSignal > 0) {
+    LaunchedEffect(zoomResetSignal) {
+        if (zoomResetSignal > 0 && (scale != 1f || offset != Offset.Zero)) {
+            scale = 1f
+            offset = Offset.Zero
+            onZoomChanged(1f)
+        }
+    }
+
+    LaunchedEffect(isCurrentPage) {
+        if (!isCurrentPage && (scale != 1f || offset != Offset.Zero)) {
             scale = 1f
             offset = Offset.Zero
             onZoomChanged(1f)
@@ -619,12 +713,10 @@ private fun ZoomableMushafPage(
 
     BoxWithConstraints(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .background(pageStageBg),
         contentAlignment = Alignment.Center,
     ) {
-        val maxWidthPx = with(density) { maxWidth.toPx() }
-        val maxHeightPx = with(density) { maxHeight.toPx() }
         val currentBitmap = bitmap
         val currentError = loadError
 
@@ -633,20 +725,14 @@ private fun ZoomableMushafPage(
                 val bmpRatio = (currentBitmap.width.toFloat() / currentBitmap.height.toFloat().coerceAtLeast(1f))
                     .coerceIn(0.45f, 1.2f)
                 val targetRatio = if (pageNumber >= 3) bmpRatio * 1.13f else bmpRatio
-                val containerRatio = if (maxHeightPx > 0f) maxWidthPx / maxHeightPx else targetRatio
-                val (pageW, pageH) = if (containerRatio > targetRatio) {
-                    val h = maxHeight
-                    val w = h * targetRatio
-                    w to h
-                } else {
-                    val w = maxWidth
-                    val h = w / targetRatio
-                    w to h
-                }
+                val maxWidthPx = with(density) { maxWidth.toPx() }
+                val maxHeightPx = maxWidthPx / targetRatio
+                val borderWidth = (maxWidth * 0.048f).coerceIn(10.dp, 24.dp)
 
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
+                        .aspectRatio(targetRatio)
                         .graphicsLayer {
                             scaleX = scale
                             scaleY = scale
@@ -704,13 +790,11 @@ private fun ZoomableMushafPage(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (pageNumber >= 3) {
-                        val borderWidth = (pageW * 0.056f).coerceIn(12.dp, 30.dp)
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Row(
                                 modifier = Modifier
-                                    .size(width = pageW, height = pageH)
-                                    .background(pageStageBg)
-                                    .padding(vertical = 2.dp),
+                                    .fillMaxSize()
+                                    .background(pageStageBg),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 MushafOrnateSideBorder(
@@ -723,12 +807,12 @@ private fun ZoomableMushafPage(
                                 Image(
                                     bitmap = currentBitmap.asImageBitmap(),
                                     contentDescription = "صفحة $pageNumber من المصحف الشريف",
-                                    contentScale = ContentScale.Fit,
+                                    contentScale = ContentScale.FillBounds,
                                     colorFilter = pageColorFilter,
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight()
-                                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                                        .padding(horizontal = 2.dp, vertical = 2.dp),
                                 )
                                 MushafOrnateSideBorder(
                                     isNightMode = isNightMode,
@@ -743,36 +827,50 @@ private fun ZoomableMushafPage(
                         Image(
                             bitmap = currentBitmap.asImageBitmap(),
                             contentDescription = "صفحة $pageNumber من المصحف الشريف",
-                            contentScale = ContentScale.Fit,
+                            contentScale = ContentScale.FillWidth,
                             colorFilter = pageColorFilter,
                             modifier = Modifier
-                                .size(width = pageW, height = pageH)
-                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                                .fillMaxSize()
+                                .padding(vertical = 2.dp),
                         )
                     }
                 }
             }
 
             currentError != null -> {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(0.70f),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = currentError,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.muted,
-                        textAlign = TextAlign.Center,
-                    )
-                    TextButton(onClick = { reloadKey += 1 }) {
-                        Text("إعادة المحاولة", color = colors.gold)
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = currentError,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.muted,
+                            textAlign = TextAlign.Center,
+                        )
+                        TextButton(onClick = { reloadKey += 1 }) {
+                            Text("إعادة المحاولة", color = colors.gold)
+                        }
                     }
                 }
             }
 
             else -> {
-                CircularProgressIndicator(color = colors.gold)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(0.70f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(color = colors.gold)
+                }
             }
         }
     }
@@ -792,6 +890,7 @@ private fun MushafUthmaniTextReader(
     onConsumeScrollRequest: () -> Unit,
     onVisibleAyahChanged: (Int) -> Unit,
     onToggleAyahBookmark: (Int) -> Unit,
+    onBack: (() -> Unit)?,
     onPrevSurah: () -> Unit,
     onNextSurah: () -> Unit,
     onDecreaseFont: () -> Unit,
@@ -802,13 +901,25 @@ private fun MushafUthmaniTextReader(
     onOpenSearch: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenAttribution: () -> Unit,
+    onReadingChromeVisibleChange: (Boolean) -> Unit,
+    bottomBarPadding: Dp,
 ) {
     val colors = DuljahThemeTokens.colors
     val isNightMode = colors.isDark
-    val stageBackground = if (isNightMode) Color.Black else colors.background
+    val stageBackground = if (isNightMode) Color.Black else MushafLightPaperColor
     val cardSurface = if (isNightMode) Color(0xFF0C1118) else colors.surface
     val ayahTextColor = if (isNightMode) Color.White else colors.text
     val listState = rememberLazyListState()
+    var showOverlayControls by rememberSaveable { mutableStateOf(true) }
+
+    LaunchedEffect(showOverlayControls) {
+        onReadingChromeVisibleChange(showOverlayControls)
+    }
+
+    val scrollChromeConnection = rememberLazyListScrollChromeConnection(
+        listState = listState,
+        onChromeVisibleChange = { showOverlayControls = it },
+    )
 
     LaunchedEffect(scrollToAyahRequest, verses) {
         val req = scrollToAyahRequest ?: return@LaunchedEffect
@@ -833,22 +944,43 @@ private fun MushafUthmaniTextReader(
             .background(stageBackground),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Surface(
-            modifier = Modifier
-                .widthIn(max = 760.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-            shape = RoundedCornerShape(18.dp),
-            color = cardSurface,
-            border = BorderStroke(1.dp, colors.border),
+        AnimatedVisibility(
+            visible = showOverlayControls,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+            modifier = Modifier.statusBarsPadding(),
         ) {
+            Surface(
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                shape = RoundedCornerShape(18.dp),
+                color = cardSurface,
+                border = BorderStroke(1.dp, colors.border),
+            ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
+                if (onBack != null) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("mushaf_text_back_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "رجوع",
+                            tint = colors.text,
+                        )
+                    }
+                }
+
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -905,6 +1037,7 @@ private fun MushafUthmaniTextReader(
                 }
             }
         }
+        }
 
         if (isLoading) {
             Box(
@@ -921,7 +1054,8 @@ private fun MushafUthmaniTextReader(
                 modifier = Modifier
                     .weight(1f)
                     .widthIn(max = 760.dp)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .nestedScroll(scrollChromeConnection),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -934,7 +1068,9 @@ private fun MushafUthmaniTextReader(
                         shape = RoundedCornerShape(16.dp),
                         color = if (isHighlighted) colors.gold.copy(alpha = 0.14f) else cardSurface,
                         border = BorderStroke(1.dp, if (isHighlighted) colors.gold else colors.border),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showOverlayControls = !showOverlayControls },
                     ) {
                         Column(
                             modifier = Modifier.padding(14.dp),
@@ -974,15 +1110,23 @@ private fun MushafUthmaniTextReader(
             }
         }
 
-        Surface(
-            modifier = Modifier
-                .widthIn(max = 760.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-            shape = RoundedCornerShape(18.dp),
-            color = cardSurface,
-            border = BorderStroke(1.dp, colors.border),
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val effectiveBottomPadding = if (bottomBarPadding > navBarBottom) bottomBarPadding else navBarBottom
+        AnimatedVisibility(
+            visible = showOverlayControls,
+            enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
+            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
+            modifier = Modifier.padding(bottom = effectiveBottomPadding),
         ) {
+            Surface(
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                shape = RoundedCornerShape(18.dp),
+                color = cardSurface,
+                border = BorderStroke(1.dp, colors.border),
+            ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1030,6 +1174,7 @@ private fun MushafUthmaniTextReader(
                     Text("التالية", color = colors.text)
                 }
             }
+        }
         }
     }
 }
