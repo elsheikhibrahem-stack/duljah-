@@ -1,5 +1,8 @@
 package com.example.model
 
+import com.example.prayer.AsrMadhab
+import com.example.prayer.PrayerCalculationMethod
+
 enum class ThemeMode(val key: String) {
     SYSTEM("system"),
     DARK("dark"),
@@ -68,6 +71,15 @@ data class DuljahSettings(
     val morningTime: String = "06:30",
     val eveningTime: String = "17:30",
     val nightTime: String = "22:30",
+    val latitude: Double = 21.3891,
+    val longitude: Double = 39.8579,
+    val cityName: String = "مكة المكرمة",
+    val calculationMethod: PrayerCalculationMethod = PrayerCalculationMethod.UMM_AL_QURA,
+    val asrMadhab: AsrMadhab = AsrMadhab.SHAFI,
+    val ghadwahOffsetMinutes: Int = 20,
+    val rawhahOffsetMinutes: Int = 20,
+    val lastSentGhadwahDate: String = "",
+    val lastSentRawhahDate: String = "",
 )
 
 data class DailyProgress(

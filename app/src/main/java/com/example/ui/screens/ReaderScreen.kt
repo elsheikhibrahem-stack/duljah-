@@ -453,6 +453,9 @@ internal fun LocalAssetHtmlWebView(
     val colors = DuljahThemeTokens.colors
     var pageLoaded by remember(assetName) { mutableStateOf(false) }
     val currentScrollCallback by rememberUpdatedState(onScrollChromeVisibleChange)
+    val currentIsDark by rememberUpdatedState(isDark)
+    val currentFontScale by rememberUpdatedState(fontScale)
+    val currentShowTashkeel by rememberUpdatedState(showTashkeel)
 
     val hostBackground = if (colors.isDark) colors.background else ReadingPaperColor
 
@@ -534,9 +537,9 @@ internal fun LocalAssetHtmlWebView(
                         override fun onPageFinished(view: WebView?, url: String?) {
                             super.onPageFinished(view, url)
                             pageLoaded = true
-                            val themeArg = if (isDark) "dark" else "light"
+                            val themeArg = if (currentIsDark) "dark" else "light"
                             view?.evaluateJavascript(
-                                "window.setAppTheme('$themeArg');window.setAppFontScale($fontScale);window.setAppShowTashkeel($showTashkeel);",
+                                "window.setAppTheme('$themeArg');window.setAppFontScale($currentFontScale);window.setAppShowTashkeel($currentShowTashkeel);",
                                 null,
                             )
                         }

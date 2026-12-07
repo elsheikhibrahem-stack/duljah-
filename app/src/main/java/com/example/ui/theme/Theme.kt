@@ -34,17 +34,19 @@ private val DuljahShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
+fun resolveUseDarkTheme(themeMode: ThemeMode, isSystemDark: Boolean): Boolean = when (themeMode) {
+    ThemeMode.SYSTEM -> isSystemDark
+    ThemeMode.DARK -> true
+    ThemeMode.LIGHT -> false
+}
+
 @Composable
 fun DuljahTheme(
     themeMode: ThemeMode,
     content: @Composable () -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
-    val useDark = when (themeMode) {
-        ThemeMode.SYSTEM -> systemDark
-        ThemeMode.DARK -> true
-        ThemeMode.LIGHT -> false
-    }
+    val useDark = resolveUseDarkTheme(themeMode = themeMode, isSystemDark = systemDark)
     val palette = if (useDark) DarkDuljahPalette else LightDuljahPalette
 
     val colorScheme = if (palette.isDark) {

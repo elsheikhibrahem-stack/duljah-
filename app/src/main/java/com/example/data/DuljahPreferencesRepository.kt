@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -15,6 +16,9 @@ import com.example.model.ReadingBookmark
 import com.example.model.TasbihState
 import com.example.model.ThemeMode
 import com.example.mushaf.model.MushafLastPosition
+import com.example.notifications.ReminderSlot
+import com.example.prayer.AsrMadhab
+import com.example.prayer.PrayerCalculationMethod
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -41,6 +45,16 @@ class DuljahPreferencesRepository(private val context: Context) {
         val MORNING_TIME = stringPreferencesKey("morning_time")
         val EVENING_TIME = stringPreferencesKey("evening_time")
         val NIGHT_TIME = stringPreferencesKey("night_time")
+
+        val PRAYER_LATITUDE = doublePreferencesKey("prayer_latitude")
+        val PRAYER_LONGITUDE = doublePreferencesKey("prayer_longitude")
+        val PRAYER_CITY_NAME = stringPreferencesKey("prayer_city_name")
+        val PRAYER_CALC_METHOD = stringPreferencesKey("prayer_calc_method")
+        val PRAYER_ASR_MADHAB = stringPreferencesKey("prayer_asr_madhab")
+        val GHADWAH_OFFSET_MINUTES = intPreferencesKey("ghadwah_offset_minutes")
+        val RAWHAH_OFFSET_MINUTES = intPreferencesKey("rawhah_offset_minutes")
+        val LAST_SENT_GHADWAH_DATE = stringPreferencesKey("last_sent_ghadwah_date")
+        val LAST_SENT_RAWHAH_DATE = stringPreferencesKey("last_sent_rawhah_date")
 
         val PROGRESS_DATE = stringPreferencesKey("progress_date")
         val PROGRESS_TOTAL = intPreferencesKey("progress_total")
@@ -72,20 +86,31 @@ class DuljahPreferencesRepository(private val context: Context) {
     }
 
     val settingsFlow: Flow<DuljahSettings> = context.duljahDataStore.data.map { prefs ->
-        DuljahSettings(
-            themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
-            showTashkeel = prefs[Keys.SHOW_TASHKEEL] ?: true,
-            haptics = prefs[Keys.HAPTICS] ?: true,
-            fontScale = (prefs[Keys.FONT_SCALE] ?: 1.0f).coerceIn(0.85f, 1.45f),
-            dailyGoal = (prefs[Keys.DAILY_GOAL] ?: 100).coerceAtLeast(10),
-            morningEnabled = prefs[Keys.MORNING_ENABLED] ?: true,
-            eveningEnabled = prefs[Keys.EVENING_ENABLED] ?: true,
-            nightEnabled = prefs[Keys.NIGHT_ENABLED] ?: false,
-            morningTime = prefs[Keys.MORNING_TIME] ?: "06:30",
-            eveningTime = prefs[Keys.EVENING_TIME] ?: "17:30",
-            nightTime = prefs[Keys.NIGHT_TIME] ?: "22:30",
-        )
+        readSettingsFromPrefs(prefs)
     }
+
+    private fun readSettingsFromPrefs(prefs: Preferences): DuljahSettings = DuljahSettings(
+        themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
+        showTashkeel = prefs[Keys.SHOW_TASHKEEL] ?: true,
+        haptics = prefs[Keys.HAPTICS] ?: true,
+        fontScale = (prefs[Keys.FONT_SCALE] ?: 1.0f).coerceIn(0.85f, 1.45f),
+        dailyGoal = (prefs[Keys.DAILY_GOAL] ?: 100).coerceAtLeast(10),
+        morningEnabled = prefs[Keys.MORNING_ENABLED] ?: true,
+        eveningEnabled = prefs[Keys.EVENING_ENABLED] ?: true,
+        nightEnabled = prefs[Keys.NIGHT_ENABLED] ?: false,
+        morningTime = prefs[Keys.MORNING_TIME] ?: "06:30",
+        eveningTime = prefs[Keys.EVENING_TIME] ?: "17:30",
+        nightTime = prefs[Keys.NIGHT_TIME] ?: "22:30",
+        latitude = (prefs[Keys.PRAYER_LATITUDE] ?: 21.3891).coerceIn(-89.9, 89.9),
+        longitude = (prefs[Keys.PRAYER_LONGITUDE] ?: 39.8579).coerceIn(-180.0, 180.0),
+        cityName = prefs[Keys.PRAYER_CITY_NAME]?.takeIf { it.isNotBlank() } ?: "مكة المكرمة",
+        calculationMethod = PrayerCalculationMethod.fromKey(prefs[Keys.PRAYER_CALC_METHOD]),
+        asrMadhab = AsrMadhab.fromKey(prefs[Keys.PRAYER_ASR_MADHAB]),
+        ghadwahOffsetMinutes = (prefs[Keys.GHADWAH_OFFSET_MINUTES] ?: 20).coerceIn(0, 180),
+        rawhahOffsetMinutes = (prefs[Keys.RAWHAH_OFFSET_MINUTES] ?: 20).coerceIn(0, 180),
+        lastSentGhadwahDate = prefs[Keys.LAST_SENT_GHADWAH_DATE] ?: "",
+        lastSentRawhahDate = prefs[Keys.LAST_SENT_RAWHAH_DATE] ?: "",
+    )
 
     val progressFlow: Flow<DailyProgress> = combine(
         context.duljahDataStore.data,
@@ -133,19 +158,7 @@ class DuljahPreferencesRepository(private val context: Context) {
 
     suspend fun updateSettings(transform: (DuljahSettings) -> DuljahSettings) {
         context.duljahDataStore.edit { prefs ->
-            val current = DuljahSettings(
-                themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
-                showTashkeel = prefs[Keys.SHOW_TASHKEEL] ?: true,
-                haptics = prefs[Keys.HAPTICS] ?: true,
-                fontScale = (prefs[Keys.FONT_SCALE] ?: 1.0f).coerceIn(0.85f, 1.45f),
-                dailyGoal = (prefs[Keys.DAILY_GOAL] ?: 100).coerceAtLeast(10),
-                morningEnabled = prefs[Keys.MORNING_ENABLED] ?: true,
-                eveningEnabled = prefs[Keys.EVENING_ENABLED] ?: true,
-                nightEnabled = prefs[Keys.NIGHT_ENABLED] ?: false,
-                morningTime = prefs[Keys.MORNING_TIME] ?: "06:30",
-                eveningTime = prefs[Keys.EVENING_TIME] ?: "17:30",
-                nightTime = prefs[Keys.NIGHT_TIME] ?: "22:30",
-            )
+            val current = readSettingsFromPrefs(prefs)
             val updated = transform(current)
             prefs[Keys.THEME_MODE] = updated.themeMode.key
             prefs[Keys.SHOW_TASHKEEL] = updated.showTashkeel
@@ -158,7 +171,56 @@ class DuljahPreferencesRepository(private val context: Context) {
             prefs[Keys.MORNING_TIME] = updated.morningTime
             prefs[Keys.EVENING_TIME] = updated.eveningTime
             prefs[Keys.NIGHT_TIME] = updated.nightTime
+            prefs[Keys.PRAYER_LATITUDE] = updated.latitude.coerceIn(-89.9, 89.9)
+            prefs[Keys.PRAYER_LONGITUDE] = updated.longitude.coerceIn(-180.0, 180.0)
+            prefs[Keys.PRAYER_CITY_NAME] = updated.cityName.trim().ifBlank { "موقعي الحالي" }
+            prefs[Keys.PRAYER_CALC_METHOD] = updated.calculationMethod.key
+            prefs[Keys.PRAYER_ASR_MADHAB] = updated.asrMadhab.key
+            prefs[Keys.GHADWAH_OFFSET_MINUTES] = updated.ghadwahOffsetMinutes.coerceIn(0, 180)
+            prefs[Keys.RAWHAH_OFFSET_MINUTES] = updated.rawhahOffsetMinutes.coerceIn(0, 180)
+            prefs[Keys.LAST_SENT_GHADWAH_DATE] = updated.lastSentGhadwahDate
+            prefs[Keys.LAST_SENT_RAWHAH_DATE] = updated.lastSentRawhahDate
         }
+    }
+
+    /**
+     * Atomically marks [slot] as sent for [dateKey] (YYYY-MM-DD).
+     * Returns true if this call was the first to record it for [dateKey], or false if already sent today.
+     */
+    suspend fun tryMarkReminderSentForDate(
+        slot: ReminderSlot,
+        dateKey: String,
+    ): Pair<Boolean, DuljahSettings> {
+        var didMark = false
+        var resultingSettings = DuljahSettings()
+        context.duljahDataStore.edit { prefs ->
+            val current = readSettingsFromPrefs(prefs)
+            resultingSettings = when (slot) {
+                ReminderSlot.MORNING -> {
+                    if (current.morningEnabled && current.lastSentGhadwahDate != dateKey) {
+                        didMark = true
+                        prefs[Keys.LAST_SENT_GHADWAH_DATE] = dateKey
+                        current.copy(lastSentGhadwahDate = dateKey)
+                    } else {
+                        current
+                    }
+                }
+                ReminderSlot.EVENING -> {
+                    if (current.eveningEnabled && current.lastSentRawhahDate != dateKey) {
+                        didMark = true
+                        prefs[Keys.LAST_SENT_RAWHAH_DATE] = dateKey
+                        current.copy(lastSentRawhahDate = dateKey)
+                    } else {
+                        current
+                    }
+                }
+                ReminderSlot.NIGHT -> {
+                    didMark = current.nightEnabled
+                    current
+                }
+            }
+        }
+        return didMark to resultingSettings
     }
 
     suspend fun incrementDhikr(itemId: String, amount: Int = 1) {

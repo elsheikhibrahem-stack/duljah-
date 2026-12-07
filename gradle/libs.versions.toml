@@ -14,6 +14,7 @@ datastore = "1.1.7"
 robolectric = "4.16.1"
 testCore = "1.7.0"
 coroutinesTest = "1.10.2"
+adhan = "1.2.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -39,6 +40,7 @@ androidx-datastore-preferences = { group = "androidx.datastore", name = "datasto
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 androidx-test-core = { group = "androidx.test", name = "core", version.ref = "testCore" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
+adhan = { group = "com.batoulapps.adhan", name = "adhan", version.ref = "adhan" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

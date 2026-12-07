@@ -58,6 +58,7 @@ import com.example.mushaf.model.MushafLastPosition
 import com.example.ui.components.DuljahCard
 import com.example.ui.components.DuljahSectionCard
 import com.example.ui.components.EmeraldTasbihIcon
+import com.example.ui.components.OfflinePrayerSummaryCard
 import com.example.ui.components.OrnateCornerFiligree
 import com.example.ui.components.OrnateFlankedLine
 import com.example.ui.components.OrnateMushafIcon
@@ -80,6 +81,7 @@ fun HomeScreen(
     onOpenSection: (SectionId) -> Unit,
     onOpenMushaf: () -> Unit,
     onOpenTasbih: () -> Unit,
+    onOpenPrayerSettings: () -> Unit,
     onQuickIncrementTasbih: () -> Unit,
     onRefreshDate: () -> Unit,
     modifier: Modifier = Modifier,
@@ -346,6 +348,15 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+
+            item {
+                OfflinePrayerSummaryCard(
+                    settings = settings,
+                    onOpenSettings = onOpenPrayerSettings,
+                    onOpenGhadwah = { onOpenSection(SectionId.MORNING) },
+                    onOpenRawhah = { onOpenSection(SectionId.EVENING) },
+                )
             }
 
             item {

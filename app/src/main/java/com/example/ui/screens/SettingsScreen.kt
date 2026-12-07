@@ -1,9 +1,5 @@
 package com.example.ui.screens
 
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,20 +52,22 @@ import androidx.compose.ui.unit.dp
 import com.example.model.DuljahSettings
 import com.example.model.ThemeMode
 import com.example.notifications.ReminderScheduler
+import com.example.prayer.AsrMadhab
+import com.example.prayer.PrayerCalculationMethod
+import com.example.prayer.PresetCity
 import com.example.ui.components.DuljahCard
+import com.example.ui.components.OfflinePrayerSummaryCard
+import com.example.ui.components.PrayerCalculationSettingsCard
+import com.example.ui.components.WirdRemindersSettingsCard
 import com.example.ui.theme.DuljahThemeTokens
 import java.util.Locale
-
-private enum class EditingReminderSlot {
-    MORNING,
-    EVENING,
-    NIGHT,
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     settings: DuljahSettings,
+    isFetchingLocation: Boolean,
+    locationStatusMessage: String?,
     onSetThemeMode: (ThemeMode) -> Unit,
     onToggleTashkeel: () -> Unit,
     onToggleHaptics: () -> Unit,
@@ -80,29 +75,17 @@ fun SettingsScreen(
     onSetMorningReminder: (Boolean?, String?) -> Unit,
     onSetEveningReminder: (Boolean?, String?) -> Unit,
     onSetNightReminder: (Boolean?, String?) -> Unit,
+    onRefreshLocationFromDevice: () -> Unit,
+    onSelectPresetCity: (PresetCity) -> Unit,
+    onUpdateManualLocation: (String, Double, Double) -> Unit,
+    onSetCalculationMethod: (PrayerCalculationMethod) -> Unit,
+    onSetAsrMadhab: (AsrMadhab) -> Unit,
+    onSetGhadwahOffsetMinutes: (Int) -> Unit,
+    onSetRawhahOffsetMinutes: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = DuljahThemeTokens.colors
-    val context = LocalContext.current
-
-    var notificationStatusMsg by remember { mutableStateOf<String?>(null) }
-    var editingSlot by remember { mutableStateOf<EditingReminderSlot?>(null) }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) {
-            ReminderScheduler.syncAll(context, settings)
-            val shown = ReminderScheduler.showTestNotification(context)
-            notificationStatusMsg = if (shown) {
-                "تم منح الإذن وإرسال إشعار تجريبي الآن."
-            } else {
-                "تم منح الإذن وجدولة التنبيهات."
-            }
-        } else {
-            notificationStatusMsg = "يرجى السماح بالإشعارات من إعدادات النظام لتصلك التنبيهات."
-        }
-    }
+    var editingNightTime by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -122,6 +105,35 @@ fun SettingsScreen(
                     text = "الإعدادات",
                     style = MaterialTheme.typography.headlineMedium,
                     color = colors.text,
+                )
+            }
+
+            item {
+                OfflinePrayerSummaryCard(settings = settings)
+            }
+
+            item {
+                PrayerCalculationSettingsCard(
+                    settings = settings,
+                    isFetchingLocation = isFetchingLocation,
+                    locationStatusMessage = locationStatusMessage,
+                    onRefreshLocationFromDevice = onRefreshLocationFromDevice,
+                    onSelectPresetCity = onSelectPresetCity,
+                    onUpdateManualLocation = onUpdateManualLocation,
+                    onSetCalculationMethod = onSetCalculationMethod,
+                    onSetAsrMadhab = onSetAsrMadhab,
+                )
+            }
+
+            item {
+                WirdRemindersSettingsCard(
+                    settings = settings,
+                    onToggleMorning = { enabled -> onSetMorningReminder(enabled, null) },
+                    onToggleEvening = { enabled -> onSetEveningReminder(enabled, null) },
+                    onToggleNight = { enabled -> onSetNightReminder(enabled, null) },
+                    onEditNightTime = { editingNightTime = true },
+                    onSetGhadwahOffsetMinutes = onSetGhadwahOffsetMinutes,
+                    onSetRawhahOffsetMinutes = onSetRawhahOffsetMinutes,
                 )
             }
 
@@ -222,113 +234,11 @@ fun SettingsScreen(
                     }
                 }
             }
-
-            item {
-                DuljahCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            text = "التنبيهات اليومية",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.gold,
-                            fontWeight = FontWeight.Bold,
-                        )
-
-                        ReminderRow(
-                            title = "تنبيه الغدوة (أذكار الصباح)",
-                            time = settings.morningTime,
-                            enabled = settings.morningEnabled,
-                            onToggle = { enabled ->
-                                if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !ReminderScheduler.hasNotificationPermission(context)) {
-                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                }
-                                onSetMorningReminder(enabled, null)
-                            },
-                            onPickTime = { editingSlot = EditingReminderSlot.MORNING },
-                        )
-
-                        HorizontalDivider(color = colors.border)
-
-                        ReminderRow(
-                            title = "تنبيه الروحة (أذكار المساء)",
-                            time = settings.eveningTime,
-                            enabled = settings.eveningEnabled,
-                            onToggle = { enabled ->
-                                if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !ReminderScheduler.hasNotificationPermission(context)) {
-                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                }
-                                onSetEveningReminder(enabled, null)
-                            },
-                            onPickTime = { editingSlot = EditingReminderSlot.EVENING },
-                        )
-
-                        HorizontalDivider(color = colors.border)
-
-                        ReminderRow(
-                            title = "تنبيه الدلجة (النوم وآخر الليل)",
-                            time = settings.nightTime,
-                            enabled = settings.nightEnabled,
-                            onToggle = { enabled ->
-                                if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !ReminderScheduler.hasNotificationPermission(context)) {
-                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                }
-                                onSetNightReminder(enabled, null)
-                            },
-                            onPickTime = { editingSlot = EditingReminderSlot.NIGHT },
-                        )
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        Button(
-                            onClick = {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !ReminderScheduler.hasNotificationPermission(context)) {
-                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                } else {
-                                    val shown = ReminderScheduler.showTestNotification(context)
-                                    notificationStatusMsg = if (shown) {
-                                        "تم إرسال إشعار تجريبي الآن — تفقد ستارة الهاتف لرؤية أيقونة دُلْجَة البيضاء."
-                                    } else {
-                                        "تعذّر إرسال الإشعار لعدم توفر إذن الإشعارات."
-                                    }
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.gold,
-                                contentColor = colors.onGold,
-                            ),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("settings_test_notification_button"),
-                        ) {
-                            Icon(Icons.Outlined.NotificationsActive, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("تجربة الإشعار الآن")
-                        }
-
-                        notificationStatusMsg?.let { msg ->
-                            Text(
-                                text = msg,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.success,
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 
-    val activeSlot = editingSlot
-    if (activeSlot != null) {
-        val currentTime = when (activeSlot) {
-            EditingReminderSlot.MORNING -> settings.morningTime
-            EditingReminderSlot.EVENING -> settings.eveningTime
-            EditingReminderSlot.NIGHT -> settings.nightTime
-        }
-        val (initHour, initMinute) = ReminderScheduler.parseTimeOrDefault(currentTime, 6, 30)
+    if (editingNightTime) {
+        val (initHour, initMinute) = ReminderScheduler.parseTimeOrDefault(settings.nightTime, 22, 30)
         val timePickerState = rememberTimePickerState(
             initialHour = initHour,
             initialMinute = initMinute,
@@ -336,20 +246,16 @@ fun SettingsScreen(
         )
 
         AlertDialog(
-            onDismissRequest = { editingSlot = null },
+            onDismissRequest = { editingNightTime = false },
             containerColor = colors.surface,
-            title = { Text("تحديد موعد التنبيه", color = colors.text) },
+            title = { Text("تحديد موعد تنبيه الدلجة", color = colors.text) },
             text = { TimePicker(state = timePickerState) },
             confirmButton = {
                 Button(
                     onClick = {
                         val formatted = String.format(Locale.US, "%02d:%02d", timePickerState.hour, timePickerState.minute)
-                        when (activeSlot) {
-                            EditingReminderSlot.MORNING -> onSetMorningReminder(null, formatted)
-                            EditingReminderSlot.EVENING -> onSetEveningReminder(null, formatted)
-                            EditingReminderSlot.NIGHT -> onSetNightReminder(null, formatted)
-                        }
-                        editingSlot = null
+                        onSetNightReminder(null, formatted)
+                        editingNightTime = false
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.gold,
@@ -360,7 +266,7 @@ fun SettingsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { editingSlot = null }) {
+                TextButton(onClick = { editingNightTime = false }) {
                     Text("إلغاء", color = colors.muted)
                 }
             },
@@ -387,38 +293,6 @@ private fun SettingToggleRow(
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = colors.onGold,
-                checkedTrackColor = colors.gold,
-                uncheckedThumbColor = colors.muted,
-                uncheckedTrackColor = colors.surfaceAlt,
-            ),
-        )
-    }
-}
-
-@Composable
-private fun ReminderRow(
-    title: String,
-    time: String,
-    enabled: Boolean,
-    onToggle: (Boolean) -> Unit,
-    onPickTime: () -> Unit,
-) {
-    val colors = DuljahThemeTokens.colors
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, color = colors.text)
-            TextButton(onClick = onPickTime) {
-                Text("الوقت: $time", style = MaterialTheme.typography.labelLarge, color = colors.gold)
-            }
-        }
-        Switch(
-            checked = enabled,
-            onCheckedChange = onToggle,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = colors.onGold,
                 checkedTrackColor = colors.gold,

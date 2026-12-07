@@ -37,6 +37,9 @@ import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -45,6 +48,7 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -79,6 +83,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.midad.MidadScreen
+import com.example.midad.MidadViewModel
 import com.example.model.SectionId
 import com.example.mushaf.ui.MushafScreen
 import com.example.mushaf.ui.MushafViewModel
@@ -86,14 +92,12 @@ import com.example.sir.ui.SirAlAsrarScreen
 import com.example.sir.ui.SirAlAsrarViewModel
 import com.example.ui.components.IslamicLanternIcon
 import com.example.ui.screens.HomeScreen
-import com.example.ui.screens.NotesScreen
 import com.example.ui.screens.ReaderScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.TasbihScreen
 import com.example.ui.theme.DuljahTheme
 import com.example.ui.theme.DuljahThemeTokens
 import com.example.ui.viewmodel.DuljahViewModel
-import com.example.ui.viewmodel.NotesViewModel
 
 object DuljahRoutes {
     const val HOME = "home"
@@ -139,7 +143,7 @@ private val TopLevelTabs = listOf(
     ),
     DuljahNavTab(
         route = DuljahRoutes.NOTES,
-        label = "الملاحظات",
+        label = "مِداد",
         selectedIcon = Icons.Rounded.EditNote,
         unselectedIcon = Icons.Outlined.EditNote,
         testTag = "nav_notes",
@@ -158,7 +162,7 @@ fun DuljahApp(
     initialSectionKey: String? = null,
     sectionNavigationSeq: Int = 0,
     duljahViewModel: DuljahViewModel = viewModel(),
-    notesViewModel: NotesViewModel = viewModel(),
+    midadViewModel: MidadViewModel = viewModel(),
     mushafViewModel: MushafViewModel = viewModel(),
     sirAlAsrarViewModel: SirAlAsrarViewModel = viewModel(),
 ) {
@@ -167,10 +171,20 @@ fun DuljahApp(
     val tasbihState by duljahViewModel.tasbihState.collectAsStateWithLifecycle()
     val sirBookmark by duljahViewModel.sirAlAsrarBookmark.collectAsStateWithLifecycle()
     val readerState by duljahViewModel.readerState.collectAsStateWithLifecycle()
-    val notes by notesViewModel.notes.collectAsStateWithLifecycle()
+    val midadUiState by midadViewModel.uiState.collectAsStateWithLifecycle()
     val mushafLastPosition by mushafViewModel.lastSavedPosition.collectAsStateWithLifecycle()
     val mushafLastSurahName by mushafViewModel.lastSavedSurahName.collectAsStateWithLifecycle()
     val sirLastPage by sirAlAsrarViewModel.lastSavedPage.collectAsStateWithLifecycle()
+    val activeInAppAlert by duljahViewModel.activeInAppAlert.collectAsStateWithLifecycle()
+    val isFetchingLocation by duljahViewModel.isFetchingLocation.collectAsStateWithLifecycle()
+    val locationStatusMessage by duljahViewModel.locationStatusMessage.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            duljahViewModel.checkAndTriggerDueReminder()
+            kotlinx.coroutines.delay(5_000L)
+        }
+    }
 
     DuljahTheme(themeMode = settings.themeMode) {
         val colors = DuljahThemeTokens.colors
@@ -179,7 +193,7 @@ fun DuljahApp(
         val currentRoute = backStackEntry?.destination?.route
 
         val showBottomNav = currentRoute == DuljahRoutes.HOME ||
-            currentRoute == DuljahRoutes.NOTES ||
+            (currentRoute == DuljahRoutes.NOTES && midadUiState.editorDraft == null && !midadUiState.isZenMode) ||
             currentRoute == DuljahRoutes.SETTINGS
         var isReadingChromeVisible by rememberSaveable { mutableStateOf(true) }
 
@@ -309,6 +323,7 @@ fun DuljahApp(
                                 onOpenTasbih = {
                                     navController.navigate(DuljahRoutes.TASBIH)
                                 },
+                                onOpenPrayerSettings = { navigateTopTab(DuljahRoutes.SETTINGS) },
                                 onQuickIncrementTasbih = { duljahViewModel.tapTasbih() },
                                 onRefreshDate = duljahViewModel::refreshSystemDate,
                             )
@@ -340,6 +355,7 @@ fun DuljahApp(
                                 onCycleFontScale = duljahViewModel::cycleFontScale,
                                 onSaveSirTextBookmark = duljahViewModel::saveSirAlAsrarBookmark,
                                 onRetryText = { duljahViewModel.openSection(SectionId.SIR_AL_ASRAR) },
+                                onToggleTheme = { duljahViewModel.toggleTheme(colors.isDark) },
                                 showBackButton = true,
                                 onReadingChromeVisibleChange = { visible ->
                                     isReadingChromeVisible = visible
@@ -348,16 +364,18 @@ fun DuljahApp(
                         }
 
                         composable(DuljahRoutes.NOTES) {
-                            NotesScreen(
-                                notes = notes,
-                                onAddNote = notesViewModel::addNote,
-                                onDeleteNote = notesViewModel::deleteNote,
+                            MidadScreen(
+                                appIsDark = colors.isDark,
+                                onToggleTheme = { duljahViewModel.toggleTheme(colors.isDark) },
+                                midadViewModel = midadViewModel,
                             )
                         }
 
                         composable(DuljahRoutes.SETTINGS) {
                             SettingsScreen(
                                 settings = settings,
+                                isFetchingLocation = isFetchingLocation,
+                                locationStatusMessage = locationStatusMessage,
                                 onSetThemeMode = duljahViewModel::setThemeMode,
                                 onToggleTashkeel = duljahViewModel::toggleTashkeel,
                                 onToggleHaptics = duljahViewModel::toggleHaptics,
@@ -365,6 +383,13 @@ fun DuljahApp(
                                 onSetMorningReminder = duljahViewModel::setMorningReminder,
                                 onSetEveningReminder = duljahViewModel::setEveningReminder,
                                 onSetNightReminder = duljahViewModel::setNightReminder,
+                                onRefreshLocationFromDevice = duljahViewModel::refreshLocationFromDevice,
+                                onSelectPresetCity = duljahViewModel::selectPresetCity,
+                                onUpdateManualLocation = duljahViewModel::updateManualLocation,
+                                onSetCalculationMethod = duljahViewModel::setCalculationMethod,
+                                onSetAsrMadhab = duljahViewModel::setAsrMadhab,
+                                onSetGhadwahOffsetMinutes = duljahViewModel::setGhadwahOffsetMinutes,
+                                onSetRawhahOffsetMinutes = duljahViewModel::setRawhahOffsetMinutes,
                             )
                         }
 
@@ -403,6 +428,7 @@ fun DuljahApp(
                                     onCycleFontScale = duljahViewModel::cycleFontScale,
                                     onSaveSirTextBookmark = duljahViewModel::saveSirAlAsrarBookmark,
                                     onRetryText = { duljahViewModel.openSection(SectionId.SIR_AL_ASRAR) },
+                                    onToggleTheme = { duljahViewModel.toggleTheme(colors.isDark) },
                                     showBackButton = true,
                                 )
                             } else {
@@ -425,6 +451,54 @@ fun DuljahApp(
                         }
                     }
                 }
+            }
+
+            activeInAppAlert?.let { alert ->
+                AlertDialog(
+                    onDismissRequest = duljahViewModel::dismissInAppAlert,
+                    containerColor = colors.surface,
+                    title = {
+                        Text(
+                            text = alert.title,
+                            color = colors.gold,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = alert.body,
+                            color = colors.text,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                val targetSection = SectionId.fromKey(alert.slot.sectionIdKey)
+                                duljahViewModel.dismissInAppAlert()
+                                duljahViewModel.openSection(targetSection)
+                                navController.navigate(DuljahRoutes.reader(targetSection)) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.gold,
+                                contentColor = colors.onGold,
+                            ),
+                            modifier = Modifier.testTag("in_app_alert_open_button"),
+                        ) {
+                            Text("فتح الأذكار")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = duljahViewModel::dismissInAppAlert,
+                            modifier = Modifier.testTag("in_app_alert_dismiss_button"),
+                        ) {
+                            Text("إغلاق", color = colors.muted)
+                        }
+                    },
+                )
             }
         }
     }

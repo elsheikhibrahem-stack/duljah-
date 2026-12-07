@@ -9,12 +9,15 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
 import com.example.model.DuljahSettings
+import com.example.prayer.PrayerScheduleCalculator
 import java.util.Calendar
 import java.util.TimeZone
 
@@ -27,14 +30,14 @@ enum class ReminderSlot(
     MORNING(
         requestCode = 1001,
         sectionIdKey = "morning",
-        notificationTitle = "الغدوة تناديك",
-        notificationBody = "بضع دقائق من أذكار الصباح تكفي لتبدأ بلطف.",
+        notificationTitle = "حان وقت أذكار الغدوة",
+        notificationBody = "مضى الوقت المحدد بعد صلاة الفجر — حان وقت أذكار الغدوة.",
     ),
     EVENING(
         requestCode = 1002,
         sectionIdKey = "evening",
-        notificationTitle = "حان وقت الروحة",
-        notificationBody = "خذ نفسًا هادئًا واترك للمساء مساحة من الذكر.",
+        notificationTitle = "حان وقت أذكار الروحة",
+        notificationBody = "مضى الوقت المحدد بعد صلاة العصر — حان وقت أذكار الروحة.",
     ),
     NIGHT(
         requestCode = 1003,
@@ -58,7 +61,7 @@ object ReminderScheduler {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
                     context.getString(R.string.notification_channel_name),
-                    NotificationManager.IMPORTANCE_DEFAULT,
+                    NotificationManager.IMPORTANCE_HIGH,
                 ).apply {
                     description = context.getString(R.string.notification_channel_desc)
                 }
@@ -76,6 +79,18 @@ object ReminderScheduler {
         } else {
             true
         }
+    }
+
+    fun bodyForSlot(slot: ReminderSlot, settings: DuljahSettings): String = when (slot) {
+        ReminderSlot.MORNING -> {
+            val mins = PrayerScheduleCalculator.toArabicIndic(settings.ghadwahOffsetMinutes.toString())
+            "مضت $mins دقيقة على صلاة الفجر في ${settings.cityName} — حان الآن وقت أذكار الغدوة."
+        }
+        ReminderSlot.EVENING -> {
+            val mins = PrayerScheduleCalculator.toArabicIndic(settings.rawhahOffsetMinutes.toString())
+            "مضت $mins دقيقة على صلاة العصر في ${settings.cityName} — حان الآن وقت أذكار الروحة."
+        }
+        ReminderSlot.NIGHT -> slot.notificationBody
     }
 
     fun buildNotification(
@@ -104,37 +119,44 @@ object ReminderScheduler {
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(contentPendingIntent)
             .build()
     }
 
-    fun showSlotNotification(context: Context, slot: ReminderSlot) {
-        if (!hasNotificationPermission(context)) return
+    fun showSlotNotification(
+        context: Context,
+        slot: ReminderSlot,
+        customBody: String? = null,
+    ): Boolean {
+        if (!hasNotificationPermission(context)) return false
         val notification = buildNotification(
             context = context,
             title = slot.notificationTitle,
-            body = slot.notificationBody,
+            body = customBody ?: slot.notificationBody,
             sectionIdKey = slot.sectionIdKey,
             requestCode = slot.requestCode,
         )
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(slot.requestCode, notification)
+        return true
     }
 
-    fun showTestNotification(context: Context): Boolean {
-        if (!hasNotificationPermission(context)) return false
-        val notification = buildNotification(
-            context = context,
-            title = "تنبيه تجريبي من دُلْجَة",
-            body = "تعمل التنبيهات الآن بشكل سليم وتظهر أيقونة دُلْجَة البيضاء في شريط الهاتف.",
-            sectionIdKey = "morning",
-            requestCode = 9001,
-        )
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(9001, notification)
-        return true
+    fun playAlertSound(context: Context) {
+        try {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) ?: return
+            val ringtone = RingtoneManager.getRingtone(context, uri) ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                ringtone.audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            }
+            ringtone.play()
+        } catch (_: Throwable) {
+            // Safe no-op on headless/muted environments
+        }
     }
 
     fun parseTimeOrDefault(input: String, fallbackHour: Int, fallbackMinute: Int): Pair<Int, Int> {
@@ -146,26 +168,51 @@ object ReminderScheduler {
 
     fun syncAll(context: Context, settings: DuljahSettings) {
         ensureChannel(context)
-        syncSlot(context, ReminderSlot.MORNING, settings.morningEnabled, settings.morningTime)
-        syncSlot(context, ReminderSlot.EVENING, settings.eveningEnabled, settings.eveningTime)
-        syncSlot(context, ReminderSlot.NIGHT, settings.nightEnabled, settings.nightTime)
+        val nowMillis = System.currentTimeMillis()
+        syncCalculatedSlot(context, ReminderSlot.MORNING, settings.morningEnabled, nowMillis, settings)
+        syncCalculatedSlot(context, ReminderSlot.EVENING, settings.eveningEnabled, nowMillis, settings)
+        syncFixedNightSlot(context, settings.nightEnabled, settings.nightTime)
     }
 
-    private fun syncSlot(context: Context, slot: ReminderSlot, enabled: Boolean, time: String) {
+    private fun syncCalculatedSlot(
+        context: Context,
+        slot: ReminderSlot,
+        enabled: Boolean,
+        nowMillis: Long,
+        settings: DuljahSettings,
+    ) {
         if (!enabled) {
             cancelSlot(context, slot)
             return
         }
-        val (fallbackHour, fallbackMinute) = when (slot) {
-            ReminderSlot.MORNING -> 6 to 30
-            ReminderSlot.EVENING -> 17 to 30
-            ReminderSlot.NIGHT -> 22 to 30
-        }
-        val (hour, minute) = parseTimeOrDefault(time, fallbackHour, fallbackMinute)
-        scheduleDaily(context, slot, hour, minute)
+        val triggerMillis = PrayerScheduleCalculator.nextTriggerMillisForSlot(
+            nowMillis = nowMillis,
+            slot = slot,
+            settings = settings,
+        )
+        scheduleAtMillis(context, slot, triggerMillis)
     }
 
-    private fun scheduleDaily(context: Context, slot: ReminderSlot, hour: Int, minute: Int) {
+    private fun syncFixedNightSlot(context: Context, enabled: Boolean, time: String) {
+        if (!enabled) {
+            cancelSlot(context, ReminderSlot.NIGHT)
+            return
+        }
+        val (hour, minute) = parseTimeOrDefault(time, 22, 30)
+        val now = Calendar.getInstance(TimeZone.getDefault())
+        val trigger = Calendar.getInstance(TimeZone.getDefault()).apply {
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= now.timeInMillis) {
+                add(Calendar.DAY_OF_YEAR, 1)
+            }
+        }
+        scheduleAtMillis(context, ReminderSlot.NIGHT, trigger.timeInMillis)
+    }
+
+    private fun scheduleAtMillis(context: Context, slot: ReminderSlot, triggerMillis: Long) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val intent = Intent(context, ReminderReceiver::class.java).apply {
             putExtra(EXTRA_REMINDER_SLOT, slot.name)
@@ -177,36 +224,25 @@ object ReminderScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val now = Calendar.getInstance(TimeZone.getDefault())
-        val trigger = Calendar.getInstance(TimeZone.getDefault()).apply {
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= now.timeInMillis) {
-                add(Calendar.DAY_OF_YEAR, 1)
-            }
-        }
-
         alarmManager.cancel(pendingIntent)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
-                    trigger.timeInMillis,
+                    triggerMillis,
                     pendingIntent,
                 )
             } else {
                 alarmManager.set(
                     AlarmManager.RTC_WAKEUP,
-                    trigger.timeInMillis,
+                    triggerMillis,
                     pendingIntent,
                 )
             }
         } catch (_: SecurityException) {
             alarmManager.set(
                 AlarmManager.RTC_WAKEUP,
-                trigger.timeInMillis,
+                triggerMillis,
                 pendingIntent,
             )
         }

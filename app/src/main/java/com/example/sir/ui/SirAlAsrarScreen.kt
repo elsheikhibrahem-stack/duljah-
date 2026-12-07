@@ -42,10 +42,12 @@ import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FindInPage
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.ZoomOutMap
@@ -74,6 +76,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -89,6 +92,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.DuljahSettings
 import com.example.model.ReadingBookmark
+import com.example.mushaf.ui.MushafNightColorFilter
 import com.example.sir.model.SirBookStatus
 import com.example.sir.model.SirChapterEntry
 import com.example.sir.model.SirReadingMode
@@ -117,6 +121,7 @@ fun SirAlAsrarScreen(
     onCycleFontScale: () -> Unit,
     onSaveSirTextBookmark: (Int, Int, Float) -> Unit,
     onRetryText: () -> Unit,
+    onToggleTheme: (() -> Unit)? = null,
     showBackButton: Boolean = true,
     onReadingChromeVisibleChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -172,6 +177,7 @@ fun SirAlAsrarScreen(
                 onBack = onBack,
                 onToggleTashkeel = onToggleTashkeel,
                 onCycleFontScale = onCycleFontScale,
+                onToggleTheme = onToggleTheme,
                 onSelectMode = { mode ->
                     onReadingChromeVisibleChange(true)
                     viewModel.setReadingMode(mode)
@@ -270,6 +276,7 @@ fun SirAlAsrarScreen(
                     onPageChanged = viewModel::onPageSelected,
                     showBackButton = showBackButton,
                     onBack = onBack,
+                    onToggleTheme = onToggleTheme,
                     onToggleBookmark = { viewModel.toggleBookmark(currentPage) },
                     onSelectMode = { mode ->
                         onReadingChromeVisibleChange(true)
@@ -411,6 +418,7 @@ private fun SirInteractiveReader(
     onBack: () -> Unit,
     onToggleTashkeel: () -> Unit,
     onCycleFontScale: () -> Unit,
+    onToggleTheme: (() -> Unit)?,
     onSelectMode: (SirReadingMode) -> Unit,
     onReadingChromeVisibleChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -509,6 +517,21 @@ private fun SirInteractiveReader(
                             )
                         }
 
+                        if (onToggleTheme != null) {
+                            IconButton(
+                                onClick = onToggleTheme,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("sir_interactive_theme_toggle_button"),
+                            ) {
+                                Icon(
+                                    imageVector = if (colors.isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                                    contentDescription = if (colors.isDark) "التبديل إلى الوضع النهاري" else "التبديل إلى الوضع الليلي",
+                                    tint = colors.gold,
+                                )
+                            }
+                        }
+
                         IconButton(
                             onClick = onCycleFontScale,
                             modifier = Modifier
@@ -551,6 +574,7 @@ private fun SirReadyImageReader(
     onPageChanged: (Int) -> Unit,
     showBackButton: Boolean,
     onBack: () -> Unit,
+    onToggleTheme: (() -> Unit)?,
     onToggleBookmark: () -> Unit,
     onSelectMode: (SirReadingMode) -> Unit,
     onOpenIndex: () -> Unit,
@@ -560,6 +584,10 @@ private fun SirReadyImageReader(
     onReadingChromeVisibleChange: (Boolean) -> Unit,
 ) {
     val colors = DuljahThemeTokens.colors
+    val isNightMode = colors.isDark
+    val stageBackground = if (isNightMode) Color.Black else colors.background
+    val barSurfaceColor = if (isNightMode) Color(0xEE0E1319) else colors.surface.copy(alpha = 0.96f)
+    val barBorderColor = if (isNightMode) Color(0xFF283747) else colors.border
     val scope = rememberCoroutineScope()
     val safeTotalPages = totalPages.coerceAtLeast(1)
     val initialIndex = (currentPage - 1).coerceIn(0, safeTotalPages - 1)
@@ -616,7 +644,7 @@ private fun SirReadyImageReader(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background),
+            .background(stageBackground),
     ) {
         LazyColumn(
             state = listState,
@@ -635,6 +663,7 @@ private fun SirReadyImageReader(
                 ZoomableSirPage(
                     pageNumber = pageNumber,
                     isCurrentPage = pageNumber == activePage,
+                    isNightMode = isNightMode,
                     zoomResetSignal = zoomResetSignal,
                     loadBitmap = loadBitmap,
                     onZoomChanged = { scale ->
@@ -668,8 +697,8 @@ private fun SirReadyImageReader(
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(18.dp),
-                    color = colors.surface.copy(alpha = 0.96f),
-                    border = BorderStroke(1.dp, colors.border),
+                    color = barSurfaceColor,
+                    border = BorderStroke(1.dp, barBorderColor),
                     shadowElevation = 6.dp,
                 ) {
                     Row(
@@ -718,6 +747,21 @@ private fun SirReadyImageReader(
                             )
                         }
 
+                        if (onToggleTheme != null) {
+                            IconButton(
+                                onClick = onToggleTheme,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("sir_theme_toggle_button"),
+                            ) {
+                                Icon(
+                                    imageVector = if (isNightMode) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                                    contentDescription = if (isNightMode) "التبديل إلى الوضع النهاري" else "التبديل إلى الوضع الليلي",
+                                    tint = colors.gold,
+                                )
+                            }
+                        }
+
                         IconButton(
                             onClick = onOpenInfo,
                             modifier = Modifier
@@ -760,8 +804,8 @@ private fun SirReadyImageReader(
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 6.dp),
                 shape = RoundedCornerShape(18.dp),
-                color = colors.surface.copy(alpha = 0.96f),
-                border = BorderStroke(1.dp, colors.border),
+                color = barSurfaceColor,
+                border = BorderStroke(1.dp, barBorderColor),
                 shadowElevation = 6.dp,
             ) {
                 Row(
@@ -869,6 +913,7 @@ private fun SirReadyImageReader(
 private fun ZoomableSirPage(
     pageNumber: Int,
     isCurrentPage: Boolean,
+    isNightMode: Boolean,
     zoomResetSignal: Int,
     loadBitmap: suspend (Int, Int) -> Result<Bitmap>,
     onZoomChanged: (Float) -> Unit,
@@ -876,6 +921,8 @@ private fun ZoomableSirPage(
 ) {
     val colors = DuljahThemeTokens.colors
     val density = LocalDensity.current
+    val pageStageBg = if (isNightMode) Color.Black else colors.background
+    val pageColorFilter = if (isNightMode) MushafNightColorFilter else null
 
     var bitmap by remember(pageNumber) { mutableStateOf<Bitmap?>(null) }
     var loadError by remember(pageNumber) { mutableStateOf<String?>(null) }
@@ -903,7 +950,7 @@ private fun ZoomableSirPage(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.background),
+            .background(pageStageBg),
         contentAlignment = Alignment.Center,
     ) {
         val targetWidthPx = with(density) { maxWidth.toPx().toInt() }.coerceIn(720, 1600)
@@ -931,6 +978,7 @@ private fun ZoomableSirPage(
                     bitmap = currentBitmap.asImageBitmap(),
                     contentDescription = "صفحة $pageNumber من ورد سر الأسرار",
                     contentScale = ContentScale.FillWidth,
+                    colorFilter = pageColorFilter,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(pageAspectRatio)

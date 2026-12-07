@@ -1,20 +1,36 @@
 package com.example
 
 import com.example.data.DuljahDataRepository
+import com.example.midad.DailyPracticeTracker
+import com.example.midad.MidadArchiveFilter
+import com.example.midad.MidadFilterEngine
+import com.example.midad.MidadFormatting
+import com.example.midad.ReflectionCategory
+import com.example.midad.ReflectionEntry
+import com.example.model.DuljahSettings
 import com.example.model.SectionId
 import com.example.model.ThemeMode
 import com.example.mushaf.data.ArabicSearchNormalizer
 import com.example.mushaf.ui.MushafNightColorMatrixValues
 import com.example.notifications.ReminderScheduler
+import com.example.notifications.ReminderSlot
+import com.example.prayer.AsrMadhab
+import com.example.prayer.NextWirdReminderKind
+import com.example.prayer.PrayerCalculationMethod
+import com.example.prayer.PrayerScheduleCalculator
 import com.example.sir.data.SirAlAsrarBookRepository
 import com.example.sir.model.SirReadingMode
 import com.example.ui.screens.CLOSING_WIRD_AYAH
 import com.example.ui.screens.OPENING_WIRD_AYAH
 import com.example.ui.screens.hasOpeningClosingAyahs
+import com.example.ui.theme.resolveUseDarkTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.TimeZone
 
 class DuljahUnitTest {
 
@@ -172,5 +188,177 @@ class DuljahUnitTest {
         val g = transformChannel(165, 1)
         val b = transformChannel(137, 2)
         assertTrue(b > g && g > r)
+    }
+
+    @Test
+    fun `offline prayer calculator computes fajr asr ghadwah rawhah offsets and madhab difference`() {
+        val tz = TimeZone.getTimeZone("Asia/Riyadh")
+        val shafiSettings = DuljahSettings(
+            latitude = 21.3891,
+            longitude = 39.8579,
+            cityName = "مكة المكرمة",
+            calculationMethod = PrayerCalculationMethod.UMM_AL_QURA,
+            asrMadhab = AsrMadhab.SHAFI,
+            ghadwahOffsetMinutes = 20,
+            rawhahOffsetMinutes = 25,
+        )
+        val hanafiSettings = shafiSettings.copy(asrMadhab = AsrMadhab.HANAFI)
+
+        val shafiSchedule = PrayerScheduleCalculator.calculateForDateKey("2026-06-15", shafiSettings, tz)
+        val hanafiSchedule = PrayerScheduleCalculator.calculateForDateKey("2026-06-15", hanafiSettings, tz)
+
+        assertEquals("2026-06-15", shafiSchedule.dateKey)
+        assertTrue(shafiSchedule.asrMillis > shafiSchedule.fajrMillis)
+        assertEquals(20 * 60_000L, shafiSchedule.ghadwahMillis - shafiSchedule.fajrMillis)
+        assertEquals(25 * 60_000L, shafiSchedule.rawhahMillis - shafiSchedule.asrMillis)
+        assertEquals(shafiSchedule.fajrMillis, hanafiSchedule.fajrMillis)
+        assertTrue(hanafiSchedule.asrMillis > shafiSchedule.asrMillis)
+    }
+
+    @Test
+    fun `next reminder countdown and same-day deduplication behave accurately across dates`() {
+        val tz = TimeZone.getTimeZone("Africa/Cairo")
+        val baseSettings = DuljahSettings(
+            latitude = 30.0444,
+            longitude = 31.2357,
+            cityName = "القاهرة",
+            calculationMethod = PrayerCalculationMethod.EGYPTIAN,
+            asrMadhab = AsrMadhab.SHAFI,
+            ghadwahOffsetMinutes = 20,
+            rawhahOffsetMinutes = 20,
+            morningEnabled = true,
+            eveningEnabled = true,
+        )
+
+        val day1 = PrayerScheduleCalculator.calculateForDateKey("2026-06-15", baseSettings, tz)
+
+        // 10 minutes before Ghadwah -> next is today's Ghadwah
+        val beforeGhadwah = PrayerScheduleCalculator.computeNextReminder(
+            nowMillis = day1.ghadwahMillis - 10 * 60_000L,
+            settings = baseSettings,
+            timeZone = tz,
+        )
+        assertNotNull(beforeGhadwah)
+        assertEquals(NextWirdReminderKind.GHADWAH, beforeGhadwah!!.kind)
+        assertFalse(beforeGhadwah.isTomorrow)
+
+        // 5 minutes after Ghadwah -> due reminder is MORNING when not yet sent today
+        val dueBeforeMark = PrayerScheduleCalculator.findDueReminder(
+            nowMillis = day1.ghadwahMillis + 5 * 60_000L,
+            settings = baseSettings,
+            timeZone = tz,
+        )
+        assertEquals(ReminderSlot.MORNING, dueBeforeMark)
+
+        // Once recorded for day1, findDueReminder must return null (prevents duplicate) and next countdown moves to Rawhah
+        val afterMarkSettings = baseSettings.copy(lastSentGhadwahDate = day1.dateKey)
+        assertNull(
+            PrayerScheduleCalculator.findDueReminder(
+                nowMillis = day1.ghadwahMillis + 6 * 60_000L,
+                settings = afterMarkSettings,
+                timeZone = tz,
+            )
+        )
+        val nextAfterGhadwah = PrayerScheduleCalculator.computeNextReminder(
+            nowMillis = day1.ghadwahMillis + 6 * 60_000L,
+            settings = afterMarkSettings,
+            timeZone = tz,
+        )
+        assertNotNull(nextAfterGhadwah)
+        assertEquals(NextWirdReminderKind.RAWHAH, nextAfterGhadwah!!.kind)
+        assertFalse(nextAfterGhadwah.isTomorrow)
+
+        // After both today's alerts were sent, countdown points to tomorrow's Ghadwah
+        val bothSentSettings = afterMarkSettings.copy(lastSentRawhahDate = day1.dateKey)
+        val nextTomorrow = PrayerScheduleCalculator.computeNextReminder(
+            nowMillis = day1.rawhahMillis + 5 * 60_000L,
+            settings = bothSentSettings,
+            timeZone = tz,
+        )
+        assertNotNull(nextTomorrow)
+        assertEquals(NextWirdReminderKind.GHADWAH, nextTomorrow!!.kind)
+        assertTrue(nextTomorrow.isTomorrow)
+
+        // Nearest preset city offline detection
+        assertEquals("القاهرة", PrayerScheduleCalculator.findNearestPresetCity(30.05, 31.24)?.name)
+        assertEquals("مكة المكرمة", PrayerScheduleCalculator.findNearestPresetCity(21.40, 39.85)?.name)
+    }
+
+    @Test
+    fun `midad models start empty and filtering formatting and practice math behave accurately`() {
+        val emptyReflection = ReflectionEntry()
+        assertEquals("", emptyReflection.title)
+        assertEquals("", emptyReflection.content)
+        assertTrue(emptyReflection.tags.isEmpty())
+        assertEquals(0, emptyReflection.wordCount)
+        assertEquals(0, emptyReflection.estimatedReadingMinutes)
+
+        val emptyTracker = DailyPracticeTracker()
+        assertEquals("", emptyTracker.title)
+        assertEquals(0, emptyTracker.targetCount)
+        assertEquals(0, emptyTracker.currentCount)
+        assertEquals(0f, emptyTracker.progressFraction, 0.0001f)
+        assertFalse(emptyTracker.isCompletedToday)
+
+        val first = ReflectionEntry(
+            id = 1L,
+            title = "أ",
+            content = "سكون القلب عند الفجر",
+            category = ReflectionCategory.ILLUMINATION,
+            tags = listOf("فجر", "خشوع"),
+            isFavorite = true,
+        )
+        val second = ReflectionEntry(
+            id = 2L,
+            title = "ب",
+            content = "تلاوة متدبرة",
+            category = ReflectionCategory.MEDITATION,
+            tags = listOf("قرآن"),
+            isArchived = true,
+        )
+
+        val activeFiltered = MidadFilterEngine.filterReflections(
+            entries = listOf(first, second),
+            archiveFilter = MidadArchiveFilter.ACTIVE,
+            category = ReflectionCategory.ILLUMINATION,
+            tag = "فجر",
+            query = "الفجر",
+        )
+        assertEquals(listOf(first), activeFiltered)
+
+        val archivedOnly = MidadFilterEngine.filterReflections(
+            entries = listOf(first, second),
+            archiveFilter = MidadArchiveFilter.ARCHIVED,
+            category = null,
+            tag = null,
+            query = "",
+        )
+        assertEquals(listOf(second), archivedOnly)
+
+        val encodedTags = MidadFormatting.encodeTags(listOf(" وسم١ ", "وسم٢", "وسم١", ""))
+        assertEquals(listOf("وسم١", "وسم٢"), MidadFormatting.decodeTags(encodedTags))
+
+        assertEquals(4, MidadFormatting.countWords("بسم الله الرحمن الرحيم"))
+        assertEquals(1, MidadFormatting.estimateReadingMinutes("بسم الله الرحمن الرحيم"))
+        assertTrue(MidadFormatting.formatShareText(first).contains("[إشراقة]"))
+
+        val tracker = DailyPracticeTracker(
+            id = 10L,
+            title = "بند اختبار",
+            targetCount = 100,
+            currentCount = 25,
+        )
+        assertEquals(0.25f, tracker.progressFraction, 0.0001f)
+    }
+
+    @Test
+    fun `theme mode defaults to system and resolves dark and light settings across all modes`() {
+        assertEquals(ThemeMode.SYSTEM, DuljahSettings().themeMode)
+        assertTrue(resolveUseDarkTheme(ThemeMode.SYSTEM, isSystemDark = true))
+        assertFalse(resolveUseDarkTheme(ThemeMode.SYSTEM, isSystemDark = false))
+        assertTrue(resolveUseDarkTheme(ThemeMode.DARK, isSystemDark = false))
+        assertTrue(resolveUseDarkTheme(ThemeMode.DARK, isSystemDark = true))
+        assertFalse(resolveUseDarkTheme(ThemeMode.LIGHT, isSystemDark = true))
+        assertFalse(resolveUseDarkTheme(ThemeMode.LIGHT, isSystemDark = false))
     }
 }

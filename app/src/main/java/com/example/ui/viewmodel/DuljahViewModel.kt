@@ -14,6 +14,14 @@ import com.example.model.SectionId
 import com.example.model.TasbihState
 import com.example.model.ThemeMode
 import com.example.notifications.ReminderScheduler
+import com.example.notifications.ReminderSlot
+import com.example.prayer.AsrMadhab
+import com.example.prayer.InAppWirdAlert
+import com.example.prayer.OfflineLocationHelper
+import com.example.prayer.OfflineLocationResult
+import com.example.prayer.PrayerCalculationMethod
+import com.example.prayer.PrayerScheduleCalculator
+import com.example.prayer.PresetCity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -52,6 +60,15 @@ class DuljahViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _readerState = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading)
     val readerState: StateFlow<ReaderUiState> = _readerState.asStateFlow()
+
+    private val _activeInAppAlert = MutableStateFlow<InAppWirdAlert?>(null)
+    val activeInAppAlert: StateFlow<InAppWirdAlert?> = _activeInAppAlert.asStateFlow()
+
+    private val _isFetchingLocation = MutableStateFlow(false)
+    val isFetchingLocation: StateFlow<Boolean> = _isFetchingLocation.asStateFlow()
+
+    private val _locationStatusMessage = MutableStateFlow<String?>(null)
+    val locationStatusMessage: StateFlow<String?> = _locationStatusMessage.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -205,6 +222,101 @@ class DuljahViewModel(application: Application) : AndroidViewModel(application) 
                 nightTime = time ?: current.nightTime,
             )
         }
+    }
+
+    fun setGhadwahOffsetMinutes(minutes: Int) {
+        updateSettings { it.copy(ghadwahOffsetMinutes = minutes.coerceIn(0, 180)) }
+    }
+
+    fun setRawhahOffsetMinutes(minutes: Int) {
+        updateSettings { it.copy(rawhahOffsetMinutes = minutes.coerceIn(0, 180)) }
+    }
+
+    fun setCalculationMethod(method: PrayerCalculationMethod) {
+        updateSettings { it.copy(calculationMethod = method) }
+    }
+
+    fun setAsrMadhab(madhab: AsrMadhab) {
+        updateSettings { it.copy(asrMadhab = madhab) }
+    }
+
+    fun selectPresetCity(city: PresetCity) {
+        _locationStatusMessage.value = "تم ضبط الموقع على ${city.name} وحساب المواقيت محلياً."
+        updateSettings { current ->
+            current.copy(
+                latitude = city.latitude,
+                longitude = city.longitude,
+                cityName = city.name,
+                calculationMethod = city.recommendedMethod,
+            )
+        }
+    }
+
+    fun updateManualLocation(cityName: String, latitude: Double, longitude: Double) {
+        val cleanName = cityName.trim().ifBlank { "موقع مخصص" }
+        _locationStatusMessage.value = "تم حفظ إحداثيات $cleanName محلياً."
+        updateSettings { current ->
+            current.copy(
+                cityName = cleanName,
+                latitude = latitude.coerceIn(-89.9, 89.9),
+                longitude = longitude.coerceIn(-180.0, 180.0),
+            )
+        }
+    }
+
+    fun refreshLocationFromDevice() {
+        if (_isFetchingLocation.value) return
+        viewModelScope.launch {
+            _isFetchingLocation.value = true
+            _locationStatusMessage.value = "جارٍ تحديد الموقع..."
+            try {
+                when (val result = OfflineLocationHelper.fetchLocation(getApplication())) {
+                    is OfflineLocationResult.Success -> {
+                        updateSettings { current ->
+                            current.copy(
+                                latitude = result.latitude,
+                                longitude = result.longitude,
+                                cityName = result.cityName,
+                                calculationMethod = result.suggestedMethod ?: current.calculationMethod,
+                            )
+                        }
+                        _locationStatusMessage.value = "تم تحديث الموقع: ${result.cityName}"
+                    }
+                    is OfflineLocationResult.Failure -> {
+                        _locationStatusMessage.value = result.message
+                    }
+                }
+            } finally {
+                _isFetchingLocation.value = false
+            }
+        }
+    }
+
+    fun checkAndTriggerDueReminder(nowMillis: Long = System.currentTimeMillis()) {
+        prefsRepo.refreshSystemDate()
+        val currentSettings = settings.value
+        val dueSlot = PrayerScheduleCalculator.findDueReminder(nowMillis, currentSettings) ?: return
+        val todayKey = PrayerScheduleCalculator.formatDateKey(nowMillis)
+        viewModelScope.launch {
+            val (didMark, updatedSettings) = prefsRepo.tryMarkReminderSentForDate(dueSlot, todayKey)
+            if (didMark) {
+                val appContext = getApplication<Application>()
+                val body = ReminderScheduler.bodyForSlot(dueSlot, updatedSettings)
+                ReminderScheduler.showSlotNotification(appContext, dueSlot, body)
+                ReminderScheduler.playAlertSound(appContext)
+                ReminderScheduler.syncAll(appContext, updatedSettings)
+                _activeInAppAlert.value = InAppWirdAlert(
+                    slot = dueSlot,
+                    title = dueSlot.notificationTitle,
+                    body = body,
+                    isTest = false,
+                )
+            }
+        }
+    }
+
+    fun dismissInAppAlert() {
+        _activeInAppAlert.value = null
     }
 
     private fun updateSettings(transform: (DuljahSettings) -> DuljahSettings) {
