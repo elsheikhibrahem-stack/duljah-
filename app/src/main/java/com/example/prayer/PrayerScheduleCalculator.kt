@@ -24,39 +24,39 @@ object PrayerScheduleCalculator {
     private const val DUE_WINDOW_MILLIS = 3 * 60 * MILLIS_PER_MINUTE
 
     val PRESET_CITIES: List<PresetCity> = listOf(
-        PresetCity("مكة المكرمة", "السعودية", 21.3891, 39.8579, PrayerCalculationMethod.UMM_AL_QURA),
-        PresetCity("المدينة المنورة", "السعودية", 24.4672, 39.6111, PrayerCalculationMethod.UMM_AL_QURA),
-        PresetCity("الرياض", "السعودية", 24.7136, 46.6753, PrayerCalculationMethod.UMM_AL_QURA),
-        PresetCity("جدة", "السعودية", 21.4858, 39.1925, PrayerCalculationMethod.UMM_AL_QURA),
-        PresetCity("القاهرة", "مصر", 30.0444, 31.2357, PrayerCalculationMethod.EGYPTIAN),
-        PresetCity("الإسكندرية", "مصر", 31.2001, 29.9187, PrayerCalculationMethod.EGYPTIAN),
-        PresetCity("عمّان", "الأردن", 31.9454, 35.9284, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE),
-        PresetCity("القدس", "فلسطين", 31.7683, 35.2137, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE),
-        PresetCity("دمشق", "سوريا", 33.5138, 36.2765, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE),
-        PresetCity("بغداد", "العراق", 33.3152, 44.3661, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE),
-        PresetCity("دبي", "الإمارات", 25.2048, 55.2708, PrayerCalculationMethod.DUBAI),
-        PresetCity("أبو ظبي", "الإمارات", 24.4539, 54.3773, PrayerCalculationMethod.DUBAI),
-        PresetCity("الدوحة", "قطر", 25.2854, 51.5310, PrayerCalculationMethod.QATAR),
-        PresetCity("الكويت", "الكويت", 29.3759, 47.9774, PrayerCalculationMethod.KUWAIT),
-        PresetCity("المنامة", "البحرين", 26.2285, 50.5860, PrayerCalculationMethod.UMM_AL_QURA),
-        PresetCity("مسقط", "عُمان", 23.5880, 58.3829, PrayerCalculationMethod.UMM_AL_QURA),
-        PresetCity("صنعاء", "اليمن", 15.3694, 44.1910, PrayerCalculationMethod.UMM_AL_QURA),
-        PresetCity("الخرطوم", "السودان", 15.5007, 32.5599, PrayerCalculationMethod.EGYPTIAN),
-        PresetCity("الرباط", "المغرب", 34.0209, -6.8416, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE),
-        PresetCity("الدار البيضاء", "المغرب", 33.5731, -7.5898, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE),
-        PresetCity("الجزائر", "الجزائر", 36.7538, 3.0588, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE),
-        PresetCity("تونس", "تونس", 36.8065, 10.1815, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE),
-        PresetCity("طرابلس", "ليبيا", 32.8872, 13.1913, PrayerCalculationMethod.EGYPTIAN),
-        PresetCity("إسطنبول", "تركيا", 41.0082, 28.9784, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE),
-        PresetCity("كوالالمبور", "ماليزيا", 3.1390, 101.6869, PrayerCalculationMethod.SINGAPORE),
-        PresetCity("جاكرتا", "إندونيسيا", -6.2088, 106.8456, PrayerCalculationMethod.SINGAPORE),
-        PresetCity("لندن", "المملكة المتحدة", 51.5072, -0.1276, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE),
+        PresetCity("مكة المكرمة", "السعودية", 21.4266, 39.8256, PrayerCalculationMethod.UMM_AL_QURA, "Asia/Riyadh"),
+        PresetCity("المدينة المنورة", "السعودية", 24.4686, 39.6142, PrayerCalculationMethod.UMM_AL_QURA, "Asia/Riyadh"),
+        PresetCity("الرياض", "السعودية", 24.6877, 46.7219, PrayerCalculationMethod.UMM_AL_QURA, "Asia/Riyadh"),
+        PresetCity("جدة", "السعودية", 21.4901, 39.1862, PrayerCalculationMethod.UMM_AL_QURA, "Asia/Riyadh"),
+        PresetCity("القاهرة", "مصر", 30.0626, 31.2497, PrayerCalculationMethod.EGYPTIAN, "Africa/Cairo"),
+        PresetCity("الإسكندرية", "مصر", 31.2018, 29.9158, PrayerCalculationMethod.EGYPTIAN, "Africa/Cairo"),
+        PresetCity("عمّان", "الأردن", 31.9552, 35.9450, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE, "Asia/Amman"),
+        PresetCity("القدس", "فلسطين", 31.7683, 35.2137, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE, "Asia/Jerusalem"),
+        PresetCity("دمشق", "سوريا", 33.5102, 36.2913, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE, "Asia/Damascus"),
+        PresetCity("بغداد", "العراق", 33.3406, 44.4009, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE, "Asia/Baghdad"),
+        PresetCity("دبي", "الإمارات", 25.0772, 55.3093, PrayerCalculationMethod.DUBAI, "Asia/Dubai"),
+        PresetCity("أبو ظبي", "الإمارات", 24.4512, 54.3970, PrayerCalculationMethod.DUBAI, "Asia/Dubai"),
+        PresetCity("الدوحة", "قطر", 25.2854, 51.5310, PrayerCalculationMethod.QATAR, "Asia/Qatar"),
+        PresetCity("الكويت", "الكويت", 29.3759, 47.9774, PrayerCalculationMethod.KUWAIT, "Asia/Kuwait"),
+        PresetCity("المنامة", "البحرين", 26.2285, 50.5860, PrayerCalculationMethod.UMM_AL_QURA, "Asia/Bahrain"),
+        PresetCity("مسقط", "عُمان", 23.5880, 58.3829, PrayerCalculationMethod.UMM_AL_QURA, "Asia/Muscat"),
+        PresetCity("صنعاء", "اليمن", 15.3545, 44.2065, PrayerCalculationMethod.UMM_AL_QURA, "Asia/Aden"),
+        PresetCity("الخرطوم", "السودان", 15.5518, 32.5324, PrayerCalculationMethod.EGYPTIAN, "Africa/Khartoum"),
+        PresetCity("الرباط", "المغرب", 34.0132, -6.8326, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE, "Africa/Casablanca"),
+        PresetCity("الدار البيضاء", "المغرب", 33.5883, -7.6114, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE, "Africa/Casablanca"),
+        PresetCity("الجزائر", "الجزائر", 36.7323, 3.0875, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE, "Africa/Algiers"),
+        PresetCity("تونس", "تونس", 36.8065, 10.1815, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE, "Africa/Tunis"),
+        PresetCity("طرابلس", "ليبيا", 32.8874, 13.1873, PrayerCalculationMethod.EGYPTIAN, "Africa/Tripoli"),
+        PresetCity("إسطنبول", "تركيا", 41.0138, 28.9497, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE, "Europe/Istanbul"),
+        PresetCity("كوالالمبور", "ماليزيا", 3.1412, 101.6865, PrayerCalculationMethod.SINGAPORE, "Asia/Kuala_Lumpur"),
+        PresetCity("جاكرتا", "إندونيسيا", -6.2146, 106.8451, PrayerCalculationMethod.SINGAPORE, "Asia/Jakarta"),
+        PresetCity("لندن", "المملكة المتحدة", 51.5085, -0.1257, PrayerCalculationMethod.MUSLIM_WORLD_LEAGUE, "Europe/London"),
     )
 
     fun calculateForTimestamp(
         timestampMillis: Long,
         settings: DuljahSettings,
-        timeZone: TimeZone = TimeZone.getDefault(),
+        timeZone: TimeZone = settings.resolvedTimeZone(),
     ): DailyPrayerSchedule {
         val cal = Calendar.getInstance(timeZone).apply {
             timeInMillis = timestampMillis
@@ -67,7 +67,7 @@ object PrayerScheduleCalculator {
     fun calculateForDateKey(
         dateKey: String,
         settings: DuljahSettings,
-        timeZone: TimeZone = TimeZone.getDefault(),
+        timeZone: TimeZone = settings.resolvedTimeZone(),
     ): DailyPrayerSchedule {
         val parts = dateKey.split("-")
         val cal = Calendar.getInstance(timeZone)
@@ -105,8 +105,13 @@ object PrayerScheduleCalculator {
         }
         val prayerTimes = PrayerTimes(coordinates, dateComponents, params)
 
-        val fajrMillis = (prayerTimes.fajr.time / 1000L) * 1000L
-        val asrMillis = (prayerTimes.asr.time / 1000L) * 1000L
+        val fajrMillis = truncateSeconds(prayerTimes.fajr.time)
+        val sunriseMillis = truncateSeconds(prayerTimes.sunrise.time)
+        val dhuhrMillis = truncateSeconds(prayerTimes.dhuhr.time)
+        val asrMillis = truncateSeconds(prayerTimes.asr.time)
+        val maghribMillis = truncateSeconds(prayerTimes.maghrib.time)
+        val ishaMillis = truncateSeconds(prayerTimes.isha.time)
+
         val ghadwahOffset = settings.ghadwahOffsetMinutes.coerceIn(0, 180)
         val rawhahOffset = settings.rawhahOffsetMinutes.coerceIn(0, 180)
         val ghadwahMillis = fajrMillis + ghadwahOffset * MILLIS_PER_MINUTE
@@ -114,17 +119,90 @@ object PrayerScheduleCalculator {
 
         return DailyPrayerSchedule(
             dateKey = formatDateKey(calendar.timeInMillis, calendar.timeZone),
+            timeZoneId = calendar.timeZone.id,
             fajrMillis = fajrMillis,
+            sunriseMillis = sunriseMillis,
+            dhuhrMillis = dhuhrMillis,
             asrMillis = asrMillis,
+            maghribMillis = maghribMillis,
+            ishaMillis = ishaMillis,
             ghadwahMillis = ghadwahMillis,
             rawhahMillis = rawhahMillis,
         )
     }
 
+    /**
+     * Computes the next obligatory prayer strictly after [nowMillis] across the 5 prayers only
+     * (Fajr, Dhuhr, Asr, Maghrib, Isha). Sunrise is intentionally excluded.
+     */
+    fun computeNextPrayer(
+        nowMillis: Long,
+        settings: DuljahSettings,
+        timeZone: TimeZone = settings.resolvedTimeZone(),
+    ): NextPrayerCountdown {
+        val todayCal = Calendar.getInstance(timeZone).apply {
+            timeInMillis = nowMillis
+        }
+        val todaySchedule = calculateForCalendar(todayCal, settings)
+
+        val upcomingToday = PrayerType.entries
+            .map { prayer -> prayer to todaySchedule.timeFor(prayer) }
+            .firstOrNull { (_, targetMillis) -> targetMillis > nowMillis }
+
+        if (upcomingToday != null) {
+            val (prayer, target) = upcomingToday
+            return NextPrayerCountdown(
+                prayer = prayer,
+                targetMillis = target,
+                remainingMillis = (target - nowMillis).coerceAtLeast(0L),
+                isTomorrow = false,
+            )
+        }
+
+        val tomorrowCal = Calendar.getInstance(timeZone).apply {
+            timeInMillis = nowMillis
+            add(Calendar.DAY_OF_YEAR, 1)
+        }
+        val tomorrowSchedule = calculateForCalendar(tomorrowCal, settings)
+        val tomorrowFajr = tomorrowSchedule.fajrMillis
+        return NextPrayerCountdown(
+            prayer = PrayerType.FAJR,
+            targetMillis = tomorrowFajr,
+            remainingMillis = (tomorrowFajr - nowMillis).coerceAtLeast(0L),
+            isTomorrow = true,
+        )
+    }
+
+    fun nextTriggerMillisForPrayer(
+        nowMillis: Long,
+        prayer: PrayerType,
+        settings: DuljahSettings,
+        timeZone: TimeZone = settings.resolvedTimeZone(),
+    ): Long {
+        val todayCal = Calendar.getInstance(timeZone).apply {
+            timeInMillis = nowMillis
+        }
+        val todaySchedule = calculateForCalendar(todayCal, settings)
+        val todayKey = todaySchedule.dateKey
+        val todayTarget = todaySchedule.timeFor(prayer)
+        val alreadySentToday = settings.lastSentPrayerDates[prayer] == todayKey
+
+        if (!alreadySentToday && todayTarget > nowMillis) {
+            return todayTarget
+        }
+
+        val tomorrowCal = Calendar.getInstance(timeZone).apply {
+            timeInMillis = nowMillis
+            add(Calendar.DAY_OF_YEAR, 1)
+        }
+        val tomorrowSchedule = calculateForCalendar(tomorrowCal, settings)
+        return tomorrowSchedule.timeFor(prayer)
+    }
+
     fun computeNextReminder(
         nowMillis: Long,
         settings: DuljahSettings,
-        timeZone: TimeZone = TimeZone.getDefault(),
+        timeZone: TimeZone = settings.resolvedTimeZone(),
     ): NextWirdCountdown? {
         if (!settings.morningEnabled && !settings.eveningEnabled) return null
 
@@ -201,13 +279,11 @@ object PrayerScheduleCalculator {
 
     /**
      * Checks if Ghadwah or Rawhah is currently due and has not yet been sent for today's date.
-     * Uses a 3-hour trigger window so opening the app slightly after the exact minute still catches
-     * missed alerts, while toggling an already-passed period later in the day won't misfire.
      */
     fun findDueReminder(
         nowMillis: Long,
         settings: DuljahSettings,
-        timeZone: TimeZone = TimeZone.getDefault(),
+        timeZone: TimeZone = settings.resolvedTimeZone(),
     ): ReminderSlot? {
         val schedule = calculateForTimestamp(nowMillis, settings, timeZone)
         val todayKey = schedule.dateKey
@@ -233,7 +309,7 @@ object PrayerScheduleCalculator {
         nowMillis: Long,
         slot: ReminderSlot,
         settings: DuljahSettings,
-        timeZone: TimeZone = TimeZone.getDefault(),
+        timeZone: TimeZone = settings.resolvedTimeZone(),
     ): Long {
         val todayCal = Calendar.getInstance(timeZone).apply {
             timeInMillis = nowMillis
@@ -340,6 +416,8 @@ object PrayerScheduleCalculator {
         }
         return if (bestCity != null && bestDistance <= maxDistanceKm) bestCity else null
     }
+
+    private fun truncateSeconds(millis: Long): Long = (millis / 1000L) * 1000L
 
     private fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
         val r = 6371.0

@@ -173,6 +173,15 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun openReflectionZen(entry: ReflectionEntry) {
+        localState.update {
+            it.copy(
+                editorDraft = entry,
+                isZenMode = true,
+            )
+        }
+    }
+
     fun closeEditor() {
         autoSaveJob?.cancel()
         val draft = localState.value.editorDraft

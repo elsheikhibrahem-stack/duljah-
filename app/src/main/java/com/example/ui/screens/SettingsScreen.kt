@@ -53,11 +53,15 @@ import com.example.model.DuljahSettings
 import com.example.model.ThemeMode
 import com.example.notifications.ReminderScheduler
 import com.example.prayer.AsrMadhab
+import com.example.prayer.CityRecord
+import com.example.prayer.PrayerAlertConfig
 import com.example.prayer.PrayerCalculationMethod
-import com.example.prayer.PresetCity
+import com.example.prayer.PrayerType
 import com.example.ui.components.DuljahCard
 import com.example.ui.components.OfflinePrayerSummaryCard
+import com.example.ui.components.PrayerAlertsSettingsCard
 import com.example.ui.components.PrayerCalculationSettingsCard
+import com.example.ui.components.ResourceAttributionCard
 import com.example.ui.components.WirdRemindersSettingsCard
 import com.example.ui.theme.DuljahThemeTokens
 import java.util.Locale
@@ -66,6 +70,9 @@ import java.util.Locale
 @Composable
 fun SettingsScreen(
     settings: DuljahSettings,
+    citySearchResults: List<CityRecord>,
+    citiesLicenseText: String,
+    playingPreviewSoundId: String?,
     isFetchingLocation: Boolean,
     locationStatusMessage: String?,
     onSetThemeMode: (ThemeMode) -> Unit,
@@ -75,11 +82,15 @@ fun SettingsScreen(
     onSetMorningReminder: (Boolean?, String?) -> Unit,
     onSetEveningReminder: (Boolean?, String?) -> Unit,
     onSetNightReminder: (Boolean?, String?) -> Unit,
+    onSearchCities: (String) -> Unit,
+    onSelectCity: (CityRecord) -> Unit,
     onRefreshLocationFromDevice: () -> Unit,
-    onSelectPresetCity: (PresetCity) -> Unit,
-    onUpdateManualLocation: (String, Double, Double) -> Unit,
+    onUpdateManualLocation: (String, Double, Double, String) -> Unit,
     onSetCalculationMethod: (PrayerCalculationMethod) -> Unit,
     onSetAsrMadhab: (AsrMadhab) -> Unit,
+    onUpdatePrayerAlertConfig: (PrayerType, PrayerAlertConfig) -> Unit,
+    onToggleSoundPreview: (String) -> Unit,
+    onStopSoundPreview: () -> Unit,
     onSetGhadwahOffsetMinutes: (Int) -> Unit,
     onSetRawhahOffsetMinutes: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -115,13 +126,25 @@ fun SettingsScreen(
             item {
                 PrayerCalculationSettingsCard(
                     settings = settings,
+                    citySearchResults = citySearchResults,
                     isFetchingLocation = isFetchingLocation,
                     locationStatusMessage = locationStatusMessage,
+                    onSearchCities = onSearchCities,
+                    onSelectCity = onSelectCity,
                     onRefreshLocationFromDevice = onRefreshLocationFromDevice,
-                    onSelectPresetCity = onSelectPresetCity,
                     onUpdateManualLocation = onUpdateManualLocation,
                     onSetCalculationMethod = onSetCalculationMethod,
                     onSetAsrMadhab = onSetAsrMadhab,
+                )
+            }
+
+            item {
+                PrayerAlertsSettingsCard(
+                    settings = settings,
+                    playingPreviewSoundId = playingPreviewSoundId,
+                    onUpdatePrayerAlertConfig = onUpdatePrayerAlertConfig,
+                    onToggleSoundPreview = onToggleSoundPreview,
+                    onStopSoundPreview = onStopSoundPreview,
                 )
             }
 
@@ -233,6 +256,10 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+
+            item {
+                ResourceAttributionCard(citiesLicenseText = citiesLicenseText)
             }
         }
     }

@@ -676,3 +676,102 @@ fun SectionEmblem(
         }
     }
 }
+
+@Composable
+fun IslamicBookmarkRibbonIcon(
+    tint: Color,
+    accentTint: Color,
+    filled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+        // Classic Islamic arched bookmark ribbon with swallowtail notch
+        val ribbon = Path().apply {
+            moveTo(w * 0.22f, h * 0.22f)
+            quadraticTo(w * 0.50f, h * 0.04f, w * 0.78f, h * 0.22f)
+            lineTo(w * 0.78f, h * 0.90f)
+            lineTo(w * 0.50f, h * 0.72f)
+            lineTo(w * 0.22f, h * 0.90f)
+            close()
+        }
+
+        if (filled) {
+            drawPath(
+                path = ribbon,
+                brush = Brush.verticalGradient(
+                    colors = listOf(tint, tint.copy(alpha = 0.85f)),
+                ),
+            )
+            // Inner gold filigree border
+            val inner = Path().apply {
+                moveTo(w * 0.30f, h * 0.26f)
+                quadraticTo(w * 0.50f, h * 0.13f, w * 0.70f, h * 0.26f)
+                lineTo(w * 0.70f, h * 0.78f)
+                lineTo(w * 0.50f, h * 0.64f)
+                lineTo(w * 0.30f, h * 0.78f)
+                close()
+            }
+            drawPath(
+                path = inner,
+                color = accentTint.copy(alpha = 0.55f),
+                style = Stroke(width = 0.9.dp.toPx(), join = StrokeJoin.Round),
+            )
+        } else {
+            drawPath(path = ribbon, color = tint, style = stroke)
+        }
+
+        // Small Rub-el-Hizb inspired diamond star motif in the center
+        drawDiamondLeaf(
+            center = Offset(w * 0.50f, h * 0.43f),
+            radius = w * 0.12f,
+            color = accentTint,
+        )
+    }
+}
+
+@Composable
+fun MushafAyahHeadRibbon(
+    fillTopColor: Color,
+    fillBottomColor: Color,
+    borderColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val cornerRadius = (w * 0.20f).coerceAtLeast(1.5f)
+        val notchDepth = h * 0.20f
+
+        val ribbon = Path().apply {
+            moveTo(0f, cornerRadius)
+            quadraticTo(0f, 0f, cornerRadius, 0f)
+            lineTo(w - cornerRadius, 0f)
+            quadraticTo(w, 0f, w, cornerRadius)
+            lineTo(w, h)
+            lineTo(w * 0.5f, h - notchDepth)
+            lineTo(0f, h)
+            close()
+        }
+
+        drawPath(
+            path = ribbon,
+            brush = Brush.verticalGradient(
+                colors = listOf(fillTopColor, fillBottomColor),
+            ),
+        )
+        drawPath(
+            path = ribbon,
+            color = borderColor,
+            style = Stroke(
+                width = 0.85.dp.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            ),
+        )
+    }
+}
+

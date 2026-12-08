@@ -18,8 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,19 +30,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.DuljahSettings
 import com.example.prayer.NextWirdReminderKind
+import com.example.prayer.PrayerAlertMode
 import com.example.prayer.PrayerScheduleCalculator
+import com.example.prayer.PrayerType
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.DuljahThemeTokens
 import kotlinx.coroutines.delay
@@ -63,26 +70,43 @@ fun OfflinePrayerSummaryCard(
         }
     }
 
-    val currentDateKey = remember(nowMillis) {
-        PrayerScheduleCalculator.formatDateKey(nowMillis)
+    val cityTimeZone = remember(settings.cityTimeZoneId) {
+        settings.resolvedTimeZone()
+    }
+
+    val currentDateKey = remember(nowMillis, cityTimeZone) {
+        PrayerScheduleCalculator.formatDateKey(nowMillis, cityTimeZone)
     }
 
     val todaySchedule = remember(
         currentDateKey,
         settings.latitude,
         settings.longitude,
+        settings.cityTimeZoneId,
         settings.calculationMethod,
         settings.asrMadhab,
         settings.ghadwahOffsetMinutes,
         settings.rawhahOffsetMinutes,
     ) {
-        PrayerScheduleCalculator.calculateForDateKey(currentDateKey, settings)
+        PrayerScheduleCalculator.calculateForDateKey(currentDateKey, settings, cityTimeZone)
     }
 
-    val nextCountdown = remember(
+    val nextPrayer = remember(
         nowMillis,
         settings.latitude,
         settings.longitude,
+        settings.cityTimeZoneId,
+        settings.calculationMethod,
+        settings.asrMadhab,
+    ) {
+        PrayerScheduleCalculator.computeNextPrayer(nowMillis, settings, cityTimeZone)
+    }
+
+    val nextWird = remember(
+        nowMillis,
+        settings.latitude,
+        settings.longitude,
+        settings.cityTimeZoneId,
         settings.calculationMethod,
         settings.asrMadhab,
         settings.ghadwahOffsetMinutes,
@@ -92,7 +116,16 @@ fun OfflinePrayerSummaryCard(
         settings.lastSentGhadwahDate,
         settings.lastSentRawhahDate,
     ) {
-        PrayerScheduleCalculator.computeNextReminder(nowMillis, settings)
+        PrayerScheduleCalculator.computeNextReminder(nowMillis, settings, cityTimeZone)
+    }
+
+    var selectedPrayer by rememberSaveable { mutableStateOf(nextPrayer.prayer) }
+    val selectedPrayerConfig = settings.alertConfigFor(selectedPrayer)
+    val selectedPrayerTimeText = remember(todaySchedule, selectedPrayer, cityTimeZone) {
+        PrayerScheduleCalculator.formatClockTime(
+            millis = todaySchedule.timeFor(selectedPrayer),
+            timeZone = cityTimeZone,
+        )
     }
 
     DuljahCard(
@@ -108,6 +141,7 @@ fun OfflinePrayerSummaryCard(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Card Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -118,10 +152,10 @@ fun OfflinePrayerSummaryCard(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = "مواقيت الغدوة والروحة",
+                        text = "مواقيت الصلاة",
                         fontFamily = AmiriFontFamily,
-                        fontSize = 20.sp,
-                        lineHeight = 26.sp,
+                        fontSize = 21.sp,
+                        lineHeight = 27.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.gold,
                     )
@@ -177,7 +211,7 @@ fun OfflinePrayerSummaryCard(
                 }
             }
 
-            // Live Countdown Strip
+            // Next Prayer & Live Countdown Banner
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = colors.emeraldSoft,
@@ -198,77 +232,176 @@ fun OfflinePrayerSummaryCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(
-                            imageVector = if (nextCountdown != null) {
-                                Icons.Outlined.NotificationsActive
-                            } else {
-                                Icons.Outlined.Schedule
-                            },
-                            contentDescription = "التنبيه القادم",
-                            tint = colors.emerald,
-                            modifier = Modifier.size(20.dp),
+                        DuljahNotificationBadge(
+                            isActive = true,
+                            badgeSize = 30.dp,
+                            iconSize = 18.dp,
                         )
+                        Column {
+                            val daySuffix = if (nextPrayer.isTomorrow) " (غداً)" else ""
+                            Text(
+                                text = "الصلاة التالية: ${nextPrayer.prayer.arabicName}$daySuffix",
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                color = colors.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "الوقت: ${PrayerScheduleCalculator.formatClockTime(nextPrayer.targetMillis, cityTimeZone)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.muted,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = PrayerScheduleCalculator.formatCountdown(nextPrayer.remainingMillis),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp,
+                        ),
+                        color = colors.gold,
+                    )
+                }
+            }
+
+            // 5-Prayer Selector Row (displays names only; selected prayer time shown below alone)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                PrayerType.entries.forEach { prayer ->
+                    val isSelected = prayer == selectedPrayer
+                    val isUpcoming = !nextPrayer.isTomorrow && nextPrayer.prayer == prayer
+                    val chipShape = RoundedCornerShape(11.dp)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .clip(chipShape)
+                            .background(
+                                when {
+                                    isSelected -> colors.gold
+                                    isUpcoming -> colors.gold.copy(alpha = 0.14f)
+                                    else -> colors.surfaceAlt
+                                }
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = when {
+                                    isSelected -> colors.gold
+                                    isUpcoming -> colors.gold.copy(alpha = 0.55f)
+                                    else -> colors.border
+                                },
+                                shape = chipShape,
+                            )
+                            .clickable { selectedPrayer = prayer }
+                            .padding(horizontal = 4.dp, vertical = 6.dp)
+                            .testTag("home_prayer_tab_${prayer.key}"),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Text(
-                            text = if (nextCountdown != null) {
-                                val daySuffix = if (nextCountdown.isTomorrow) " (غداً)" else ""
-                                "التنبيه القادم: ${nextCountdown.title}$daySuffix"
-                            } else {
-                                "تنبيهات الغدوة والروحة متوقفة"
+                            text = prayer.arabicName,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (isSelected || isUpcoming) FontWeight.Bold else FontWeight.Medium,
+                            ),
+                            color = when {
+                                isSelected -> colors.onGold
+                                isUpcoming -> colors.gold
+                                else -> colors.text
                             },
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = colors.text,
+                            textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (nextCountdown != null) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = PrayerScheduleCalculator.formatCountdown(nextCountdown.remainingMillis),
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp,
-                            ),
-                            color = colors.gold,
                         )
                     }
                 }
             }
 
-            // Today's Prayer & Wird Times Grid
+            // Single Selected Prayer Time Panel (only the selected prayer's time is shown)
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = colors.surfaceAlt,
+                border = BorderStroke(1.dp, colors.gold.copy(alpha = 0.35f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("selected_prayer_time_panel"),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = "صلاة ${selectedPrayer.arabicName}",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = AmiriFontFamily,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            color = colors.text,
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(
+                                imageVector = when (selectedPrayerConfig.mode) {
+                                    PrayerAlertMode.ADHAN -> Icons.Outlined.VolumeUp
+                                    PrayerAlertMode.SHORT_ALERT -> Icons.Outlined.NotificationsActive
+                                    PrayerAlertMode.VIBRATE -> Icons.Outlined.Vibration
+                                    PrayerAlertMode.SILENT -> Icons.Outlined.NotificationsOff
+                                },
+                                contentDescription = selectedPrayerConfig.mode.arabicLabel,
+                                tint = if (selectedPrayerConfig.mode == PrayerAlertMode.SILENT) colors.muted else colors.emerald,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Text(
+                                text = "التنبيه: ${selectedPrayerConfig.mode.arabicLabel}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.muted,
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = selectedPrayerTimeText,
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = colors.gold,
+                        modifier = Modifier.testTag("selected_prayer_time_text"),
+                    )
+                }
+            }
+
+            // Preserved Ghadwah & Rawhah Reminders Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                PrayerTimeMiniTile(
-                    label = "الفجر",
-                    timeText = PrayerScheduleCalculator.formatClockTime(todaySchedule.fajrMillis),
-                    highlighted = false,
-                    enabled = true,
-                    modifier = Modifier.weight(1f),
-                )
-                PrayerTimeMiniTile(
-                    label = "الغدوة (+${PrayerScheduleCalculator.toArabicIndic(settings.ghadwahOffsetMinutes.toString())}د)",
-                    timeText = PrayerScheduleCalculator.formatClockTime(todaySchedule.ghadwahMillis),
-                    highlighted = nextCountdown?.kind == NextWirdReminderKind.GHADWAH && !nextCountdown.isTomorrow,
+                WirdReminderMiniTile(
+                    label = "أذكار الغدوة (+${PrayerScheduleCalculator.toArabicIndic(settings.ghadwahOffsetMinutes.toString())}د)",
+                    timeText = PrayerScheduleCalculator.formatClockTime(todaySchedule.ghadwahMillis, cityTimeZone),
+                    highlighted = nextWird?.kind == NextWirdReminderKind.GHADWAH && !nextWird.isTomorrow,
                     enabled = settings.morningEnabled,
                     onClick = onOpenGhadwah,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("prayer_card_ghadwah_tile"),
                 )
-                PrayerTimeMiniTile(
-                    label = "العصر",
-                    timeText = PrayerScheduleCalculator.formatClockTime(todaySchedule.asrMillis),
-                    highlighted = false,
-                    enabled = true,
-                    modifier = Modifier.weight(1f),
-                )
-                PrayerTimeMiniTile(
-                    label = "الروحة (+${PrayerScheduleCalculator.toArabicIndic(settings.rawhahOffsetMinutes.toString())}د)",
-                    timeText = PrayerScheduleCalculator.formatClockTime(todaySchedule.rawhahMillis),
-                    highlighted = nextCountdown?.kind == NextWirdReminderKind.RAWHAH && !nextCountdown.isTomorrow,
+                WirdReminderMiniTile(
+                    label = "أذكار الروحة (+${PrayerScheduleCalculator.toArabicIndic(settings.rawhahOffsetMinutes.toString())}د)",
+                    timeText = PrayerScheduleCalculator.formatClockTime(todaySchedule.rawhahMillis, cityTimeZone),
+                    highlighted = nextWird?.kind == NextWirdReminderKind.RAWHAH && !nextWird.isTomorrow,
                     enabled = settings.eveningEnabled,
                     onClick = onOpenRawhah,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("prayer_card_rawhah_tile"),
                 )
             }
         }
@@ -276,7 +409,7 @@ fun OfflinePrayerSummaryCard(
 }
 
 @Composable
-private fun PrayerTimeMiniTile(
+private fun WirdReminderMiniTile(
     label: String,
     timeText: String,
     highlighted: Boolean,
@@ -286,28 +419,23 @@ private fun PrayerTimeMiniTile(
 ) {
     val colors = DuljahThemeTokens.colors
     val shape = RoundedCornerShape(12.dp)
-    val bgColor = when {
-        highlighted -> colors.gold.copy(alpha = 0.14f)
-        else -> colors.surfaceAlt
-    }
-    val borderColor = when {
-        highlighted -> colors.gold
-        else -> colors.border
-    }
+    val bgColor = if (highlighted) colors.gold.copy(alpha = 0.14f) else colors.surfaceAlt
+    val borderColor = if (highlighted) colors.gold else colors.border
 
     Box(
         modifier = modifier
-            .heightIn(min = 56.dp)
+            .heightIn(min = 54.dp)
             .clip(shape)
             .background(bgColor)
             .border(BorderStroke(1.dp, borderColor), shape)
             .let { base -> if (onClick != null) base.clickable(onClick = onClick) else base }
-            .padding(horizontal = 6.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
                 text = label,
@@ -315,9 +443,11 @@ private fun PrayerTimeMiniTile(
                 color = if (highlighted) colors.gold else colors.muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = timeText,
+                text = if (enabled) timeText else "متوقف",
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.5.sp,

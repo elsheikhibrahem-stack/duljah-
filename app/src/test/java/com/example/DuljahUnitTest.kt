@@ -9,9 +9,15 @@ import com.example.midad.ReflectionCategory
 import com.example.midad.ReflectionEntry
 import com.example.model.DuljahSettings
 import com.example.model.SectionId
+import com.example.model.TasbihState
 import com.example.model.ThemeMode
 import com.example.mushaf.data.ArabicSearchNormalizer
+import com.example.mushaf.model.RecitationBookmark
 import com.example.mushaf.ui.MushafNightColorMatrixValues
+import com.example.mushaf.ui.ScrollToAyahRequest
+import com.example.mushaf.ui.ScrollToPageRequest
+import com.example.mushaf.ui.resolveImageBookmarkActionMessage
+import com.example.mushaf.ui.resolveRecitationBookmarkActionMessage
 import com.example.notifications.ReminderScheduler
 import com.example.notifications.ReminderSlot
 import com.example.prayer.AsrMadhab
@@ -22,6 +28,7 @@ import com.example.sir.data.SirAlAsrarBookRepository
 import com.example.sir.model.SirReadingMode
 import com.example.ui.screens.CLOSING_WIRD_AYAH
 import com.example.ui.screens.OPENING_WIRD_AYAH
+import com.example.ui.screens.TASBIH_TARGETS
 import com.example.ui.screens.hasOpeningClosingAyahs
 import com.example.ui.theme.resolveUseDarkTheme
 import org.junit.Assert.assertEquals
@@ -360,5 +367,70 @@ class DuljahUnitTest {
         assertTrue(resolveUseDarkTheme(ThemeMode.DARK, isSystemDark = true))
         assertFalse(resolveUseDarkTheme(ThemeMode.LIGHT, isSystemDark = true))
         assertFalse(resolveUseDarkTheme(ThemeMode.LIGHT, isSystemDark = false))
+    }
+
+    @Test
+    fun `recitation bookmark enforces single moveable active marker and smooth scroll request`() {
+        val empty = RecitationBookmark()
+        assertFalse(empty.isSet)
+        assertFalse(RecitationBookmark(surahNumber = 0, ayahNumber = 1).isSet)
+        assertFalse(RecitationBookmark(surahNumber = 115, ayahNumber = 1).isSet)
+        assertFalse(RecitationBookmark(surahNumber = 2, ayahNumber = 0).isSet)
+
+        val baqarah255 = RecitationBookmark(
+            surahNumber = 2,
+            ayahNumber = 255,
+            pageNumber = 42,
+            surahName = "البقرة",
+            updatedAt = 1_700_000_000_000L,
+        )
+        assertTrue(baqarah255.isSet)
+        assertEquals(1_700_000_000_000L, baqarah255.updatedAt)
+
+        assertEquals(
+            "تم وضع علامة التلاوة على هذه الآية",
+            resolveRecitationBookmarkActionMessage(empty, targetSurahNumber = 2, targetAyahNumber = 255),
+        )
+        assertEquals(
+            "علامة التلاوة محفوظة على هذه الآية",
+            resolveRecitationBookmarkActionMessage(baqarah255, targetSurahNumber = 2, targetAyahNumber = 255),
+        )
+        assertEquals(
+            "تم نقل علامة التلاوة إلى هذه الآية",
+            resolveRecitationBookmarkActionMessage(baqarah255, targetSurahNumber = 18, targetAyahNumber = 10),
+        )
+
+        val smoothReq = ScrollToAyahRequest(surahNumber = 18, ayahNumber = 10, smooth = true)
+        assertTrue(smoothReq.smooth)
+        assertEquals(18, smoothReq.surahNumber)
+        assertEquals(10, smoothReq.ayahNumber)
+
+        val imageBm = RecitationBookmark(
+            surahNumber = 2,
+            ayahNumber = 1,
+            pageNumber = 42,
+            surahName = "البقرة",
+            xPercent = 0.64f,
+            yPercent = 0.37f,
+            updatedAt = 1_700_000_000_001L,
+        )
+        assertTrue(imageBm.hasImageCoordinates)
+        assertTrue(imageBm.isSet)
+        assertFalse(imageBm.copy(xPercent = -0.1f).hasImageCoordinates)
+        assertFalse(imageBm.copy(yPercent = 1.2f).hasImageCoordinates)
+        assertFalse(imageBm.copy(xPercent = null).hasImageCoordinates)
+
+        assertEquals("تم وضع علامة التلاوة", resolveImageBookmarkActionMessage(empty))
+        assertEquals("تم نقل علامة التلاوة", resolveImageBookmarkActionMessage(imageBm))
+
+        val pageReq = ScrollToPageRequest(pageNumber = 42, pulseBookmark = true, seq = 1L)
+        assertEquals(42, pageReq.pageNumber)
+        assertTrue(pageReq.pulseBookmark)
+
+        val defaultTasbih = TasbihState()
+        assertEquals(0, defaultTasbih.target)
+        assertEquals(0, defaultTasbih.currentCount)
+        assertTrue(TASBIH_TARGETS.contains(0))
+        assertTrue(TASBIH_TARGETS.contains(33))
     }
 }

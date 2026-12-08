@@ -55,9 +55,11 @@ import com.example.model.SectionGroup
 import com.example.model.SectionId
 import com.example.model.TasbihState
 import com.example.mushaf.model.MushafLastPosition
+import com.example.mushaf.model.RecitationBookmark
 import com.example.ui.components.DuljahCard
 import com.example.ui.components.DuljahSectionCard
 import com.example.ui.components.EmeraldTasbihIcon
+import com.example.ui.components.IslamicBookmarkRibbonIcon
 import com.example.ui.components.OfflinePrayerSummaryCard
 import com.example.ui.components.OrnateCornerFiligree
 import com.example.ui.components.OrnateFlankedLine
@@ -78,8 +80,11 @@ fun HomeScreen(
     sirLastPage: Int,
     mushafLastPosition: MushafLastPosition,
     mushafLastSurahName: String?,
+    recitationBookmark: RecitationBookmark = RecitationBookmark(),
+    recitationBookmarkSurahName: String? = null,
     onOpenSection: (SectionId) -> Unit,
     onOpenMushaf: () -> Unit,
+    onResumeRecitationBookmark: () -> Unit = onOpenMushaf,
     onOpenTasbih: () -> Unit,
     onOpenPrayerSettings: () -> Unit,
     onQuickIncrementTasbih: () -> Unit,
@@ -204,57 +209,133 @@ fun HomeScreen(
                             )
                             .padding(horizontal = 14.dp, vertical = 14.dp),
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            OrnateMushafIcon(modifier = Modifier.size(54.dp))
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    text = "المصحف الشريف",
-                                    fontFamily = AmiriFontFamily,
-                                    fontSize = 23.sp,
-                                    lineHeight = 30.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.gold,
-                                )
-                                val surahName = mushafLastSurahName?.let { "سورة $it" } ?: "سورة الفاتحة"
-                                Text(
-                                    text = "متابعة التلاوة: $surahName · صفحة ${toArabicIndic(mushafLastPosition.pageNumber)}",
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                                    color = colors.text.copy(alpha = 0.85f),
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Box(
-                                modifier = Modifier
-                                    .heightIn(min = 42.dp)
-                                    .shadow(
-                                        elevation = 3.dp,
-                                        shape = RoundedCornerShape(21.dp),
-                                        ambientColor = colors.goldDeep.copy(alpha = 0.35f),
-                                    )
-                                    .clip(RoundedCornerShape(21.dp))
-                                    .background(
-                                        Brush.verticalGradient(
-                                            colors = listOf(colors.goldLight, colors.gold, colors.goldDeep),
-                                        )
-                                    )
-                                    .padding(horizontal = 20.dp, vertical = 9.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = "فتح",
-                                    style = MaterialTheme.typography.labelLarge.copy(
+                                OrnateMushafIcon(modifier = Modifier.size(54.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = "المصحف الشريف",
+                                        fontFamily = AmiriFontFamily,
+                                        fontSize = 23.sp,
+                                        lineHeight = 30.sp,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
-                                    ),
-                                    color = colors.onGold,
-                                )
+                                        color = colors.gold,
+                                    )
+                                    val surahName = mushafLastSurahName?.let { "سورة $it" } ?: "سورة الفاتحة"
+                                    Text(
+                                        text = "آخر موضع: $surahName · صفحة ${toArabicIndic(mushafLastPosition.pageNumber)}",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                                        color = colors.text.copy(alpha = 0.85f),
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .heightIn(min = 42.dp)
+                                        .shadow(
+                                            elevation = 3.dp,
+                                            shape = RoundedCornerShape(21.dp),
+                                            ambientColor = colors.goldDeep.copy(alpha = 0.35f),
+                                        )
+                                        .clip(RoundedCornerShape(21.dp))
+                                        .background(
+                                            Brush.verticalGradient(
+                                                colors = listOf(colors.goldLight, colors.gold, colors.goldDeep),
+                                            )
+                                        )
+                                        .padding(horizontal = 20.dp, vertical = 9.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = "فتح",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp,
+                                        ),
+                                        color = colors.onGold,
+                                    )
+                                }
+                            }
+
+                            if (recitationBookmark.isSet) {
+                                val bmSurah = (recitationBookmarkSurahName ?: recitationBookmark.surahName)
+                                    ?.let { "سورة $it" }
+                                    ?: "سورة ${toArabicIndic(recitationBookmark.surahNumber)}"
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(colors.gold.copy(alpha = if (colors.isDark) 0.16f else 0.11f))
+                                        .border(
+                                            border = BorderStroke(1.dp, colors.gold.copy(alpha = 0.55f)),
+                                            shape = RoundedCornerShape(14.dp),
+                                        )
+                                        .clickable(onClick = onResumeRecitationBookmark)
+                                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                                        .testTag("home_resume_recitation_button"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        IslamicBookmarkRibbonIcon(
+                                            tint = colors.gold,
+                                            accentTint = colors.emerald,
+                                            filled = true,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                        Column {
+                                            Text(
+                                                text = "علامة وقف التلاوة والحفظ",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = colors.gold,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                            val homeBmLocation = if (recitationBookmark.hasImageCoordinates) {
+                                                "$bmSurah · صفحة ${toArabicIndic(recitationBookmark.pageNumber)}"
+                                            } else {
+                                                "$bmSurah · آية ${toArabicIndic(recitationBookmark.ayahNumber)}"
+                                            }
+                                            Text(
+                                                text = homeBmLocation,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = colors.text,
+                                                fontWeight = FontWeight.Medium,
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .heightIn(min = 38.dp)
+                                            .clip(RoundedCornerShape(18.dp))
+                                            .background(colors.emerald)
+                                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = "متابعة التلاوة",
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontWeight = FontWeight.Bold,
+                                            ),
+                                            color = colors.onGold,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

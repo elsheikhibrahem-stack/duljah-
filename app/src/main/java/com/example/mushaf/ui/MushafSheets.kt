@@ -62,7 +62,9 @@ import com.example.mushaf.model.MushafAssetStatus
 import com.example.mushaf.model.MushafBookmark
 import com.example.mushaf.model.MushafLastPosition
 import com.example.mushaf.model.QuranSearchResult
+import com.example.mushaf.model.RecitationBookmark
 import com.example.mushaf.model.SurahIndexEntry
+import com.example.ui.components.IslamicBookmarkRibbonIcon
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.DuljahThemeTokens
 
@@ -376,8 +378,12 @@ fun QuranSearchSheet(
 fun MushafBookmarksSheet(
     lastSavedPosition: MushafLastPosition,
     lastSavedSurahName: String?,
+    recitationBookmark: RecitationBookmark,
+    recitationBookmarkSurahName: String?,
     bookmarks: List<MushafBookmark>,
     onRestoreLastPosition: () -> Unit,
+    onResumeRecitationBookmark: () -> Unit,
+    onClearRecitationBookmark: () -> Unit = {},
     onSelectBookmark: (MushafBookmark) -> Unit,
     onDeleteBookmark: (Long) -> Unit,
     onDismiss: () -> Unit,
@@ -410,6 +416,78 @@ fun MushafBookmarksSheet(
                 )
                 IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Outlined.Close, contentDescription = "إغلاق", tint = colors.muted)
+                }
+            }
+
+            if (recitationBookmark.isSet) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.gold.copy(alpha = 0.12f),
+                    border = BorderStroke(1.5.dp, colors.gold),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IslamicBookmarkRibbonIcon(
+                            tint = colors.gold,
+                            accentTint = colors.emerald,
+                            filled = true,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "علامة وقف التلاوة والحفظ",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = colors.gold,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            val bmSurahLabel = (recitationBookmarkSurahName ?: recitationBookmark.surahName)
+                                ?.let { "سورة $it" }
+                                ?: "سورة ${toArabicIndic(recitationBookmark.surahNumber)}"
+                            val bmLocationLabel = if (recitationBookmark.hasImageCoordinates) {
+                                "$bmSurahLabel · صفحة ${toArabicIndic(recitationBookmark.pageNumber)}"
+                            } else {
+                                "$bmSurahLabel · آية ${toArabicIndic(recitationBookmark.ayahNumber)} · صفحة ${toArabicIndic(recitationBookmark.pageNumber)}"
+                            }
+                            Text(
+                                text = bmLocationLabel,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.text,
+                            )
+                        }
+                        IconButton(
+                            onClick = onClearRecitationBookmark,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("sheet_clear_recitation_bookmark_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.DeleteOutline,
+                                contentDescription = "إزالة علامة التلاوة",
+                                tint = colors.danger,
+                            )
+                        }
+                        Button(
+                            onClick = {
+                                onResumeRecitationBookmark()
+                                onDismiss()
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.emerald,
+                                contentColor = colors.onGold,
+                            ),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("sheet_resume_recitation_button"),
+                        ) {
+                            Text("متابعة التلاوة", fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
 

@@ -13,6 +13,7 @@ import com.example.mushaf.model.MushafBookmark
 import com.example.mushaf.model.MushafLastPosition
 import com.example.mushaf.model.QuranSearchResult
 import com.example.mushaf.model.QuranVerse
+import com.example.mushaf.model.RecitationBookmark
 import com.example.mushaf.model.SurahIndexEntry
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -31,6 +32,37 @@ data class SearchUiState(
     val results: List<QuranSearchResult> = emptyList(),
     val hasSearched: Boolean = false,
 )
+
+data class ScrollToAyahRequest(
+    val surahNumber: Int,
+    val ayahNumber: Int,
+    val smooth: Boolean = false,
+)
+
+data class ScrollToPageRequest(
+    val pageNumber: Int,
+    val pulseBookmark: Boolean = false,
+    val seq: Long = 0L,
+)
+
+data class RecitationBookmarkNotice(
+    val message: String,
+    val seq: Long,
+)
+
+internal fun resolveRecitationBookmarkActionMessage(
+    previous: RecitationBookmark,
+    targetSurahNumber: Int,
+    targetAyahNumber: Int,
+): String = when {
+    !previous.isSet -> "تم وضع علامة التلاوة على هذه الآية"
+    previous.surahNumber == targetSurahNumber && previous.ayahNumber == targetAyahNumber ->
+        "علامة التلاوة محفوظة على هذه الآية"
+    else -> "تم نقل علامة التلاوة إلى هذه الآية"
+}
+
+internal fun resolveImageBookmarkActionMessage(previous: RecitationBookmark): String =
+    if (previous.isSet) "تم نقل علامة التلاوة" else "تم وضع علامة التلاوة"
 
 class MushafViewModel(application: Application) : AndroidViewModel(application) {
     private val mushafRepository = MushafRepository(application)
@@ -51,8 +83,19 @@ class MushafViewModel(application: Application) : AndroidViewModel(application) 
     private val _highlightedAyah = MutableStateFlow<Int?>(null)
     val highlightedAyah: StateFlow<Int?> = _highlightedAyah.asStateFlow()
 
-    private val _scrollToAyahRequest = MutableStateFlow<Pair<Int, Int>?>(null)
-    val scrollToAyahRequest: StateFlow<Pair<Int, Int>?> = _scrollToAyahRequest.asStateFlow()
+    private val _scrollToAyahRequest = MutableStateFlow<ScrollToAyahRequest?>(null)
+    val scrollToAyahRequest: StateFlow<ScrollToAyahRequest?> = _scrollToAyahRequest.asStateFlow()
+
+    private val _scrollToPageRequest = MutableStateFlow<ScrollToPageRequest?>(null)
+    val scrollToPageRequest: StateFlow<ScrollToPageRequest?> = _scrollToPageRequest.asStateFlow()
+
+    private val _bookmarkPulseSignal = MutableStateFlow(0)
+    val bookmarkPulseSignal: StateFlow<Int> = _bookmarkPulseSignal.asStateFlow()
+
+    private val _recitationNotice = MutableStateFlow<RecitationBookmarkNotice?>(null)
+    val recitationNotice: StateFlow<RecitationBookmarkNotice?> = _recitationNotice.asStateFlow()
+    private var noticeSeq = 0L
+    private var pageScrollSeq = 0L
 
     private val _currentSurahVerses = MutableStateFlow<List<QuranVerse>>(emptyList())
     val currentSurahVerses: StateFlow<List<QuranVerse>> = _currentSurahVerses.asStateFlow()
@@ -79,6 +122,16 @@ class MushafViewModel(application: Application) : AndroidViewModel(application) 
         .map { pos -> mushafRepository.getSurah(pos.surahNumber)?.nameArabic }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val recitationBookmark: StateFlow<RecitationBookmark> = prefsRepository.recitationBookmarkFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecitationBookmark())
+
+    val recitationBookmarkSurahName: StateFlow<String?> = recitationBookmark
+        .map { bm ->
+            if (!bm.isSet) null
+            else bm.surahName ?: mushafRepository.getSurah(bm.surahNumber)?.nameArabic
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val currentSurah: StateFlow<SurahIndexEntry?> = _currentSurahNumber
         .map { surah -> mushafRepository.getSurah(surah) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -87,6 +140,7 @@ class MushafViewModel(application: Application) : AndroidViewModel(application) 
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private var searchJob: Job? = null
+    private var versesLoadJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -114,7 +168,8 @@ class MushafViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun loadSurahVerses(surahNumber: Int) {
-        viewModelScope.launch {
+        versesLoadJob?.cancel()
+        versesLoadJob = viewModelScope.launch {
             _isLoadingVerses.value = true
             _currentSurahVerses.value = mushafRepository.getVersesForSurah(surahNumber)
             _isLoadingVerses.value = false
@@ -161,7 +216,7 @@ class MushafViewModel(application: Application) : AndroidViewModel(application) 
         _currentAyahNumber.value = 1
         _currentPage.value = targetPage
         _highlightedAyah.value = null
-        _scrollToAyahRequest.value = surah.number to 1
+        _scrollToAyahRequest.value = ScrollToAyahRequest(surah.number, 1, smooth = false)
         loadSurahVerses(surah.number)
         viewModelScope.launch {
             prefsRepository.saveMushafLastPosition(targetPage, surah.number, 1)
@@ -174,7 +229,7 @@ class MushafViewModel(application: Application) : AndroidViewModel(application) 
         _currentAyahNumber.value = result.ayahNumber
         _currentPage.value = targetPage
         _highlightedAyah.value = result.ayahNumber
-        _scrollToAyahRequest.value = result.surahNumber to result.ayahNumber
+        _scrollToAyahRequest.value = ScrollToAyahRequest(result.surahNumber, result.ayahNumber, smooth = true)
         loadSurahVerses(result.surahNumber)
         viewModelScope.launch {
             prefsRepository.saveMushafLastPosition(targetPage, result.surahNumber, result.ayahNumber)
@@ -187,7 +242,7 @@ class MushafViewModel(application: Application) : AndroidViewModel(application) 
         _currentAyahNumber.value = bookmark.ayahNumber
         _currentPage.value = targetPage
         _highlightedAyah.value = bookmark.ayahNumber
-        _scrollToAyahRequest.value = bookmark.surahNumber to bookmark.ayahNumber
+        _scrollToAyahRequest.value = ScrollToAyahRequest(bookmark.surahNumber, bookmark.ayahNumber, smooth = true)
         loadSurahVerses(bookmark.surahNumber)
         viewModelScope.launch {
             prefsRepository.saveMushafLastPosition(targetPage, bookmark.surahNumber, bookmark.ayahNumber)
@@ -200,12 +255,128 @@ class MushafViewModel(application: Application) : AndroidViewModel(application) 
         _currentSurahNumber.value = last.surahNumber
         _currentAyahNumber.value = last.ayahNumber
         _highlightedAyah.value = last.ayahNumber
-        _scrollToAyahRequest.value = last.surahNumber to last.ayahNumber
+        _scrollToAyahRequest.value = ScrollToAyahRequest(last.surahNumber, last.ayahNumber, smooth = true)
         loadSurahVerses(last.surahNumber)
+    }
+
+    fun setRecitationBookmark(
+        surahNumber: Int,
+        ayahNumber: Int,
+        pageNumber: Int? = null,
+    ) {
+        val previous = recitationBookmark.value
+        val resolvedPage = pageNumber ?: mushafRepository.pageForAyah(surahNumber, ayahNumber)
+        val surahName = mushafRepository.getSurah(surahNumber)?.nameArabic
+        val message = resolveRecitationBookmarkActionMessage(previous, surahNumber, ayahNumber)
+        noticeSeq += 1
+        val seq = noticeSeq
+        _recitationNotice.value = RecitationBookmarkNotice(message = message, seq = seq)
+
+        viewModelScope.launch {
+            prefsRepository.saveRecitationBookmark(
+                surahNumber = surahNumber,
+                ayahNumber = ayahNumber,
+                pageNumber = resolvedPage,
+                surahName = surahName,
+            )
+        }
+    }
+
+    fun setImageRecitationBookmark(
+        pageNumber: Int,
+        xPercent: Float,
+        yPercent: Float,
+    ) {
+        val totalPages = (assetStatus.value as? MushafAssetStatus.Ready)?.totalPages ?: 604
+        val clampedPage = pageNumber.coerceIn(1, totalPages)
+        val clampedX = xPercent.coerceIn(0.02f, 0.98f)
+        val clampedY = yPercent.coerceIn(0.02f, 0.98f)
+        val previous = recitationBookmark.value
+        val (surahNum, ayahNum) = mushafRepository.firstAyahOnPage(clampedPage)
+        val surahName = mushafRepository.getSurah(surahNum)?.nameArabic
+        val message = resolveImageBookmarkActionMessage(previous)
+        noticeSeq += 1
+        _recitationNotice.value = RecitationBookmarkNotice(message = message, seq = noticeSeq)
+
+        viewModelScope.launch {
+            prefsRepository.saveRecitationBookmark(
+                surahNumber = surahNum,
+                ayahNumber = ayahNum,
+                pageNumber = clampedPage,
+                surahName = surahName,
+                xPercent = clampedX,
+                yPercent = clampedY,
+            )
+        }
+    }
+
+    fun clearRecitationBookmark() {
+        noticeSeq += 1
+        _recitationNotice.value = RecitationBookmarkNotice(
+            message = "تمت إزالة علامة التلاوة",
+            seq = noticeSeq,
+        )
+        viewModelScope.launch {
+            prefsRepository.clearRecitationBookmark()
+        }
+    }
+
+    fun resumeRecitationBookmark() {
+        viewModelScope.launch {
+            val saved = prefsRepository.recitationBookmarkFlow.first()
+            if (!saved.isSet) return@launch
+            val totalPages = (assetStatus.value as? MushafAssetStatus.Ready)?.totalPages ?: 604
+            val targetPage = saved.pageNumber.coerceIn(1, totalPages)
+            val (fallbackSurah, fallbackAyah) = mushafRepository.firstAyahOnPage(targetPage)
+            val targetSurah = if (saved.surahNumber in 1..114) saved.surahNumber else fallbackSurah
+            val targetAyah = if (saved.ayahNumber >= 1) saved.ayahNumber else fallbackAyah
+
+            if (saved.hasImageCoordinates) {
+                _preferImageMode.value = true
+                _currentPage.value = targetPage
+                _currentSurahNumber.value = targetSurah
+                _currentAyahNumber.value = targetAyah
+                _highlightedAyah.value = null
+                if (_currentSurahVerses.value.firstOrNull()?.surahNumber != targetSurah) {
+                    loadSurahVerses(targetSurah)
+                }
+                _bookmarkPulseSignal.value += 1
+                pageScrollSeq += 1
+                _scrollToPageRequest.value = ScrollToPageRequest(
+                    pageNumber = targetPage,
+                    pulseBookmark = true,
+                    seq = pageScrollSeq,
+                )
+                prefsRepository.saveMushafLastPosition(targetPage, targetSurah, targetAyah)
+            } else {
+                _preferImageMode.value = false
+                _currentPage.value = targetPage
+                _currentSurahNumber.value = targetSurah
+                _currentAyahNumber.value = targetAyah
+                _highlightedAyah.value = targetAyah
+                if (_currentSurahVerses.value.firstOrNull()?.surahNumber != targetSurah) {
+                    loadSurahVerses(targetSurah)
+                }
+                _scrollToAyahRequest.value = ScrollToAyahRequest(
+                    surahNumber = targetSurah,
+                    ayahNumber = targetAyah,
+                    smooth = true,
+                )
+                prefsRepository.saveMushafLastPosition(targetPage, targetSurah, targetAyah)
+            }
+        }
+    }
+
+    fun consumeRecitationNotice() {
+        _recitationNotice.value = null
     }
 
     fun consumeScrollRequest() {
         _scrollToAyahRequest.value = null
+    }
+
+    fun consumeScrollToPageRequest() {
+        _scrollToPageRequest.value = null
     }
 
     fun onVisibleAyahChanged(ayahNumber: Int) {

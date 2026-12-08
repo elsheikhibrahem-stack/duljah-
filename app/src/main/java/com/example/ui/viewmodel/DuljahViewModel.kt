@@ -14,13 +14,18 @@ import com.example.model.SectionId
 import com.example.model.TasbihState
 import com.example.model.ThemeMode
 import com.example.notifications.ReminderScheduler
-import com.example.notifications.ReminderSlot
 import com.example.prayer.AsrMadhab
+import com.example.prayer.CityRecord
+import com.example.prayer.CityRepository
 import com.example.prayer.InAppWirdAlert
 import com.example.prayer.OfflineLocationHelper
 import com.example.prayer.OfflineLocationResult
+import com.example.prayer.PrayerAlertConfig
 import com.example.prayer.PrayerCalculationMethod
 import com.example.prayer.PrayerScheduleCalculator
+import com.example.prayer.PrayerSoundCatalog
+import com.example.prayer.PrayerSoundPreviewPlayer
+import com.example.prayer.PrayerType
 import com.example.prayer.PresetCity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,6 +34,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.TimeZone
 
 sealed interface ReaderUiState {
     data object Loading : ReaderUiState
@@ -43,6 +49,8 @@ sealed interface ReaderUiState {
 class DuljahViewModel(application: Application) : AndroidViewModel(application) {
     private val dataRepo = DuljahDataRepository(application)
     private val prefsRepo = DuljahPreferencesRepository(application)
+    private val cityRepo = CityRepository(application)
+    private val soundPreviewPlayer = PrayerSoundPreviewPlayer(application)
 
     val sections: List<DhikrSection> = dataRepo.sections
 
@@ -70,6 +78,14 @@ class DuljahViewModel(application: Application) : AndroidViewModel(application) 
     private val _locationStatusMessage = MutableStateFlow<String?>(null)
     val locationStatusMessage: StateFlow<String?> = _locationStatusMessage.asStateFlow()
 
+    private val _citySearchResults = MutableStateFlow<List<CityRecord>>(emptyList())
+    val citySearchResults: StateFlow<List<CityRecord>> = _citySearchResults.asStateFlow()
+
+    private val _citiesLicenseText = MutableStateFlow("")
+    val citiesLicenseText: StateFlow<String> = _citiesLicenseText.asStateFlow()
+
+    val playingPreviewSoundId: StateFlow<String?> = soundPreviewPlayer.playingSoundId
+
     init {
         viewModelScope.launch {
             prefsRepo.refreshSystemDate()
@@ -77,10 +93,124 @@ class DuljahViewModel(application: Application) : AndroidViewModel(application) 
             val initialSettings = prefsRepo.settingsFlow.first()
             ReminderScheduler.syncAll(getApplication(), initialSettings)
         }
+        viewModelScope.launch {
+            _citySearchResults.value = runCatching { cityRepo.searchCities("") }.getOrDefault(emptyList())
+            _citiesLicenseText.value = runCatching { cityRepo.loadLicenseText() }.getOrDefault("")
+        }
     }
 
     fun refreshSystemDate() {
         prefsRepo.refreshSystemDate()
+        viewModelScope.launch {
+            val current = prefsRepo.settingsFlow.first()
+            ReminderScheduler.syncAll(getApplication(), current)
+        }
+    }
+
+    fun searchCities(query: String) {
+        viewModelScope.launch {
+            _citySearchResults.value = runCatching {
+                cityRepo.searchCities(query)
+            }.getOrDefault(emptyList())
+        }
+    }
+
+    fun selectCity(city: CityRecord) {
+        val display = city.primaryDisplayName
+        _locationStatusMessage.value = "تم ضبط الموقع على $display (${city.timeZoneId}) وحساب المواقيت محلياً."
+        updateSettings { current ->
+            current.copy(
+                latitude = city.latitude,
+                longitude = city.longitude,
+                cityName = display,
+                cityCountryCode = city.countryCode,
+                cityTimeZoneId = city.timeZoneId,
+                calculationMethod = city.recommendedMethod,
+            )
+        }
+    }
+
+    fun selectPresetCity(city: PresetCity) {
+        _locationStatusMessage.value = "تم ضبط الموقع على ${city.name} وحساب المواقيت محلياً."
+        updateSettings { current ->
+            current.copy(
+                latitude = city.latitude,
+                longitude = city.longitude,
+                cityName = city.name,
+                cityTimeZoneId = city.timeZoneId,
+                calculationMethod = city.recommendedMethod,
+            )
+        }
+    }
+
+    fun updateManualLocation(
+        cityName: String,
+        latitude: Double,
+        longitude: Double,
+        timeZoneId: String = TimeZone.getDefault().id,
+    ) {
+        val cleanName = cityName.trim().ifBlank { "موقع مخصص" }
+        val cleanTz = timeZoneId.trim().ifBlank { TimeZone.getDefault().id }
+        _locationStatusMessage.value = "تم حفظ إحداثيات $cleanName ($cleanTz) محلياً."
+        updateSettings { current ->
+            current.copy(
+                cityName = cleanName,
+                latitude = latitude.coerceIn(-89.9, 89.9),
+                longitude = longitude.coerceIn(-180.0, 180.0),
+                cityTimeZoneId = cleanTz,
+            )
+        }
+    }
+
+    fun refreshLocationFromDevice() {
+        if (_isFetchingLocation.value) return
+        viewModelScope.launch {
+            _isFetchingLocation.value = true
+            _locationStatusMessage.value = "جارٍ تحديد الموقع..."
+            try {
+                when (val result = OfflineLocationHelper.fetchLocation(getApplication(), cityRepo)) {
+                    is OfflineLocationResult.Success -> {
+                        updateSettings { current ->
+                            current.copy(
+                                latitude = result.latitude,
+                                longitude = result.longitude,
+                                cityName = result.cityName,
+                                cityCountryCode = result.countryCode,
+                                cityTimeZoneId = result.timeZoneId,
+                                calculationMethod = result.suggestedMethod ?: current.calculationMethod,
+                            )
+                        }
+                        _locationStatusMessage.value = "تم تحديث الموقع: ${result.cityName} (${result.timeZoneId})"
+                    }
+                    is OfflineLocationResult.Failure -> {
+                        _locationStatusMessage.value = result.message
+                    }
+                }
+            } finally {
+                _isFetchingLocation.value = false
+            }
+        }
+    }
+
+    fun updatePrayerAlertConfig(prayer: PrayerType, config: PrayerAlertConfig) {
+        val sanitized = config.copy(
+            adhanSoundId = PrayerSoundCatalog.resolveAdhanIdForPrayer(prayer, config.adhanSoundId),
+            alertSoundId = PrayerSoundCatalog.resolveAlertId(config.alertSoundId),
+        )
+        updateSettings { current ->
+            val updatedMap = current.prayerAlertConfigs.toMutableMap().apply {
+                put(prayer, sanitized)
+            }
+            current.copy(prayerAlertConfigs = updatedMap)
+        }
+    }
+
+    fun toggleSoundPreview(soundId: String) {
+        soundPreviewPlayer.togglePreview(soundId)
+    }
+
+    fun stopSoundPreview() {
+        soundPreviewPlayer.stop()
     }
 
     fun openSection(sectionId: SectionId) {
@@ -240,63 +370,12 @@ class DuljahViewModel(application: Application) : AndroidViewModel(application) 
         updateSettings { it.copy(asrMadhab = madhab) }
     }
 
-    fun selectPresetCity(city: PresetCity) {
-        _locationStatusMessage.value = "تم ضبط الموقع على ${city.name} وحساب المواقيت محلياً."
-        updateSettings { current ->
-            current.copy(
-                latitude = city.latitude,
-                longitude = city.longitude,
-                cityName = city.name,
-                calculationMethod = city.recommendedMethod,
-            )
-        }
-    }
-
-    fun updateManualLocation(cityName: String, latitude: Double, longitude: Double) {
-        val cleanName = cityName.trim().ifBlank { "موقع مخصص" }
-        _locationStatusMessage.value = "تم حفظ إحداثيات $cleanName محلياً."
-        updateSettings { current ->
-            current.copy(
-                cityName = cleanName,
-                latitude = latitude.coerceIn(-89.9, 89.9),
-                longitude = longitude.coerceIn(-180.0, 180.0),
-            )
-        }
-    }
-
-    fun refreshLocationFromDevice() {
-        if (_isFetchingLocation.value) return
-        viewModelScope.launch {
-            _isFetchingLocation.value = true
-            _locationStatusMessage.value = "جارٍ تحديد الموقع..."
-            try {
-                when (val result = OfflineLocationHelper.fetchLocation(getApplication())) {
-                    is OfflineLocationResult.Success -> {
-                        updateSettings { current ->
-                            current.copy(
-                                latitude = result.latitude,
-                                longitude = result.longitude,
-                                cityName = result.cityName,
-                                calculationMethod = result.suggestedMethod ?: current.calculationMethod,
-                            )
-                        }
-                        _locationStatusMessage.value = "تم تحديث الموقع: ${result.cityName}"
-                    }
-                    is OfflineLocationResult.Failure -> {
-                        _locationStatusMessage.value = result.message
-                    }
-                }
-            } finally {
-                _isFetchingLocation.value = false
-            }
-        }
-    }
-
     fun checkAndTriggerDueReminder(nowMillis: Long = System.currentTimeMillis()) {
         prefsRepo.refreshSystemDate()
         val currentSettings = settings.value
-        val dueSlot = PrayerScheduleCalculator.findDueReminder(nowMillis, currentSettings) ?: return
-        val todayKey = PrayerScheduleCalculator.formatDateKey(nowMillis)
+        val cityTz = currentSettings.resolvedTimeZone()
+        val dueSlot = PrayerScheduleCalculator.findDueReminder(nowMillis, currentSettings, cityTz) ?: return
+        val todayKey = PrayerScheduleCalculator.formatDateKey(nowMillis, cityTz)
         viewModelScope.launch {
             val (didMark, updatedSettings) = prefsRepo.tryMarkReminderSentForDate(dueSlot, todayKey)
             if (didMark) {
@@ -325,6 +404,11 @@ class DuljahViewModel(application: Application) : AndroidViewModel(application) 
             val updated = prefsRepo.settingsFlow.first()
             ReminderScheduler.syncAll(getApplication(), updated)
         }
+    }
+
+    override fun onCleared() {
+        soundPreviewPlayer.stop()
+        super.onCleared()
     }
 
     companion object {

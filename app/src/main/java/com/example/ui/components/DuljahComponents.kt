@@ -3,7 +3,9 @@ package com.example.ui.components
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
@@ -38,14 +41,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.model.DhikrSection
 import com.example.model.SectionId
 import com.example.ui.theme.AmiriFontFamily
@@ -197,6 +204,136 @@ fun sectionIcon(sectionId: SectionId): ImageVector = when (sectionId) {
     SectionId.NIGHT_SUPPLICATIONS -> Icons.Outlined.NightsStay
     SectionId.OPENING_MORNING -> Icons.Outlined.Flare
     SectionId.SUPPLICATIONS -> Icons.Outlined.VolunteerActivism
+}
+
+@Composable
+fun DuljahAppLogo(
+    modifier: Modifier = Modifier,
+    size: Dp = 60.dp,
+    cornerRadius: Dp = 16.dp,
+) {
+    Image(
+        painter = painterResource(id = R.drawable.ic_duljah_logo),
+        contentDescription = "شعار تطبيق دلجة",
+        contentScale = ContentScale.Fit,
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(cornerRadius)),
+    )
+}
+
+@Composable
+fun DuljahNotificationBadge(
+    isActive: Boolean = true,
+    badgeSize: Dp = 36.dp,
+    iconSize: Dp = 20.dp,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DuljahThemeTokens.colors
+    val badgeBg = if (isActive) {
+        colors.gold.copy(alpha = if (colors.isDark) 0.18f else 0.14f)
+    } else {
+        colors.surfaceAlt
+    }
+    val iconTint = if (isActive) colors.gold else colors.muted
+
+    Box(
+        modifier = modifier.size(badgeSize),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(badgeSize)
+                .clip(CircleShape)
+                .background(badgeBg)
+                .border(
+                    width = 1.dp,
+                    color = if (isActive) colors.gold.copy(alpha = 0.45f) else colors.border,
+                    shape = CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_notification_duljah),
+                contentDescription = "أيقونة تنبيهات دلجة",
+                colorFilter = ColorFilter.tint(iconTint),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(iconSize),
+            )
+        }
+        if (isActive) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(colors.emerald),
+            )
+        }
+    }
+}
+
+@Composable
+fun DuljahNotificationItem(
+    title: String,
+    subtitle: String,
+    timeLabel: String? = null,
+    isActive: Boolean = true,
+    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DuljahThemeTokens.colors
+    val shape = RoundedCornerShape(16.dp)
+    Surface(
+        shape = shape,
+        color = colors.surface,
+        border = BorderStroke(1.dp, if (isActive) colors.gold.copy(alpha = 0.45f) else colors.border),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(shape)
+            .let { base -> if (onClick != null) base.clickable(onClick = onClick) else base },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            DuljahNotificationBadge(
+                isActive = isActive,
+                badgeSize = 40.dp,
+                iconSize = 22.dp,
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = colors.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.muted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (!timeLabel.isNullOrBlank()) {
+                Text(
+                    text = timeLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (isActive) colors.gold else colors.muted,
+                )
+            }
+        }
+    }
 }
 
 fun performGentleHaptic(

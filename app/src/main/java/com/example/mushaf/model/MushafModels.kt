@@ -48,6 +48,26 @@ data class MushafLastPosition(
     val ayahNumber: Int = 1,
 )
 
+data class RecitationBookmark(
+    val surahNumber: Int = 0,
+    val ayahNumber: Int = 0,
+    val pageNumber: Int = 1,
+    val surahName: String? = null,
+    val xPercent: Float? = null,
+    val yPercent: Float? = null,
+    val updatedAt: Long = 0L,
+) {
+    val hasImageCoordinates: Boolean
+        get() = pageNumber >= 1 &&
+            xPercent != null &&
+            yPercent != null &&
+            xPercent in 0f..1f &&
+            yPercent in 0f..1f
+
+    val isSet: Boolean
+        get() = hasImageCoordinates || (surahNumber in 1..114 && ayahNumber >= 1)
+}
+
 data class MushafEditionManifest(
     val editionId: String,
     val editionName: String,

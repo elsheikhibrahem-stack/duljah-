@@ -174,10 +174,15 @@ fun DuljahApp(
     val midadUiState by midadViewModel.uiState.collectAsStateWithLifecycle()
     val mushafLastPosition by mushafViewModel.lastSavedPosition.collectAsStateWithLifecycle()
     val mushafLastSurahName by mushafViewModel.lastSavedSurahName.collectAsStateWithLifecycle()
+    val recitationBookmark by mushafViewModel.recitationBookmark.collectAsStateWithLifecycle()
+    val recitationBookmarkSurahName by mushafViewModel.recitationBookmarkSurahName.collectAsStateWithLifecycle()
     val sirLastPage by sirAlAsrarViewModel.lastSavedPage.collectAsStateWithLifecycle()
     val activeInAppAlert by duljahViewModel.activeInAppAlert.collectAsStateWithLifecycle()
     val isFetchingLocation by duljahViewModel.isFetchingLocation.collectAsStateWithLifecycle()
     val locationStatusMessage by duljahViewModel.locationStatusMessage.collectAsStateWithLifecycle()
+    val citySearchResults by duljahViewModel.citySearchResults.collectAsStateWithLifecycle()
+    val citiesLicenseText by duljahViewModel.citiesLicenseText.collectAsStateWithLifecycle()
+    val playingPreviewSoundId by duljahViewModel.playingPreviewSoundId.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -199,6 +204,9 @@ fun DuljahApp(
 
         LaunchedEffect(currentRoute) {
             isReadingChromeVisible = true
+            if (currentRoute != DuljahRoutes.SETTINGS) {
+                duljahViewModel.stopSoundPreview()
+            }
         }
 
         LaunchedEffect(sectionNavigationSeq, initialSectionKey) {
@@ -315,11 +323,17 @@ fun DuljahApp(
                                 sirLastPage = sirLastPage,
                                 mushafLastPosition = mushafLastPosition,
                                 mushafLastSurahName = mushafLastSurahName,
+                                recitationBookmark = recitationBookmark,
+                                recitationBookmarkSurahName = recitationBookmarkSurahName,
                                 onOpenSection = { sectionId ->
                                     duljahViewModel.openSection(sectionId)
                                     navController.navigate(DuljahRoutes.reader(sectionId))
                                 },
                                 onOpenMushaf = { navigateTopTab(DuljahRoutes.MUSHAF) },
+                                onResumeRecitationBookmark = {
+                                    mushafViewModel.resumeRecitationBookmark()
+                                    navigateTopTab(DuljahRoutes.MUSHAF)
+                                },
                                 onOpenTasbih = {
                                     navController.navigate(DuljahRoutes.TASBIH)
                                 },
@@ -374,6 +388,9 @@ fun DuljahApp(
                         composable(DuljahRoutes.SETTINGS) {
                             SettingsScreen(
                                 settings = settings,
+                                citySearchResults = citySearchResults,
+                                citiesLicenseText = citiesLicenseText,
+                                playingPreviewSoundId = playingPreviewSoundId,
                                 isFetchingLocation = isFetchingLocation,
                                 locationStatusMessage = locationStatusMessage,
                                 onSetThemeMode = duljahViewModel::setThemeMode,
@@ -383,11 +400,15 @@ fun DuljahApp(
                                 onSetMorningReminder = duljahViewModel::setMorningReminder,
                                 onSetEveningReminder = duljahViewModel::setEveningReminder,
                                 onSetNightReminder = duljahViewModel::setNightReminder,
+                                onSearchCities = duljahViewModel::searchCities,
+                                onSelectCity = duljahViewModel::selectCity,
                                 onRefreshLocationFromDevice = duljahViewModel::refreshLocationFromDevice,
-                                onSelectPresetCity = duljahViewModel::selectPresetCity,
                                 onUpdateManualLocation = duljahViewModel::updateManualLocation,
                                 onSetCalculationMethod = duljahViewModel::setCalculationMethod,
                                 onSetAsrMadhab = duljahViewModel::setAsrMadhab,
+                                onUpdatePrayerAlertConfig = duljahViewModel::updatePrayerAlertConfig,
+                                onToggleSoundPreview = duljahViewModel::toggleSoundPreview,
+                                onStopSoundPreview = duljahViewModel::stopSoundPreview,
                                 onSetGhadwahOffsetMinutes = duljahViewModel::setGhadwahOffsetMinutes,
                                 onSetRawhahOffsetMinutes = duljahViewModel::setRawhahOffsetMinutes,
                             )
@@ -399,6 +420,7 @@ fun DuljahApp(
                                 settings = settings,
                                 todayTotal = progress.total,
                                 onBack = { navController.popBackStack() },
+                                onToggleTheme = { duljahViewModel.toggleTheme(colors.isDark) },
                                 onTapTasbih = duljahViewModel::tapTasbih,
                                 onUndoTap = duljahViewModel::undoTasbihTap,
                                 onResetSession = duljahViewModel::resetTasbihSession,
@@ -457,6 +479,13 @@ fun DuljahApp(
                 AlertDialog(
                     onDismissRequest = duljahViewModel::dismissInAppAlert,
                     containerColor = colors.surface,
+                    icon = {
+                        com.example.ui.components.DuljahNotificationBadge(
+                            isActive = true,
+                            badgeSize = 44.dp,
+                            iconSize = 24.dp,
+                        )
+                    },
                     title = {
                         Text(
                             text = alert.title,

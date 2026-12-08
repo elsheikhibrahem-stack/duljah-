@@ -7,5 +7,9 @@
     <string name="nav_notes">مِداد</string>
     <string name="nav_settings">الإعدادات</string>
     <string name="notification_channel_name">تذكيرات دُلْجَة</string>
-    <string name="notification_channel_desc">تذكيرات يومية لطيفة لأذكار الصباح والمساء والنوم</string>
+    <string name="notification_channel_desc">تذكيرات يومية لطيفة لأذكار الغدوة والروحة والدلجة</string>
+    <string name="prayer_channel_name">تنبيهات مواقيت الصلاة</string>
+    <string name="prayer_channel_desc">إشعارات مواقيت الصلوات الخمس اليومية</string>
+    <string name="adhan_channel_name">صوت الأذان وتنبيهات الصلاة</string>
+    <string name="adhan_channel_desc">تشغيل الأذان أو صوت التنبيه المختار عند دخول وقت الصلاة</string>
 </resources>

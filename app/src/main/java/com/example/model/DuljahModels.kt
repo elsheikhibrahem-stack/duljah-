@@ -1,7 +1,11 @@
 package com.example.model
 
 import com.example.prayer.AsrMadhab
+import com.example.prayer.PrayerAlertConfig
 import com.example.prayer.PrayerCalculationMethod
+import com.example.prayer.PrayerSoundCatalog
+import com.example.prayer.PrayerType
+import java.util.TimeZone
 
 enum class ThemeMode(val key: String) {
     SYSTEM("system"),
@@ -71,16 +75,32 @@ data class DuljahSettings(
     val morningTime: String = "06:30",
     val eveningTime: String = "17:30",
     val nightTime: String = "22:30",
-    val latitude: Double = 21.3891,
-    val longitude: Double = 39.8579,
+    val latitude: Double = 21.4266,
+    val longitude: Double = 39.8256,
     val cityName: String = "مكة المكرمة",
+    val cityCountryCode: String = "SA",
+    val cityTimeZoneId: String = "Asia/Riyadh",
     val calculationMethod: PrayerCalculationMethod = PrayerCalculationMethod.UMM_AL_QURA,
     val asrMadhab: AsrMadhab = AsrMadhab.SHAFI,
     val ghadwahOffsetMinutes: Int = 20,
     val rawhahOffsetMinutes: Int = 20,
     val lastSentGhadwahDate: String = "",
     val lastSentRawhahDate: String = "",
-)
+    val prayerAlertConfigs: Map<PrayerType, PrayerAlertConfig> = PrayerSoundCatalog.defaultConfigs(),
+    val lastSentPrayerDates: Map<PrayerType, String> = emptyMap(),
+) {
+    fun alertConfigFor(prayer: PrayerType): PrayerAlertConfig =
+        prayerAlertConfigs[prayer] ?: PrayerSoundCatalog.defaultConfigs().getValue(prayer)
+
+    fun resolvedTimeZone(): TimeZone {
+        val rawId = cityTimeZoneId.trim()
+        if (rawId.isNotEmpty()) {
+            val tz = TimeZone.getTimeZone(rawId)
+            if (tz.id == rawId) return tz
+        }
+        return TimeZone.getDefault()
+    }
+}
 
 data class DailyProgress(
     val date: String = "",
@@ -104,7 +124,7 @@ data class PersonalNote(
 
 data class TasbihState(
     val phrase: String = "تسبيح حر",
-    val target: Int = 33,
+    val target: Int = 0,
     val currentCount: Int = 0,
     val rounds: Int = 0,
 )

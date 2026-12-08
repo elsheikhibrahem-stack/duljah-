@@ -16,6 +16,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.coroutines.resume
 
 sealed interface OfflineLocationResult {
@@ -23,6 +24,8 @@ sealed interface OfflineLocationResult {
         val latitude: Double,
         val longitude: Double,
         val cityName: String,
+        val countryCode: String,
+        val timeZoneId: String,
         val suggestedMethod: PrayerCalculationMethod?,
     ) : OfflineLocationResult
 
@@ -44,9 +47,12 @@ object OfflineLocationHelper {
     }
 
     @SuppressLint("MissingPermission")
-    suspend fun fetchLocation(context: Context): OfflineLocationResult {
+    suspend fun fetchLocation(
+        context: Context,
+        cityRepository: CityRepository = CityRepository(context),
+    ): OfflineLocationResult {
         if (!hasLocationPermission(context)) {
-            return OfflineLocationResult.Failure("يرجى منح إذن الموقع أولاً لتحديد الإحداثيات.")
+            return OfflineLocationResult.Failure("يرجى منح إذن الموقع أولاً، أو البحث عن المدينة يدوياً من القائمة.")
         }
 
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
@@ -83,29 +89,47 @@ object OfflineLocationHelper {
 
         if (location == null) {
             return OfflineLocationResult.Failure(
-                "تعذّر التقاط إشارة الموقع حالياً. تأكد من تفعيل GPS أو اختر المدينة يدوياً."
+                "تعذّر التقاط إشارة GPS حالياً. يمكنك تفعيل الموقع أو البحث عن المدينة يدوياً دون إنترنت."
             )
         }
 
         val lat = location.latitude
         val lon = location.longitude
 
-        val nearestPreset = PrayerScheduleCalculator.findNearestPresetCity(lat, lon)
-        val geocodedName = if (nearestPreset == null) {
+        val nearestFromDb = runCatching {
+            cityRepository.findNearestCity(lat, lon, maxDistanceKm = 500.0)
+        }.getOrNull()
+
+        val nearestPreset = if (nearestFromDb == null) {
+            PrayerScheduleCalculator.findNearestPresetCity(lat, lon)
+        } else {
+            null
+        }
+
+        val geocodedName = if (nearestFromDb == null && nearestPreset == null) {
             resolveCityNameOfflineSafe(context, lat, lon)
         } else {
             null
         }
 
-        val cityName = nearestPreset?.name
+        val cityName = nearestFromDb?.primaryDisplayName
+            ?: nearestPreset?.name
             ?: geocodedName
             ?: String.format(Locale.US, "موقعي (%.2f, %.2f)", lat, lon)
+
+        val countryCode = nearestFromDb?.countryCode.orEmpty()
+        val timeZoneId = nearestFromDb?.timeZoneId
+            ?: nearestPreset?.timeZoneId
+            ?: TimeZone.getDefault().id
+        val suggestedMethod = nearestFromDb?.recommendedMethod ?: nearestPreset?.recommendedMethod
 
         return OfflineLocationResult.Success(
             latitude = lat,
             longitude = lon,
             cityName = cityName,
-            suggestedMethod = nearestPreset?.recommendedMethod,
+            countryCode = countryCode,
+            timeZoneId = timeZoneId,
+            suggestedMethod = suggestedMethod,
         )
     }
 
