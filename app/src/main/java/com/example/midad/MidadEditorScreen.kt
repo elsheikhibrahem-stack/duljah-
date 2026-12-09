@@ -39,6 +39,7 @@ import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.FullscreenExit
@@ -98,10 +99,13 @@ private data class EditorTextSnapshot(val title: String, val content: String)
 fun MidadEditorScreen(
     draft: ReflectionEntry,
     isZenMode: Boolean,
+    isEditingDraft: Boolean,
     isSavingDraft: Boolean,
     onClose: () -> Unit,
     onSaveNow: () -> Unit,
     onToggleZenMode: () -> Unit,
+    onStartEditing: () -> Unit,
+    onFinishEditing: () -> Unit,
     onUpdateDraft: ((ReflectionEntry) -> ReflectionEntry) -> Unit,
     onAddTag: (String) -> Unit,
     onRemoveTag: (String) -> Unit,
@@ -194,7 +198,7 @@ fun MidadEditorScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "رجوع مع حفظ التغييرات",
+                            contentDescription = if (isEditingDraft) "رجوع مع حفظ التغييرات" else "العودة إلى مداد",
                             tint = palette.textPrimary,
                         )
                     }
@@ -203,77 +207,99 @@ fun MidadEditorScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        IconButton(
-                            onClick = { showCustomizeSheet = true },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(palette.surfaceVariant.copy(alpha = 0.72f))
-                                .testTag("editor_options_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.MoreVert,
-                                contentDescription = "خيارات الخاطرة",
-                                tint = palette.textPrimary,
-                            )
-                        }
-                        IconButton(
-                            onClick = { onUpdateDraft { it.copy(isArchived = !it.isArchived) } },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(palette.surfaceVariant.copy(alpha = 0.72f))
-                                .testTag("editor_archive_quick_button"),
-                        ) {
-                            Icon(
-                                imageVector = if (draft.isArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
-                                contentDescription = if (draft.isArchived) "إلغاء الأرشفة" else "أرشفة الخاطرة",
-                                tint = if (draft.isArchived) palette.oliveAccent else palette.textPrimary,
-                            )
-                        }
-                        IconButton(
-                            onClick = { onUpdateDraft { it.copy(isPinned = !it.isPinned) } },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(palette.surfaceVariant.copy(alpha = 0.72f))
-                                .testTag("editor_pin_quick_button"),
-                        ) {
-                            Icon(
-                                imageVector = if (draft.isPinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
-                                contentDescription = if (draft.isPinned) "إلغاء التثبيت" else "تثبيت الخاطرة",
-                                tint = if (draft.isPinned) palette.goldAccent else palette.textPrimary,
-                            )
-                        }
-                        IconButton(
-                            onClick = ::redoEditorText,
-                            enabled = redoHistory.isNotEmpty(),
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(palette.surfaceVariant.copy(alpha = 0.72f))
-                                .testTag("editor_redo_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.Redo,
-                                contentDescription = "إعادة الكتابة",
-                                tint = if (redoHistory.isNotEmpty()) palette.textPrimary else palette.textMuted.copy(alpha = 0.45f),
-                            )
-                        }
-                        IconButton(
-                            onClick = ::undoEditorText,
-                            enabled = undoHistory.isNotEmpty(),
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(palette.surfaceVariant.copy(alpha = 0.72f))
-                                .testTag("editor_undo_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.Undo,
-                                contentDescription = "تراجع عن الكتابة",
-                                tint = if (undoHistory.isNotEmpty()) palette.textPrimary else palette.textMuted.copy(alpha = 0.45f),
-                            )
+                        if (isEditingDraft) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                IconButton(
+                                    onClick = { showCustomizeSheet = true },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(palette.surfaceVariant.copy(alpha = 0.72f))
+                                        .testTag("editor_options_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.MoreVert,
+                                        contentDescription = "خيارات الخاطرة",
+                                        tint = palette.textPrimary,
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onUpdateDraft { it.copy(isArchived = !it.isArchived) } },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(palette.surfaceVariant.copy(alpha = 0.72f))
+                                        .testTag("editor_archive_quick_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = if (draft.isArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
+                                        contentDescription = if (draft.isArchived) "إلغاء الأرشفة" else "أرشفة الخاطرة",
+                                        tint = if (draft.isArchived) palette.oliveAccent else palette.textPrimary,
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onUpdateDraft { it.copy(isPinned = !it.isPinned) } },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(palette.surfaceVariant.copy(alpha = 0.72f))
+                                        .testTag("editor_pin_quick_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = if (draft.isPinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
+                                        contentDescription = if (draft.isPinned) "إلغاء التثبيت" else "تثبيت الخاطرة",
+                                        tint = if (draft.isPinned) palette.goldAccent else palette.textPrimary,
+                                    )
+                                }
+                                IconButton(
+                                    onClick = ::redoEditorText,
+                                    enabled = redoHistory.isNotEmpty(),
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(palette.surfaceVariant.copy(alpha = 0.72f))
+                                        .testTag("editor_redo_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Outlined.Redo,
+                                        contentDescription = "إعادة الكتابة",
+                                        tint = if (redoHistory.isNotEmpty()) palette.textPrimary else palette.textMuted.copy(alpha = 0.45f),
+                                    )
+                                }
+                                IconButton(
+                                    onClick = ::undoEditorText,
+                                    enabled = undoHistory.isNotEmpty(),
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(palette.surfaceVariant.copy(alpha = 0.72f))
+                                        .testTag("editor_undo_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Outlined.Undo,
+                                        contentDescription = "تراجع عن الكتابة",
+                                        tint = if (undoHistory.isNotEmpty()) palette.textPrimary else palette.textMuted.copy(alpha = 0.45f),
+                                    )
+                                }
+                            }
+                        } else {
+                            IconButton(
+                                onClick = onStartEditing,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(palette.surfaceVariant.copy(alpha = 0.72f))
+                                    .testTag("reader_edit_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Edit,
+                                    contentDescription = "تحرير الخاطرة",
+                                    tint = palette.textPrimary,
+                                )
+                            }
                         }
                     }
                 }
@@ -312,7 +338,7 @@ fun MidadEditorScreen(
                                 color = palette.oliveAccent.copy(alpha = 0.12f),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
-                                    .clickable { if (!isZenMode) showCustomizeSheet = true },
+                                    .clickable(enabled = isEditingDraft) { showCustomizeSheet = true },
                             ) {
                                 Text(
                                     text = draft.category.label,
@@ -342,7 +368,7 @@ fun MidadEditorScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            if (isSavingDraft) {
+                            if (isEditingDraft && isSavingDraft) {
                                 Text(
                                     text = "جارٍ الحفظ…",
                                     style = MaterialTheme.typography.labelSmall,
@@ -361,74 +387,108 @@ fun MidadEditorScreen(
                         }
                     }
 
-                    BasicTextField(
-                        value = draft.title,
-                        onValueChange = { nextTitle -> updateEditorText { it.copy(title = nextTitle) } },
-                        textStyle = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = MidadLiteraryFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 26.sp,
-                            lineHeight = 38.sp,
-                            color = palette.textPrimary,
-                            textAlign = TextAlign.Right,
-                        ),
-                        cursorBrush = SolidColor(palette.oliveAccent),
-                        decorationBox = { innerTextField ->
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                                if (draft.title.isEmpty()) {
-                                    Text(
-                                        text = "خواطر",
-                                        style = MaterialTheme.typography.titleLarge.copy(
-                                            fontFamily = MidadLiteraryFontFamily,
-                                            fontSize = 26.sp,
-                                            lineHeight = 38.sp,
-                                        ),
-                                        color = palette.textPrimary.copy(alpha = 0.86f),
-                                    )
+                    if (isEditingDraft) {
+                        BasicTextField(
+                            value = draft.title,
+                            onValueChange = { nextTitle -> updateEditorText { it.copy(title = nextTitle) } },
+                            textStyle = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = MidadLiteraryFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 26.sp,
+                                lineHeight = 38.sp,
+                                color = palette.textPrimary,
+                                textAlign = TextAlign.Right,
+                            ),
+                            cursorBrush = SolidColor(palette.oliveAccent),
+                            decorationBox = { innerTextField ->
+                                Box(modifier = Modifier.fillMaxWidth()) {
+                                    if (draft.title.isEmpty()) {
+                                        Text(
+                                            text = "خواطر",
+                                            style = MaterialTheme.typography.titleLarge.copy(
+                                                fontFamily = MidadLiteraryFontFamily,
+                                                fontSize = 26.sp,
+                                                lineHeight = 38.sp,
+                                            ),
+                                            color = palette.textPrimary.copy(alpha = 0.86f),
+                                        )
+                                    }
+                                    innerTextField()
                                 }
-                                innerTextField()
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("editor_title_input"),
-                    )
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("editor_title_input"),
+                        )
+                    } else if (draft.title.isNotBlank()) {
+                        Text(
+                            text = draft.title,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = MidadLiteraryFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 26.sp,
+                                lineHeight = 38.sp,
+                                color = palette.textPrimary,
+                                textAlign = TextAlign.Right,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("reader_title"),
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(18.dp))
 
-                    BasicTextField(
-                        value = draft.content,
-                        onValueChange = { nextBody -> updateEditorText { it.copy(content = nextBody) } },
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = MidadLiteraryFontFamily,
-                            fontSize = 23.sp,
-                            lineHeight = 38.sp,
-                            color = palette.textPrimary,
-                            textAlign = TextAlign.Right,
-                        ),
-                        cursorBrush = SolidColor(palette.oliveAccent),
-                        decorationBox = { innerTextField ->
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                                if (draft.content.isEmpty()) {
-                                    Text(
-                                        text = "ملاحظة",
-                                        style = MaterialTheme.typography.bodyLarge.copy(
-                                            fontFamily = MidadLiteraryFontFamily,
-                                            fontSize = 23.sp,
-                                            lineHeight = 38.sp,
-                                            textAlign = TextAlign.Right,
-                                        ),
-                                        color = palette.textMuted.copy(alpha = 0.62f),
-                                    )
+                    if (isEditingDraft) {
+                        BasicTextField(
+                            value = draft.content,
+                            onValueChange = { nextBody -> updateEditorText { it.copy(content = nextBody) } },
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                fontFamily = MidadLiteraryFontFamily,
+                                fontSize = 23.sp,
+                                lineHeight = 38.sp,
+                                color = palette.textPrimary,
+                                textAlign = TextAlign.Right,
+                            ),
+                            cursorBrush = SolidColor(palette.oliveAccent),
+                            decorationBox = { innerTextField ->
+                                Box(modifier = Modifier.fillMaxWidth()) {
+                                    if (draft.content.isEmpty()) {
+                                        Text(
+                                            text = "ملاحظة",
+                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                                fontFamily = MidadLiteraryFontFamily,
+                                                fontSize = 23.sp,
+                                                lineHeight = 38.sp,
+                                                textAlign = TextAlign.Right,
+                                            ),
+                                            color = palette.textMuted.copy(alpha = 0.62f),
+                                        )
+                                    }
+                                    innerTextField()
                                 }
-                                innerTextField()
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 460.dp)
-                            .testTag("editor_content_input"),
-                    )
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 460.dp)
+                                .testTag("editor_content_input"),
+                        )
+                    } else if (draft.content.isNotBlank()) {
+                        Text(
+                            text = draft.content,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontFamily = MidadLiteraryFontFamily,
+                                fontSize = 23.sp,
+                                lineHeight = 38.sp,
+                                color = palette.textPrimary,
+                                textAlign = TextAlign.Right,
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 460.dp)
+                                .testTag("reader_content"),
+                        )
+                    }
 
                     val wordsArabic = MidadFormatting.toArabicDigits(draft.wordCount.toString())
                     val minutesArabic = MidadFormatting.toArabicDigits(draft.estimatedReadingMinutes.toString())
@@ -443,7 +503,7 @@ fun MidadEditorScreen(
         }
 
         AnimatedVisibility(
-            visible = !isZenMode,
+            visible = !isZenMode && isEditingDraft,
             enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
             exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
             modifier = Modifier
@@ -508,22 +568,80 @@ fun MidadEditorScreen(
                         Icon(Icons.Outlined.Image, contentDescription = "مشاركة بطاقة فنية", tint = palette.textPrimary)
                     }
                     IconButton(
-                        onClick = {
-                            onSaveNow()
-                            onClose()
-                        },
+                        onClick = onFinishEditing,
                         modifier = Modifier
                             .size(48.dp)
-                            .testTag("editor_save_button"),
+                            .testTag("editor_finish_button"),
                     ) {
-                        Icon(Icons.Rounded.Check, contentDescription = "حفظ وإغلاق", tint = palette.oliveAccent)
+                        Icon(Icons.Rounded.Check, contentDescription = "إنهاء التحرير والعودة للقراءة", tint = palette.oliveAccent)
                     }
                 }
             }
         }
 
         AnimatedVisibility(
-            visible = isZenMode,
+            visible = !isZenMode && !isEditingDraft,
+            enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
+            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 12.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = palette.surfaceVariant.copy(alpha = 0.90f),
+                shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, palette.border.copy(alpha = 0.55f)),
+                modifier = Modifier.fillMaxWidth(0.72f),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    IconButton(
+                        onClick = onToggleZenMode,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("reader_fullscreen_button"),
+                    ) {
+                        Icon(Icons.Outlined.Fullscreen, contentDescription = "قراءة بملء الشاشة", tint = palette.textPrimary)
+                    }
+                    IconButton(
+                        onClick = {
+                            if (draft.title.isBlank() && draft.content.isBlank()) {
+                                Toast.makeText(context, "اكتب نصاً أولاً للمشاركة", Toast.LENGTH_SHORT).show()
+                            } else {
+                                MidadShareHelper.shareReflectionAsText(context, draft)
+                            }
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("reader_share_text_button"),
+                    ) {
+                        Icon(Icons.Outlined.Share, contentDescription = "مشاركة النص", tint = palette.textPrimary)
+                    }
+                    IconButton(
+                        onClick = {
+                            if (draft.title.isBlank() && draft.content.isBlank()) {
+                                Toast.makeText(context, "اكتب نصاً أولاً لتصدير البطاقة", Toast.LENGTH_SHORT).show()
+                            } else {
+                                val ok = MidadShareHelper.exportAndShareReflectionCard(context, draft, palette)
+                                if (!ok) Toast.makeText(context, "تعذر تصدير البطاقة", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("reader_export_card_button"),
+                    ) {
+                        Icon(Icons.Outlined.Image, contentDescription = "مشاركة بطاقة فنية", tint = palette.textPrimary)
+                    }
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = isZenMode && isEditingDraft,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
@@ -589,10 +707,72 @@ fun MidadEditorScreen(
                 }
             }
         }
+
+        AnimatedVisibility(
+            visible = isZenMode && !isEditingDraft,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = editorSurfaceColor.copy(alpha = 0.97f),
+                shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, palette.border.copy(alpha = 0.65f)),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(role = Role.Button, onClick = onToggleZenMode)
+                            .padding(horizontal = 14.dp)
+                            .testTag("reader_exit_zen_button"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.FullscreenExit,
+                            contentDescription = "إنهاء القراءة بملء الشاشة",
+                            tint = palette.textPrimary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text("إنهاء", style = MaterialTheme.typography.labelLarge, color = palette.textPrimary)
+                    }
+
+                    VerticalDivider(modifier = Modifier.height(22.dp), color = palette.border)
+
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(role = Role.Button, onClick = onStartEditing)
+                            .padding(horizontal = 14.dp)
+                            .testTag("reader_zen_edit_button"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = "تحرير الخاطرة",
+                            tint = palette.oliveAccent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text("تحرير", style = MaterialTheme.typography.labelLarge, color = palette.oliveAccent)
+                    }
+                }
+            }
+        }
+
     }
 
         // Customization & entry options bottom sheet
-    if (showCustomizeSheet) {
+    if (isEditingDraft && showCustomizeSheet) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = { showCustomizeSheet = false },
@@ -858,7 +1038,7 @@ fun MidadEditorScreen(
         }
     }
 
-    if (showDeleteConfirmation) {
+    if (isEditingDraft && showDeleteConfirmation) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirmation = false },
             containerColor = palette.surface,

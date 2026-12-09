@@ -120,10 +120,13 @@ fun MidadScreen(
                     MidadEditorScreen(
                         draft = currentDraft,
                         isZenMode = uiState.isZenMode,
+                        isEditingDraft = uiState.isEditingDraft,
                         isSavingDraft = uiState.isSavingDraft,
                         onClose = midadViewModel::closeEditor,
                         onSaveNow = midadViewModel::saveDraftNow,
                         onToggleZenMode = midadViewModel::toggleZenMode,
+                        onStartEditing = midadViewModel::startEditingDraft,
+                        onFinishEditing = midadViewModel::finishEditingDraft,
                         onUpdateDraft = midadViewModel::updateDraft,
                         onAddTag = midadViewModel::addDraftTag,
                         onRemoveTag = midadViewModel::removeDraftTag,

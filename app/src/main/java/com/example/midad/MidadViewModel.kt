@@ -27,6 +27,7 @@ data class MidadUiState(
     val viewMode: MidadViewMode = MidadViewMode.LIST,
     val isDarkTheme: Boolean = false,
     val editorDraft: ReflectionEntry? = null,
+    val isEditingDraft: Boolean = false,
     val isZenMode: Boolean = false,
     val isSavingDraft: Boolean = false,
 ) {
@@ -57,6 +58,7 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
         val viewMode: MidadViewMode = MidadViewMode.LIST,
         val isDarkTheme: Boolean = false,
         val editorDraft: ReflectionEntry? = null,
+        val isEditingDraft: Boolean = false,
         val isZenMode: Boolean = false,
         val isSavingDraft: Boolean = false,
     )
@@ -96,6 +98,7 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
             viewMode = ui.viewMode,
             isDarkTheme = ui.isDarkTheme,
             editorDraft = ui.editorDraft,
+            isEditingDraft = ui.isEditingDraft,
             isZenMode = ui.isZenMode,
             isSavingDraft = ui.isSavingDraft,
         )
@@ -159,6 +162,7 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
         localState.update {
             it.copy(
                 editorDraft = ReflectionEntry(category = preselectedCategory),
+                isEditingDraft = true,
                 isZenMode = false,
             )
         }
@@ -168,6 +172,7 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
         localState.update {
             it.copy(
                 editorDraft = entry,
+                isEditingDraft = false,
                 isZenMode = false,
             )
         }
@@ -177,8 +182,23 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
         localState.update {
             it.copy(
                 editorDraft = entry,
+                isEditingDraft = false,
                 isZenMode = true,
             )
+        }
+    }
+
+    fun startEditingDraft() {
+        localState.update { state ->
+            if (state.editorDraft == null) state else state.copy(isEditingDraft = true, isZenMode = false)
+        }
+    }
+
+    fun finishEditingDraft() {
+        val draft = localState.value.editorDraft
+        localState.update { it.copy(isEditingDraft = false, isZenMode = false) }
+        if (draft != null && (draft.title.isNotBlank() || draft.content.isNotBlank())) {
+            scheduleDraftAutoSave(draft)
         }
     }
 
@@ -188,6 +208,7 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
         localState.update {
             it.copy(
                 editorDraft = null,
+                isEditingDraft = false,
                 isZenMode = false,
                 isSavingDraft = false,
             )
@@ -287,7 +308,7 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteReflection(entryId: Long) {
         if (localState.value.editorDraft?.id == entryId) {
             autoSaveJob?.cancel()
-            localState.update { it.copy(editorDraft = null, isZenMode = false) }
+            localState.update { it.copy(editorDraft = null, isEditingDraft = false, isZenMode = false) }
         }
         viewModelScope.launch {
             repository.deleteReflection(entryId)
