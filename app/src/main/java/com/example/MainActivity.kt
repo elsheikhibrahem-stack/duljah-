@@ -18,6 +18,8 @@ import com.example.ui.DuljahApp
 class MainActivity : ComponentActivity() {
     private var initialSectionKey by mutableStateOf<String?>(null)
     private var sectionNavigationSeq by mutableIntStateOf(0)
+    private var initialOpenRoute by mutableStateOf<String?>(null)
+    private var routeNavigationSeq by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,6 +32,8 @@ class MainActivity : ComponentActivity() {
                 DuljahApp(
                     initialSectionKey = initialSectionKey,
                     sectionNavigationSeq = sectionNavigationSeq,
+                    initialOpenRoute = initialOpenRoute,
+                    routeNavigationSeq = routeNavigationSeq,
                 )
             }
         }
@@ -42,6 +46,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleLaunchIntent(intent: Intent?) {
+        val route = intent?.getStringExtra("open_route")
+        if (!route.isNullOrBlank()) {
+            initialOpenRoute = route
+            routeNavigationSeq += 1
+        }
         val section = intent?.getStringExtra("open_section")
         if (!section.isNullOrBlank()) {
             initialSectionKey = section

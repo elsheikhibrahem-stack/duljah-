@@ -25,6 +25,7 @@ import com.example.prayer.PrayerAlertMode
 import com.example.prayer.PrayerCalculationMethod
 import com.example.prayer.PrayerSoundCatalog
 import com.example.prayer.PrayerType
+import com.example.widget.DuljahWidgetRefresh
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -229,6 +230,7 @@ class DuljahPreferencesRepository(private val context: Context) {
             prefs[Keys.PRAYER_ALERT_CONFIGS_JSON] = encodePrayerAlertConfigs(updated.prayerAlertConfigs)
             prefs[Keys.LAST_SENT_PRAYER_DATES_JSON] = encodeLastSentPrayerDates(updated.lastSentPrayerDates)
         }
+        DuljahWidgetRefresh.all(context)
     }
 
     /**
@@ -407,6 +409,7 @@ class DuljahPreferencesRepository(private val context: Context) {
             prefs[Keys.PROGRESS_TOTAL] = currentTotal + 1
             prefs[Keys.PROGRESS_ITEMS_JSON] = encodeItemProgress(currentMap)
         }
+        DuljahWidgetRefresh.tasbih(context)
         return completedRound
     }
 
@@ -417,6 +420,7 @@ class DuljahPreferencesRepository(private val context: Context) {
                 prefs[Keys.TASBIH_CURRENT_COUNT] = currentCount - 1
             }
         }
+        DuljahWidgetRefresh.tasbih(context)
     }
 
     suspend fun resetTasbihSession(resetRounds: Boolean) {
@@ -426,6 +430,7 @@ class DuljahPreferencesRepository(private val context: Context) {
                 prefs[Keys.TASBIH_ROUNDS] = 0
             }
         }
+        DuljahWidgetRefresh.tasbih(context)
     }
 
     suspend fun selectTasbihPhrase(phrase: String) {
@@ -434,6 +439,7 @@ class DuljahPreferencesRepository(private val context: Context) {
             prefs[Keys.TASBIH_PHRASE] = trimmed
             prefs[Keys.TASBIH_CURRENT_COUNT] = 0
         }
+        DuljahWidgetRefresh.tasbih(context)
     }
 
     suspend fun selectTasbihTarget(target: Int) {
@@ -445,6 +451,7 @@ class DuljahPreferencesRepository(private val context: Context) {
                 prefs[Keys.TASBIH_CURRENT_COUNT] = 0
             }
         }
+        DuljahWidgetRefresh.tasbih(context)
     }
 
     suspend fun saveSirAlAsrarBookmark(itemIndex: Int, itemOffset: Int, percent: Float) {
@@ -468,12 +475,14 @@ class DuljahPreferencesRepository(private val context: Context) {
             prefs[Keys.MUSHAF_LAST_SURAH] = surahNumber.coerceIn(1, 114)
             prefs[Keys.MUSHAF_LAST_AYAH] = ayahNumber.coerceAtLeast(1)
         }
+        DuljahWidgetRefresh.mushaf(context)
     }
 
     suspend fun saveMushafLastPage(pageNumber: Int) {
         context.duljahDataStore.edit { prefs ->
             prefs[Keys.MUSHAF_LAST_PAGE] = pageNumber.coerceAtLeast(1)
         }
+        DuljahWidgetRefresh.mushaf(context)
     }
 
     suspend fun saveRecitationBookmark(

@@ -113,6 +113,19 @@ object DuljahRoutes {
     fun reader(sectionId: SectionId): String = "reader/${sectionId.key}"
 }
 
+private fun navigateTopLevelRoute(
+    navController: androidx.navigation.NavHostController,
+    route: String,
+) {
+    navController.navigate(route) {
+        popUpTo(navController.graph.findStartDestination().id) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
 private data class DuljahNavTab(
     val route: String,
     val label: String,
@@ -163,6 +176,8 @@ private val TopLevelTabs = listOf(
 fun DuljahApp(
     initialSectionKey: String? = null,
     sectionNavigationSeq: Int = 0,
+    initialOpenRoute: String? = null,
+    routeNavigationSeq: Int = 0,
     duljahViewModel: DuljahViewModel = viewModel(),
     midadViewModel: MidadViewModel = viewModel(),
     mushafViewModel: MushafViewModel = viewModel(),
@@ -224,6 +239,16 @@ fun DuljahApp(
                     navController.navigate(DuljahRoutes.reader(targetSection)) {
                         launchSingleTop = true
                     }
+                }
+            }
+        }
+
+        LaunchedEffect(routeNavigationSeq, initialOpenRoute) {
+            when (initialOpenRoute) {
+                "prayer" -> navigateTopLevelRoute(navController, DuljahRoutes.SETTINGS)
+                "mushaf" -> navigateTopLevelRoute(navController, DuljahRoutes.MUSHAF)
+                "tasbih" -> navController.navigate(DuljahRoutes.TASBIH) {
+                    launchSingleTop = true
                 }
             }
         }

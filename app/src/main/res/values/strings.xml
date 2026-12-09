@@ -12,4 +12,10 @@
     <string name="prayer_channel_desc">إشعارات مواقيت الصلوات الخمس اليومية</string>
     <string name="adhan_channel_name">صوت الأذان وتنبيهات الصلاة</string>
     <string name="adhan_channel_desc">تشغيل الأذان أو صوت التنبيه المختار عند دخول وقت الصلاة</string>
+    <string name="widget_prayer_label">مواقيت الصلاة · دُلجة</string>
+    <string name="widget_prayer_description">الصلاة القادمة ووقتها والوقت المتبقي حسب إعدادات دُلجة المحفوظة</string>
+    <string name="widget_mushaf_label">متابعة المصحف · دُلجة</string>
+    <string name="widget_mushaf_description">آخر موضع قراءة محفوظ في المصحف والجزء والصفحة</string>
+    <string name="widget_tasbih_label">السبحة · دُلجة</string>
+    <string name="widget_tasbih_description">عدّاد السبحة المحفوظ في دُلجة مع زيادة وتصفير مؤكد</string>
 </resources>

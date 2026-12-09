@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Duljah" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.Duljah.WidgetConfirmation" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#D2AA5B</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
 </resources>
