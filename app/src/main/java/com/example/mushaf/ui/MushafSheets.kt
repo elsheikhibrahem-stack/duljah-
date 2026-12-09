@@ -176,7 +176,7 @@ fun SurahIndexSheet(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "سورة ${surah.nameArabic}",
+                                    text = surah.nameArabic,
                                     fontFamily = AmiriFontFamily,
                                     fontSize = 20.sp,
                                     color = colors.text,
