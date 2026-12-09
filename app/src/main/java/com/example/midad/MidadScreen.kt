@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Fullscreen
@@ -73,6 +76,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -201,11 +206,22 @@ private fun MidadMainDashboard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = "مِداد",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = palette.textPrimary,
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "خواطر وإشراقات",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = palette.goldAccent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "نافذة للتأمل، الإلهام، والسكينة",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (uiState.activeTab == MidadSectionTab.REFLECTIONS) {
@@ -380,6 +396,148 @@ private fun MidadMainDashboard(
     }
 }
 
+@Composable
+private fun MidadInspirationBanner(
+    featuredEntry: ReflectionEntry?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = MidadThemeTokens.palette
+    val shape = RoundedCornerShape(24.dp)
+    val windowShape = RoundedCornerShape(
+        topStart = 40.dp,
+        topEnd = 40.dp,
+        bottomStart = 8.dp,
+        bottomEnd = 8.dp,
+    )
+    val glow = Color(0xFFFFD984)
+    val windowPane = Brush.verticalGradient(
+        colors = listOf(
+            Color(0xFFFFE9B1).copy(alpha = 0.74f),
+            Color(0xFFD6A95A).copy(alpha = 0.24f),
+        ),
+    )
+    val headline = featuredEntry?.title?.trim()?.takeIf { it.isNotEmpty() } ?: "خواطر وإشراقات"
+    val preview = featuredEntry?.content
+        ?.replace('\n', ' ')
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { if (it.length > 72) "${it.take(72)}…" else it }
+        ?: "نافذة للتأمل، الإلهام، والسكينة."
+    val heroColors = if (palette.isDark) {
+        listOf(Color(0xFF211B16), Color(0xFF463322), Color(0xFF30251C))
+    } else {
+        listOf(Color(0xFF39281D), Color(0xFF68492C), Color(0xFF4A3322))
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(154.dp)
+            .clip(shape)
+            .background(Brush.linearGradient(heroColors))
+            .border(1.dp, palette.goldAccent.copy(alpha = 0.38f), shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("midad_inspiration_banner"),
+    ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .size(132.dp)
+                .background(
+                    Brush.radialGradient(listOf(glow.copy(alpha = 0.32f), Color.Transparent)),
+                    CircleShape,
+                ),
+        )
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 21.dp, bottom = 14.dp)
+                .size(width = 72.dp, height = 96.dp)
+                .clip(windowShape)
+                .background(Color(0xFFFFEBC3).copy(alpha = 0.12f))
+                .border(1.5.dp, glow.copy(alpha = 0.92f), windowShape),
+        ) {
+            Column(modifier = Modifier.fillMaxSize().padding(6.dp)) {
+                Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight().background(windowPane))
+                    Spacer(modifier = Modifier.width(3.dp).fillMaxHeight().background(glow.copy(alpha = 0.78f)))
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight().background(windowPane))
+                }
+                Spacer(modifier = Modifier.height(3.dp).fillMaxWidth().background(glow.copy(alpha = 0.78f)))
+                Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight().background(windowPane))
+                    Spacer(modifier = Modifier.width(3.dp).fillMaxHeight().background(glow.copy(alpha = 0.78f)))
+                    Box(modifier = Modifier.weight(1f).fillMaxHeight().background(windowPane))
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 15.dp, bottom = 10.dp)
+                .width(100.dp)
+                .height(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 3.dp))
+                    .background(Color(0xFFFFF0D1)),
+            )
+            Box(modifier = Modifier.width(2.dp).fillMaxHeight().background(Color(0xFF9B7747)))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(topEnd = 12.dp, bottomEnd = 3.dp))
+                    .background(Color(0xFFF0DDB8)),
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .fillMaxWidth(0.67f)
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = if (featuredEntry == null) "إشراقة اليوم" else "من خواطرك المحفوظة",
+                style = MaterialTheme.typography.labelLarge,
+                color = Color(0xFFE9C980),
+            )
+            Text(
+                text = headline,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 25.sp),
+                color = Color(0xFFFFF7E8),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Right,
+            )
+            Text(
+                text = preview,
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                color = Color(0xFFFFF7E8).copy(alpha = 0.86f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Right,
+            )
+            Text(
+                text = if (featuredEntry == null) "دوّن إشراقتك" else "اقرأ الخاطرة",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = Color(0xFFE9C980),
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun MidadReflectionsPane(
@@ -398,8 +556,56 @@ private fun MidadReflectionsPane(
 ) {
     val palette = MidadThemeTokens.palette
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
+    val showHomeIntro = !isSearchVisible &&
+        uiState.searchQuery.isBlank() &&
+        uiState.archiveFilter == MidadArchiveFilter.ACTIVE &&
+        uiState.selectedCategory == null &&
+        uiState.selectedTag == null
+    val featuredEntry = uiState.filteredReflections.firstOrNull {
+        it.title.isNotBlank() || it.content.isNotBlank()
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
+        if (showHomeIntro) {
+            MidadInspirationBanner(
+                featuredEntry = featuredEntry,
+                onClick = {
+                    if (featuredEntry == null) onOpenNewEditor() else onOpenEntry(featuredEntry)
+                },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.BookmarkBorder,
+                        contentDescription = null,
+                        tint = palette.goldAccent,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = "الخواطر المحفوظة",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.textPrimary,
+                    )
+                }
+                Text(
+                    text = "${MidadFormatting.toArabicDigits(uiState.filteredReflections.size.toString())} خاطرة",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textMuted,
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+
         // Collapsible search field (hidden by default so saved texts lead immediately)
         AnimatedVisibility(
             visible = isSearchVisible,
