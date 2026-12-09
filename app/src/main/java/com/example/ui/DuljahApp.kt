@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -95,6 +96,7 @@ import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.ReaderScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.TasbihScreen
+import com.example.ui.screens.WirdAlSaharScreen
 import com.example.ui.theme.DuljahTheme
 import com.example.ui.theme.DuljahThemeTokens
 import com.example.ui.viewmodel.DuljahViewModel
@@ -217,7 +219,9 @@ fun DuljahApp(
                         launchSingleTop = true
                     }
                 } else {
-                    duljahViewModel.openSection(targetSection)
+                    if (targetSection != SectionId.NIGHT) {
+                        duljahViewModel.openSection(targetSection)
+                    }
                     navController.navigate(DuljahRoutes.reader(targetSection)) {
                         launchSingleTop = true
                     }
@@ -326,7 +330,9 @@ fun DuljahApp(
                                 recitationBookmark = recitationBookmark,
                                 recitationBookmarkSurahName = recitationBookmarkSurahName,
                                 onOpenSection = { sectionId ->
-                                    duljahViewModel.openSection(sectionId)
+                                    if (sectionId != SectionId.NIGHT) {
+                                        duljahViewModel.openSection(sectionId)
+                                    }
                                     navController.navigate(DuljahRoutes.reader(sectionId))
                                 },
                                 onOpenMushaf = { navigateTopTab(DuljahRoutes.MUSHAF) },
@@ -437,9 +443,39 @@ fun DuljahApp(
                         ) { entry ->
                             val sectionId = SectionId.fromKey(entry.arguments?.getString("sectionId"))
                             LaunchedEffect(sectionId) {
-                                duljahViewModel.openSection(sectionId)
+                                if (sectionId != SectionId.NIGHT) {
+                                    duljahViewModel.openSection(sectionId)
+                                }
                             }
-                            if (sectionId == SectionId.SIR_AL_ASRAR) {
+                            if (sectionId == SectionId.NIGHT) {
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(colors.surface)
+                                            .padding(horizontal = 8.dp)
+                                            .height(56.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        TextButton(onClick = { navController.popBackStack() }) {
+                                            Text("رجوع", color = colors.gold)
+                                        }
+                                        Text(
+                                            text = "وِرْدُ السَّحَرِ",
+                                            modifier = Modifier.weight(1f),
+                                            color = colors.text,
+                                        )
+                                        Spacer(modifier = Modifier.width(58.dp))
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth(),
+                                    ) {
+                                        WirdAlSaharScreen()
+                                    }
+                                }
+                            } else if (sectionId == SectionId.SIR_AL_ASRAR) {
                                 SirAlAsrarScreen(
                                     viewModel = sirAlAsrarViewModel,
                                     settings = settings,

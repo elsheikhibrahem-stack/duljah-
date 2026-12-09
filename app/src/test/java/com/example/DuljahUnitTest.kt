@@ -119,7 +119,7 @@ class DuljahUnitTest {
     }
 
     @Test
-    fun `night section uses interactive html attachment instead of old json items`() {
+    fun `night section uses native Kotlin screen instead of old html content`() {
         val rawFile = listOf(
             java.io.File("src/main/res/raw/adhkar_data.json"),
             java.io.File("app/src/main/res/raw/adhkar_data.json"),
@@ -130,18 +130,18 @@ class DuljahUnitTest {
         assertFalse(rawFile.contains("\"section\": \"night\""))
         assertTrue(rawFile.contains("\"id\": \"daily-1\""))
 
-        val htmlFile = listOf(
+        val kotlinFile = listOf(
+            java.io.File("src/main/java/com/example/ui/screens/WirdAlSaharScreen.kt"),
+            java.io.File("app/src/main/java/com/example/ui/screens/WirdAlSaharScreen.kt"),
+        ).first { it.exists() }.readText()
+        assertTrue(kotlinFile.contains("fun WirdAlSaharScreen()"))
+        assertEquals(17, Regex("WirdSegment\\.Counter\\(").findAll(kotlinFile).count())
+
+        val oldHtmlFiles = listOf(
             java.io.File("src/main/assets/wird_al_sahar.html"),
             java.io.File("app/src/main/assets/wird_al_sahar.html"),
-        ).first { it.exists() }.readText()
-
-        assertTrue(htmlFile.contains("سيدي القطب الشيخ مصطفى البكري الصديقي"))
-        for (idx in 1..9) {
-            assertTrue(htmlFile.contains("data-key=\"sahar$idx\""))
-        }
-        assertTrue(htmlFile.contains("window.setAppTheme"))
-        assertTrue(htmlFile.contains("وَمَا تَوْفِيقِي"))
-        assertTrue(htmlFile.contains("الْحَمْدُ لِلَّهِ"))
+        )
+        assertTrue(oldHtmlFiles.none { it.exists() })
     }
 
     @Test

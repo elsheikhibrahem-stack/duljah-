@@ -355,20 +355,6 @@ fun ReaderScreen(
                 }
 
                 when (section.id) {
-                    SectionId.NIGHT -> {
-                        LocalAssetHtmlWebView(
-                            assetName = "wird_al_sahar.html",
-                            isDark = colors.isDark,
-                            fontScale = settings.fontScale,
-                            showTashkeel = settings.showTashkeel,
-                            onScrollChromeVisibleChange = { showChrome = it },
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .testTag("duljah_wird_al_sahar_webview"),
-                        )
-                    }
-
                     SectionId.SUPPLICATIONS -> {
                         LocalAssetHtmlWebView(
                             assetName = "dua_sunrise_sunset.html",

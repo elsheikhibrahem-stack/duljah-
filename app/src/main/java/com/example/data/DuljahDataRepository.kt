@@ -37,7 +37,7 @@ class DuljahDataRepository(private val context: Context) {
             title = "الدلجة",
             subtitle = "ورد السحر · للشيخ مصطفى البكري الصديقي",
             group = SectionGroup.CORE_TIMES,
-            itemCountLabel = "ورد السحر التفاعلي · ٩ عدّادات",
+            itemCountLabel = "ورد السحر التفاعلي · ١٧ عدّادًا",
         ),
         DhikrSection(
             id = SectionId.DAILY,
