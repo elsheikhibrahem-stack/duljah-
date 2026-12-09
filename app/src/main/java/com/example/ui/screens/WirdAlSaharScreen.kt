@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.AmiriFontFamily
 
 // ألوان ورق المصحف القديم
 private val PaperBg = Color(0xFFF6EEDB)
@@ -139,6 +140,7 @@ private fun WirdContentFlow(
                     Text(
                         text = item.text,
                         color = AccentGold,
+                        fontFamily = AmiriFontFamily,
                         fontSize = 21.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
@@ -151,6 +153,7 @@ private fun WirdContentFlow(
                     Text(
                         text = item.text,
                         color = MutedText,
+                        fontFamily = AmiriFontFamily,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
@@ -171,6 +174,7 @@ private fun WirdContentFlow(
                                     Text(
                                         text = token.text,
                                         color = InkColor,
+                                        fontFamily = AmiriFontFamily,
                                         fontSize = 22.sp,
                                         lineHeight = 38.sp
                                     )
@@ -240,6 +244,7 @@ private fun InlineCounterChip(
             Text(
                 text = if (isDone) "✓ ${toArabicDigits(target)}" else "${toArabicDigits(current)} / ${toArabicDigits(target)}",
                 color = contentColor,
+                fontFamily = AmiriFontFamily,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -260,6 +265,7 @@ private fun OrnamentalHeader(title: String) {
         Text(
             text = "۞  $title  ۞",
             color = AccentGold,
+            fontFamily = AmiriFontFamily,
             fontSize = 23.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
@@ -275,7 +281,7 @@ private fun OrnamentalDivider() {
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         HorizontalDivider(modifier = Modifier.weight(1f), color = PaperBorder)
-        Text(text = "۩", color = AccentGold, fontSize = 18.sp)
+        Text(text = "۩", color = AccentGold, fontFamily = AmiriFontFamily, fontSize = 18.sp)
         HorizontalDivider(modifier = Modifier.weight(1f), color = PaperBorder)
     }
 }
