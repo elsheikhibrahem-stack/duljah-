@@ -520,18 +520,41 @@ internal fun LocalAssetHtmlWebView(
                             view: WebView?,
                             request: WebResourceRequest?,
                         ): WebResourceResponse? {
-                            val url = request?.url?.toString().orEmpty()
-                            val fontRes = when {
-                                url.endsWith("/amiri.ttf") -> R.font.amiri
-                                url.endsWith("/cairo.ttf") -> R.font.cairo
-                                else -> null
-                            }
-                            if (fontRes != null) {
-                                val stream = runCatching {
-                                    ctx.resources.openRawResource(fontRes)
-                                }.getOrNull()
-                                if (stream != null) {
-                                    return WebResourceResponse("font/ttf", null, stream)
+                            val localPath = request?.url
+                                ?.takeIf { it.scheme == "https" && it.host == "duljah.local" }
+                                ?.path
+                                ?.removePrefix("/")
+                            if (!localPath.isNullOrBlank() && localPath.split('/').none { it == "." || it == ".." }) {
+                                val fontRes = when (localPath) {
+                                    "amiri.ttf" -> R.font.amiri
+                                    "amiri_bold.ttf" -> R.font.amiri_bold
+                                    "amiri_quran.ttf" -> R.font.amiri_quran
+                                    "cairo.ttf" -> R.font.cairo
+                                    else -> null
+                                }
+                                if (fontRes != null) {
+                                    val stream = runCatching {
+                                        ctx.resources.openRawResource(fontRes)
+                                    }.getOrNull()
+                                    if (stream != null) {
+                                        return WebResourceResponse("font/ttf", null, stream)
+                                    }
+                                }
+                                val extension = localPath.substringAfterLast('.', "").lowercase()
+                                val mimeType = when (extension) {
+                                    "css" -> "text/css"
+                                    "js" -> "application/javascript"
+                                    "woff2" -> "font/woff2"
+                                    else -> null
+                                }
+                                if (mimeType != null) {
+                                    val stream = runCatching {
+                                        ctx.assets.open(localPath)
+                                    }.getOrNull()
+                                    if (stream != null) {
+                                        val encoding = if (extension == "css" || extension == "js") "UTF-8" else null
+                                        return WebResourceResponse(mimeType, encoding, stream)
+                                    }
                                 }
                             }
                             return super.shouldInterceptRequest(view, request)
