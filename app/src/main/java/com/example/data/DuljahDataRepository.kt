@@ -49,9 +49,9 @@ class DuljahDataRepository(private val context: Context) {
         DhikrSection(
             id = SectionId.SAMMANI_WIRD,
             title = "الورد السماني",
-            subtitle = "راتب السعادة والتوسل السمان وصلاة النقطة",
+            subtitle = "راتب السعادة وصلاة النقطة والقصيدة الرائية",
             group = SectionGroup.SPECIAL_AWRAD,
-            itemCountLabel = "٣ أقسام للقراءة",
+            itemCountLabel = "٣ أقسام · ١٠ عدّادات تفاعلية",
         ),
         DhikrSection(
             id = SectionId.SIR_AL_ASRAR,

@@ -1,584 +1,417 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>دعاء قبل طلوع الشمس وقبل غروبها</title>
-  <style>
-    @font-face {
-      font-family: 'Amiri';
-      src: url('amiri.ttf') format('truetype');
-      font-weight: 400 700;
-      font-style: normal;
-      font-display: swap;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>أدعية الصباح و المساء</title>
+    
+    <!-- استدعاء خطوط عربية أصيلة تحاكي خط المصحف والنسخ العتيق -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- استدعاء Tailwind CSS للتنسيق المتجاوب -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- استدعاء مكتبة Tone.js لتوليد أصوات نقر لطيفة بدون روابط خارجية -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
-    @font-face {
-      font-family: 'Cairo';
-      src: url('cairo.ttf') format('truetype');
-      font-weight: 400 700;
-      font-style: normal;
-      font-display: swap;
-    }
+    <style>
+        :root {
+            --bg-outer: #2A1E17;
+            --paper-bg: #f6eedb;
+            --paper-edge: #e6d6b5;
+            --ink-primary: #23180D;
+            --ink-muted: #6B5335;
+            --gold-primary: #c8a96e;
+            --gold-dark: #8C5A19;
+            --gold-light: rgba(200, 169, 110, 0.16);
+            --inline-pill-bg: #EDE0C4;
+            --inline-pill-done: #1E5631;
+            --verse-badge: #8C5A19;
+            --shadow-color: rgba(20, 12, 6, 0.45);
+            --font-size-base: 1.55rem;
+        }
 
-    /* متغيرات الألوان والخطوط للوضع النهاري والليلي */
-    :root {
-      --bg-page: #e8e0cc;
-      --bg-card: #e8e0cc;
-      --bg-soft: #ddd3bb;
-      --bg-book: #e8e0cc;
-      --text-main: #1d2b26;
-      --text-muted: #55615b;
-      --emerald: #0f4c3a;
-      --emerald-light: #186850;
-      --emerald-soft: rgba(15, 76, 58, 0.10);
-      --gold: #9c7429;
-      --gold-soft: rgba(156, 116, 41, 0.15);
-      --border: #cbbd9f;
-      --book-border: #bfa97a;
-      --shadow: 0 8px 24px rgba(29, 43, 38, 0.06);
-      --quran-bg: rgba(156, 116, 41, 0.12);
-      --font-scale: 1;
-    }
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-    [data-theme="dark"] {
-      --bg-page: #0f1714;
-      --bg-card: #16221d;
-      --bg-soft: #1d2d26;
-      --bg-book: #1c2620;
-      --text-main: #eef3ef;
-      --text-muted: #a3b3ab;
-      --emerald: #2ea87e;
-      --emerald-light: #3bc294;
-      --emerald-soft: rgba(46, 168, 126, 0.14);
-      --gold: #d4a64a;
-      --gold-soft: rgba(212, 166, 74, 0.16);
-      --border: #273b32;
-      --book-border: #4a3f29;
-      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-      --quran-bg: rgba(212, 166, 74, 0.12);
-    }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-outer);
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(200, 169, 110, 0.12) 0%, transparent 70%),
+                repeating-linear-gradient(45deg, rgba(0,0,0,0.04) 0px, rgba(0,0,0,0.04) 2px, transparent 2px, transparent 8px);
+            color: var(--ink-primary);
+            font-family: 'Amiri', serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            /* إخفاء شريط التمرير ليتسع مكانه للصفحة مع بقاء التمرير سلساً */
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+        ::-webkit-scrollbar {
+            display: none;
+            width: 0;
+            height: 0;
+        }
 
-    html {
-      scroll-behavior: smooth;
-    }
+        /* حاوية صفحة المصحف الرئيسية */
+        .mushaf-page {
+            background-color: var(--paper-bg);
+            background-image: 
+                radial-gradient(ellipse at center, transparent 58%, var(--paper-edge) 100%);
+            box-shadow: 
+                0 20px 50px var(--shadow-color),
+                inset 0 0 40px rgba(140, 90, 25, 0.14);
+            position: relative;
+        }
 
-    body {
-      font-family: 'Cairo', sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      line-height: 1.85;
-      min-height: 100vh;
-      transition: background-color 0.25s ease, color 0.25s ease;
-      background-image: radial-gradient(var(--border) 0.75px, transparent 0.75px);
-      background-size: 24px 24px;
-      overflow-x: hidden;
-    }
+        /* الإطار الزخرفي المزدوج للمصحف */
+        .mushaf-outer-frame {
+            border: 3px double var(--gold-primary);
+            outline: 1px solid var(--gold-dark);
+            outline-offset: -7px;
+            position: relative;
+        }
 
-    /* شريط تقدم القراءة العلوي */
-    .top-scroll-bar {
-      position: fixed;
-      top: 0;
-      right: 0;
-      height: 4px;
-      width: 0%;
-      background: linear-gradient(90deg, var(--gold), var(--emerald));
-      z-index: 1000;
-      transition: width 0.12s linear;
-    }
+        .mushaf-inner-frame {
+            border: 1px solid var(--gold-primary);
+            position: relative;
+        }
 
-    .container {
-      max-width: 900px;
-      margin: 0 auto;
-      padding: 16px 16px 28px;
-    }
+        /* زخارف الزوايا الإسلامية */
+        .corner-ornament {
+            position: absolute;
+            width: 34px;
+            height: 34px;
+            color: var(--gold-dark);
+            pointer-events: none;
+            z-index: 5;
+        }
+        .corner-tl { top: 4px; left: 4px; }
+        .corner-tr { top: 4px; right: 4px; transform: scaleX(-1); }
+        .corner-bl { bottom: 4px; left: 4px; transform: scaleY(-1); }
+        .corner-br { bottom: 4px; right: 4px; transform: scale(-1, -1); }
 
-    .ayah-banner {
-      background: var(--quran-bg);
-      border: 1px solid var(--gold);
-      border-radius: 16px;
-      padding: 14px 18px;
-      text-align: center;
-      margin-bottom: 16px;
-    }
+        /* خط العنوان الرئيسي */
+        .ruqaa-title {
+            font-family: 'Aref Ruqaa', 'Amiri', serif;
+        }
 
-    .ayah-banner--closing {
-      margin-top: 6px;
-      margin-bottom: 0;
-    }
+        /* خط النص القرآني والأدعية */
+        .quran-text {
+            font-family: 'Amiri', 'Amiri Quran', serif;
+            font-size: var(--font-size-base);
+            line-height: 2.25;
+            text-align: justify;
+            text-justify: kashida;
+            word-spacing: 1px;
+        }
 
-    .ayah-banner-label {
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--gold);
-      margin-bottom: 6px;
-    }
+        /* ترويسة القسم المزخرفة */
+        .surah-header-banner {
+            background: linear-gradient(90deg, transparent 0%, var(--gold-light) 15%, var(--gold-light) 85%, transparent 100%);
+            border-top: 1.5px solid var(--gold-primary);
+            border-bottom: 1.5px solid var(--gold-primary);
+            position: relative;
+        }
 
-    .ayah-banner-text {
-      font-family: 'Amiri', serif;
-      font-size: calc(1.32rem * var(--font-scale));
-      line-height: 1.95;
-      color: var(--text-main);
-    }
+        /* زخرفة فواصل الآيات */
+        .ayah-end {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--verse-badge);
+            font-family: 'Amiri', serif;
+            font-size: 0.92em;
+            margin: 0 3px;
+            user-select: none;
+            white-space: nowrap;
+        }
 
-    /* الترويسة الرئيسية بدون قائمة علوية */
-    .hero {
-      background: linear-gradient(135deg, var(--emerald) 0%, #093226 100%);
-      color: #fffdf9;
-      border-radius: 22px;
-      padding: 32px 24px 28px;
-      text-align: center;
-      box-shadow: var(--shadow);
-      position: relative;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
+        /* تمييز أسماء الأدعية والتوجيهات بلون الحبر الذهبي الداكن داخل النص المتصل */
+        .rubric-text {
+            color: var(--gold-dark);
+            font-weight: 700;
+        }
 
-    .hero::before {
-      content: "۞";
-      position: absolute;
-      top: -18px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 96px;
-      opacity: 0.07;
-      pointer-events: none;
-    }
+        /* عداد صغير مدمج داخل السطر بجانب الذكر المكرر */
+        .inline-counter-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 1px 12px;
+            margin: 0 6px;
+            border-radius: 999px;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 0.62em;
+            font-weight: 700;
+            line-height: 1.5;
+            vertical-align: middle;
+            background-color: var(--inline-pill-bg);
+            color: var(--gold-dark);
+            border: 1.2px solid var(--gold-primary);
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.15s ease, background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+        }
+        .inline-counter-pill:hover {
+            background-color: var(--gold-dark);
+            border-color: var(--gold-dark);
+            color: #fff;
+        }
+        .inline-counter-pill:active {
+            transform: scale(0.92);
+        }
+        .inline-counter-pill.done {
+            background-color: var(--inline-pill-done);
+            border-color: var(--inline-pill-done);
+            color: #fff;
+        }
 
-    .hero h1 {
-      font-family: 'Amiri', serif;
-      font-size: clamp(2rem, 4.8vw, 3rem);
-      font-weight: 700;
-      line-height: 1.35;
-      margin: 0;
-    }
-
-    /* شريط إنجاز العدادات */
-    .progress-box {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 18px;
-      margin-top: 18px;
-      margin-bottom: 22px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .progress-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.9rem;
-      font-weight: 600;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 10px;
-      background: var(--bg-soft);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--emerald), var(--gold));
-      border-radius: 999px;
-      transition: width 0.35s ease;
-    }
-
-    /* تنسيق صفحة الكتاب الكريمي */
-    .book-page {
-      background-color: var(--bg-book);
-      border: 1px solid var(--book-border);
-      border-radius: 14px;
-      padding: 28px 26px;
-      box-shadow:
-        inset 0 0 0 5px var(--bg-book),
-        inset 0 0 0 6.5px var(--book-border),
-        0 10px 28px rgba(29, 43, 38, 0.08);
-      position: relative;
-      margin-bottom: 24px;
-    }
-
-    .book-page-header {
-      text-align: center;
-      padding-bottom: 14px;
-      margin-bottom: 20px;
-      border-bottom: 1px solid var(--book-border);
-    }
-
-    .book-chapter-title {
-      font-family: 'Amiri', serif;
-      font-size: calc(1.85rem * var(--font-scale));
-      font-weight: 700;
-      color: var(--emerald);
-      line-height: 1.4;
-    }
-
-    .book-prose {
-      font-family: 'Amiri', serif;
-      font-size: calc(1.52rem * var(--font-scale));
-      line-height: 2.15;
-      color: var(--text-main);
-      text-align: justify;
-    }
-
-    .book-prose p {
-      margin-bottom: 18px;
-    }
-
-    .book-prose p:last-child {
-      margin-bottom: 0;
-    }
-
-    .book-prose .book-subtitle {
-      font-family: 'Amiri', serif;
-      font-size: calc(1.45rem * var(--font-scale));
-      font-weight: 700;
-      color: var(--emerald);
-      margin: 14px 0 8px;
-    }
-
-    /* تمييز الآيات القرآنية بصرياً */
-    .quran-highlight {
-      background: var(--quran-bg);
-      padding: 2px 7px;
-      border-radius: 6px;
-      border-bottom: 1.5px solid var(--gold);
-    }
-
-    .book-divider {
-      text-align: center;
-      color: var(--gold);
-      font-size: 1.2rem;
-      letter-spacing: 8px;
-      margin: 16px 0;
-      user-select: none;
-    }
-
-    /* العدادات المدمجة داخل النصوص */
-    .inline-dhikr {
-      font-weight: 700;
-      color: var(--emerald);
-    }
-
-    .inline-counter, .inline-reset {
-      font-family: 'Cairo', sans-serif;
-      font-size: 0.62em;
-      line-height: 1.4;
-      border: 1.5px solid var(--emerald);
-      background: transparent;
-      color: var(--emerald);
-      border-radius: 999px;
-      padding: 4px 14px;
-      margin: 0 4px;
-      cursor: pointer;
-      vertical-align: middle;
-      white-space: nowrap;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      transition: all 0.15s ease;
-    }
-
-    .inline-counter:hover, .inline-reset:hover {
-      background: var(--emerald-soft);
-    }
-
-    .inline-counter.done {
-      background: var(--emerald);
-      color: #fff;
-    }
-
-    .inline-reset {
-      padding: 4px 10px;
-      margin-right: 0;
-      opacity: 0.75;
-    }
-
-    /* إشعار منبثق والأزرار العائمة */
-    .toast {
-      position: fixed;
-      bottom: 22px;
-      left: 50%;
-      transform: translateX(-50%) translateY(80px);
-      background: var(--emerald);
-      color: #fff;
-      padding: 10px 20px;
-      border-radius: 12px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-      opacity: 0;
-      transition: all 0.28s ease;
-      z-index: 999;
-      pointer-events: none;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    @media (max-width: 600px) {
-      .book-page {
-        padding: 20px 16px;
-      }
-    }
-  </style>
+        /* تأثير نبض خفيف عند النقر */
+        @keyframes tapPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+        .pulse-badge {
+            animation: tapPulse 0.2s ease-out;
+        }
+    </style>
 </head>
-<body>
-  <div class="top-scroll-bar" id="topScrollBar"></div>
+<body class="py-1 px-0.5 sm:py-2 sm:px-1">
 
-  <div class="container">
-    <section class="ayah-banner" aria-label="جملة استفتاحية">
-      <div class="ayah-banner-label">جملة استفتاحية</div>
-      <div class="ayah-banner-text">﴿وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ عَلَيْهِ تَوَكَّلْتُ وَإِلَيْهِ أُنِيبُ﴾</div>
-    </section>
+    <!-- صفحة المصحف المزخرفة الرئيسية (بعرض 99vw) -->
+    <main class="w-[99vw] max-w-[99vw] mx-auto mushaf-page rounded-xl p-0.5 sm:p-1">
+        <div class="mushaf-outer-frame rounded-lg p-0.5 sm:p-1">
+            <div class="mushaf-inner-frame rounded-md px-3 py-5 sm:px-6 sm:py-8">
+                
+                <!-- زخارف الزوايا الأربع -->
+                <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2 38V14C2 7.37258 7.37258 2 14 2H38M2 24C8.62742 24 14 18.6274 14 12V2M2 12H12V2"/>
+                    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+                </svg>
+                <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2 38V14C2 7.37258 7.37258 2 14 2H38M2 24C8.62742 24 14 18.6274 14 12V2M2 12H12V2"/>
+                    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+                </svg>
+                <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2 38V14C2 7.37258 7.37258 2 14 2H38M2 24C8.62742 24 14 18.6274 14 12V2M2 12H12V2"/>
+                    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+                </svg>
+                <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2 38V14C2 7.37258 7.37258 2 14 2H38M2 24C8.62742 24 14 18.6274 14 12V2M2 12H12V2"/>
+                    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+                </svg>
 
-    <!-- الترويسة الجمالية الزمردية بدون قائمة علوية -->
-    <header class="hero">
-      <h1>دعاء قبل طلوع الشمس وقبل غروبها</h1>
-    </header>
+                <!-- الترويسة الرئيسية والترويسة الفرعية -->
+                <header class="surah-header-banner py-3 px-4 mb-6 text-center rounded-md">
+                    <h1 class="ruqaa-title text-3xl sm:text-4xl font-bold text-[var(--gold-dark)]">
+                        ۞ أَدْعِيَةُ الصَّبَاحِ وَ الْمَسَاءِ ۞
+                    </h1>
+                    <p class="text-base sm:text-lg font-bold text-[var(--ink-muted)] mt-1">
+                        أدعية تقال قبل طلوع الشمس وقبل غروبها
+                    </p>
+                </header>
 
-    <!-- شريط إنجاز العدادات التفاعلية -->
-    <section class="progress-box" aria-label="تقدم العدادات التفاعلية">
-      <div class="progress-top">
-        <span>إنجاز العدادات التفاعلية</span>
-        <span id="progressStats">0 / 4 مكتمل</span>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="progressFill"></div>
-      </div>
-    </section>
+                <!-- النص المتصل الكامل كصفحة مصحف واحدة -->
+                <article class="quran-text text-[var(--ink-primary)]">
+                    <p>
+                        (وَقُل رَّبِّ أَعُوذُ بِكَ مِنْ هَمَزَاتِ الشَّيَاطِينِ <span class="ayah-end">۝</span> وَأَعُوذُ بِكَ رَبِّ أَن يَحْضُرُونِ) <span class="ayah-end">۞</span>
+                    </p>
 
-    <main id="wardContent">
-      <article class="book-page" id="page-dua">
-        <div class="book-page-header">
-          <h2 class="book-chapter-title">دعاء يقال قبل طلوع الشمس وقبل غروبها</h2>
+                    <p class="mt-3">
+                        <span class="rubric-text">دعاء سيدنا محمد بن واسع :</span> (اللهم إنك سلطت علينا عدوا من غيرنا بصيرا بعيوبنا مطلعا على عوراتنا يرانا هو وقبيله من حيث لا نراهم, اللهم يأسه منا كما يأسته من رحمتك، وقنطه منا كما قنطته من عفوك, وباعد بيننا وبينه كما باعدت بينه وبين جنتك) <span class="ayah-end">۞</span>
+                    </p>
+
+                    <p class="mt-3">
+                        <span class="rubric-text">دعاء سيدنا الخضر عليه السلام :</span> (بسم الله ما شاء الله لا يسوق الخير إلا الله بسم الله ما شاء الله لا يصرف السوء إلا الله بسم الله ما شاء الله ما كان من نعمة فمن الله بسم الله والحمد لله محمد رسول الله لا قوة إلا بالله بسم الله على ديني ونفسي بسم الله على أهلي ومالي بسم الله على كل شيء اعطانيه ربي بسم الله خير الأسماء بسم الله رب الأرض والسماء بسم الله الذي لا يضر مع اسمه داء، بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم بسم الله افتتحت وبالله اختتمت وعلى الله توكلت، لا قوة إلا بالله الله أكبر) <span class="ayah-end">۞</span>
+                    </p>
+
+                    <p class="mt-3">
+                        (يا حي يا قيوم برحمتك أستغيث أصلح لي شأني كله ولا تكلني إلى نفسي طرفة عين ) <span class="ayah-end">۞</span>
+                    </p>
+
+                    <p class="mt-3">
+                        ﴿وَمَنْ يَتَّقِ اللَّهَ يَجْعَلْ لَهُ مَخْرَجًا <span class="ayah-end">۝</span> وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ وَمَنْ يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ إِنَّ اللَّهَ بَالِغُ أَمْرِهِ قَدْ جَعَلَ اللَّهُ لِكُلِّ شَيْءٍ قَدْرًا﴾
+                        <button type="button" id="pill-1" onclick="incrementCounter(1)" class="inline-counter-pill" title="انقر للعدّ">
+                            <span id="badge-1">٠ / ٧</span>
+                        </button>
+                        ( حَسْبُنَا اللَّهُ سَيُؤْتِينَا اللَّهُ مِن فَضْلِهِ وَرَسُولُهُ إِنَّا إِلَى اللَّهِ رَاغِبُونَ )
+                        <button type="button" id="pill-2" onclick="incrementCounter(2)" class="inline-counter-pill" title="انقر للعدّ">
+                            <span id="badge-2">٠ / ٧</span>
+                        </button> <span class="ayah-end">۞</span>
+                    </p>
+
+                    <p class="mt-3">
+                        (اللهم اغفر لي ذنبي، ووسع لي في داري، وبارك لي في رزقي) <span class="ayah-end">۞</span>
+                    </p>
+
+                    <p class="mt-3">
+                        (اللهم إني أقسم عليك بحبيبك سيدنا محمد أن تصلي عليه بقدر حبك فيه، و بجاهه عندك فرج عنا ما نحن فيه وبقدرك له اقدر لنا ما نبتقيه وبسره إليك وسيره لك حقق لنا ما نرتجيه مع تمام الستر واللطف فى كل ما نبتقيه ونتقيه وصل اللهم وسلم على سيدنا وحبيبنا محمد وعلى آله وصحبه وتابعيه فى كل لمحة و نفس الى مالانهاية له ليوم يقوم الناس فيه) <span class="ayah-end">۞</span>
+                    </p>
+
+                    <p class="mt-3">
+                        (﴿وَٱلضُّحَىٰ <span class="ayah-end">﴿١﴾</span> وَٱلَّيۡلِ إِذَا سَجَىٰ <span class="ayah-end">﴿٢﴾</span> مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ <span class="ayah-end">﴿٣﴾</span> وَلَلۡأٓخِرَةُ خَيۡرٞ لَّكَ مِنَ ٱلۡأُولَىٰ <span class="ayah-end">﴿٤﴾</span> وَلَسَوۡفَ يُعۡطِيكَ رَبُّكَ فَتَرۡضَىٰٓ <span class="ayah-end">﴿٥﴾</span> أَلَمۡ يَجِدۡكَ يَتِيمٗا فَـَٔاوَىٰ <span class="ayah-end">﴿٦﴾</span> وَوَجَدَكَ ضَآلّٗا فَهَدَىٰ <span class="ayah-end">﴿٧﴾</span> وَوَجَدَكَ عَآئِلٗا فَأَغۡنَىٰ <span class="ayah-end">﴿٨﴾</span> فَأَمَّا ٱلۡيَتِيمَ فَلَا تَقۡهَرۡ <span class="ayah-end">﴿٩﴾</span> وَأَمَّا ٱلسَّآئِلَ فَلَا تَنۡهَرۡ <span class="ayah-end">﴿١٠﴾</span> وَأَمَّا بِنِعۡمَةِ رَبِّكَ فَحَدِّثۡ <span class="ayah-end">﴿١١﴾</span>﴾)
+                        <button type="button" id="pill-3" onclick="incrementCounter(3)" class="inline-counter-pill" title="انقر للعدّ">
+                            <span id="badge-3">٠ / ٧</span>
+                        </button> <span class="ayah-end">۞</span>
+                    </p>
+
+                    <p class="mt-3">
+                        (اللهم إن كان رزقي في السماء فأنزله، وإن كان في الأرض فأخرجه، وإن كان بعيداً فقربه، وإن كان قريباً فيسره، وإن كان قليلاً فكثره، وإن كان كثيراً فبارك لي فيه و باعد بيني و بين الحرام كما باعدت بين المشرق و المغرب) <span class="ayah-end">۞</span>
+                    </p>
+
+                    <p class="mt-3">
+                        (أعوذ بوجه الله العظيم الذي ليس شيئ أعظم منه وبكلمات الله التامات التي لا يجاوزهن بر ولا فاجر، وبأسماء الله الحسنى كلها ما علمت منها وما لم أعلم من شر ما خلق وذرأ وبرأ، ومن شر كل دابة هو آخذ بناصيتها، إن ربي على صراط مستقيم) <span class="ayah-end">۞</span>
+                    </p>
+
+                    <p class="mt-3">
+                        (اللَّهُمَّ أَنْتَ رَبِّي، لَا إِلَهَ إِلَّا أَنْتَ، عَلَيْكَ تَوَكَّلْتُ، وَأَنْتَ رَبُّ الْعَرْشِ الْعَظِيمِ، مَا شَاءَ اللَّهُ كَانَ، وَمَا لَمْ يَشَأْ لَمْ يَكُنْ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ الْعَلِيِّ الْعَظِيمِ، أَعْلَمُ أَنَّ اللَّهَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، وَأَنَّ اللَّهَ قَدْ أَحَاطَ بِكُلِّ شَيْءٍ عِلْمًا، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ كُلِّ دَابَّةٍ أَنْتَ آخِذٌ بِنَاصِيَتِهَا، إِنَّ رَبِّي عَلَى صِرَاطٍ مُسْتَقِيمٍ) <span class="ayah-end">۞</span>
+                    </p>
+
+                    <p class="mt-3">
+                        (اللهم إليك أشكو ضعف قوتي، وقلة حيلتي، وهواني على الناس، يا أرحم الراحمين، أنت رب المستضعفين، وأنت ربي، إلى من تكلني، إلى بعيد يتجهمني، أم إلى عدو ملكته أمري، إن لم يكن بك غضب علي فلا أبالي، ولكن عافيتك هي أوسع لي، أعوذ بنور وجهك الذي أشرقت له الظلمات، وصلح عليه أمر الدنيا والآخرة، من أن تنزل بي غضبك، أو يحل علي سخطك، لك العتبى حتى ترضى، ولا حول ولا قوة إلا بك). <span class="ayah-end">۞</span>
+                    </p>
+
+                    <p class="mt-3">
+                        (اللهم لك الحمد هديتني من الضلاله فلامكرم لمن اهنت ولامهين لمن اكرمت ولامعز لمن اذللت ولامذل لمن اعززت ولاناصر لمن خذلت ولاخاذل لمن نصرت ولامعطي لمن منعت ولامانع لمن اعطيت ولا رازق لمن حرمت ولاحارم لمن رزقت ولا رافع لمن خفضت ولاخافض لمن رفعت ولا خارق لمن سترت ولاساتر لمن خرقت ولامقرب لما بعدت ولا مبعد لما قاربت) <span class="ayah-end">۞</span>
+                    </p>
+
+                    <p class="mt-3">
+                        (اللهم اقذف في قلبي رجاءك واقطع رجائي عمن سواك حتى لا أرجوا أحدا غيرك اللهم وما ضعفت عنه قوتي وقصر عنه عملي ولم تنته إليه رغبتي . ولم تبلغه مسألتي ولم يجر على لساني ولم يخطر على بالي مما أعطيته أحدا من الأولين والآخرين من اليقين فخصني به يارب العالمين) <span class="ayah-end">۞</span>
+                    </p>
+
+                    <p class="mt-3">
+                        (اللهم إن في تدبيرك ما يغني عن الحيل، وفي كرمك ما هو فوق الأمل، وفي حلمك ما يسد الخلل، وفي عفوك ما يمحو الزلل، اللهم فبقوة تدبيرك، وعظيم عفوك، وسعة حلمك، وفيض كرمك، أسألك أن تدبرني وذريتي بأحسن التدابير، وتلطف بنا، وتنجينا من ما يخيفنا ويهمنا، اللهم لا نضام وأنت حسبنا، ولا نفتقر وأنت ربنا، فاصلح لنا شأننا كله، ولا تكلنا إلى أنفسنا طرفة عين)
+                        <button type="button" id="pill-4" onclick="incrementCounter(4)" class="inline-counter-pill" title="انقر للعدّ">
+                            <span id="badge-4">٠ / ٣</span>
+                        </button>
+                    </p>
+                </article>
+
+                <!-- زخرفة ختام الصفحة -->
+                <footer class="mt-8 pt-3 border-t border-[var(--gold-primary)]/40 text-center">
+                    <span class="text-sm text-[var(--gold-dark)]">✦ ۞ ✦</span>
+                </footer>
+            </div>
         </div>
-        <div class="book-prose">
-          <p><span class="quran-highlight">(وَقُل رَّبِّ أَعُوذُ بِكَ مِنْ هَمَزَاتِ الشَّيَاطِينِ ۝ وَأَعُوذُ بِكَ رَبِّ أَن يَحْضُرُونِ)</span></p>
-
-          <p><span class="inline-dhikr">دعاء سيدنا محمد بن واسع :</span> (اللهم إنك سلطت علينا عدوا من غيرنا بصيرا بعيوبنا مطلعا على عوراتنا يرانا هو وقبيله من حيث لا نراهم, اللهم يأسه منا كما يأسته من رحمتك، وقنطه منا كما قنطته من عفوك, وباعد بيننا وبينه كما باعدت بينه وبين جنتك)</p>
-
-          <p class="book-subtitle">دعاء سيدنا الخضر عليه السلام:</p>
-          <p>(بسم الله ما شاء الله لا يسوق الخير إلا الله بسم الله ما شاء الله لا يصرف السوء إلا الله بسم الله ما شاء الله ما كان من نعمة فمن الله بسم الله والحمد لله محمد رسول الله لا قوة إلا بالله بسم الله على ديني ونفسي بسم الله على أهلي ومالي بسم الله على كل شيء اعطانيه ربي بسم الله خير الأسماء بسم الله رب الأرض والسماء بسم الله الذي لا يضر مع اسمه داء، بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم بسم الله افتتحت وبالله اختتمت وعلى الله توكلت، لا قوة إلا بالله الله أكبر)</p>
-
-          <p>(يا حي يا قيوم برحمتك أستغيث أصلح لي شأني كله ولا تكلني إلى نفسي طرفة عين )</p>
-
-          <p><span class="inline-dhikr quran-highlight">﴿وَمَنْ يَتَّقِ اللَّهَ يَجْعَلْ لَهُ مَخْرَجًا ۝ وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ وَمَنْ يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ إِنَّ اللَّهَ بَالِغُ أَمْرِهِ قَدْ جَعَلَ اللَّهُ لِكُلِّ شَيْءٍ قَدْرًا﴾</span> <button class="inline-counter" type="button" data-key="dua1" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="dua1" title="إعادة ضبط العداد">↺</button></p>
-
-          <p><span class="inline-dhikr quran-highlight">( حَسْبُنَا اللَّهُ سَيُؤْتِينَا اللَّهُ مِن فَضْلِهِ وَرَسُولُهُ إِنَّا إِلَى اللَّهِ رَاغِبُونَ )</span> <button class="inline-counter" type="button" data-key="dua2" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="dua2" title="إعادة ضبط العداد">↺</button></p>
-
-          <p>(اللهم اغفر لي ذنبي، ووسع لي في داري، وبارك لي في رزقي)</p>
-
-          <p>(اللهم إني أقسم عليك بحبيبك سيدنا محمد أن تصلي عليه بقدر حبك فيه، و بجاهه عندك فرج عنا ما نحن فيه وبقدرك له اقدر لنا ما نبتقيه وبسره إليك وسيره لك حقق لنا ما نرتجيه مع تمام الستر واللطف فى كل ما نبتقيه ونتقيه وصل اللهم وسلم على سيدنا وحبيبنا محمد وعلى آله وصحبه وتابعيه فى كل لمحة و نفس الى مالانهاية له ليوم يقوم الناس فيه)</p>
-
-          <p><span class="inline-dhikr quran-highlight">(﴿وَٱلضُّحَىٰ (1) وَٱلَّيۡلِ إِذَا سَجَىٰ (2) مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ (3) وَلَلۡأٓخِرَةُ خَيۡرٞ لَّكَ مِنَ ٱلۡأُولَىٰ (4) وَلَسَوۡفَ يُعۡطِيكَ رَبُّكَ فَتَرۡضَىٰٓ (5) أَلَمۡ يَجِدۡكَ يَتِيمٗا فَـَٔاوَىٰ (6) وَوَجَدَكَ ضَآلّٗا فَهَدَىٰ (7) وَوَجَدَكَ عَآئِلٗا فَأَغۡنَىٰ (8) فَأَمَّا ٱلۡيَتِيمَ فَلَا تَقۡهَرۡ (9) وَأَمَّا ٱلسَّآئِلَ فَلَا تَنۡهَرۡ (10) وَأَمَّا بِنِعۡمَةِ رَبِّكَ فَحَدِّثۡ (11)﴾)</span> <button class="inline-counter" type="button" data-key="dua3" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="dua3" title="إعادة ضبط العداد">↺</button></p>
-
-          <p>(اللهم إن كان رزقي في السماء فأنزله، وإن كان في الأرض فأخرجه، وإن كان بعيداً فقربه، وإن كان قريباً فيسره، وإن كان قليلاً فكثره، وإن كان كثيراً فبارك لي فيه و باعد بيني و بين الحرام كما باعدت بين المشرق و المغرب)</p>
-
-          <p>(أعوذ بوجه الله العظيم الذي ليس شيئ أعظم منه وبكلمات الله التامات التي لا يجاوزهن بر ولا فاجر، وبأسماء الله الحسنى كلها ما علمت منها وما لم أعلم من شر ما خلق وذرأ وبرأ، ومن شر كل دابة هو آخذ بناصيتها، إن ربي على صراط مستقيم)</p>
-
-          <p>(اللَّهُمَّ أَنْتَ رَبِّي، لَا إِلَهَ إِلَّا أَنْتَ، عَلَيْكَ تَوَكَّلْتُ، وَأَنْتَ رَبُّ الْعَرْشِ الْعَظِيمِ، مَا شَاءَ اللَّهُ كَانَ، وَمَا لَمْ يَشَأْ لَمْ يَكُنْ، لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ الْعَلِيِّ الْعَظِيمِ، أَعْلَمُ أَنَّ اللَّهَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، وَأَنَّ اللَّهَ قَدْ أَحَاطَ بِكُلِّ شَيْءٍ عِلْمًا، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ كُلِّ دَابَّةٍ أَنْتَ آخِذٌ بِنَاصِيَتِهَا، إِنَّ رَبِّي عَلَى صِرَاطٍ مُسْتَقِيمٍ)</p>
-
-          <p>(اللهم إليك أشكو ضعف قوتي، وقلة حيلتي، وهواني على الناس، يا أرحم الراحمين، أنت رب المستضعفين، وأنت ربي، إلى من تكلني، إلى بعيد يتجهمني، أم إلى عدو ملكته أمري، إن لم يكن بك غضب علي فلا أبالي، ولكن عافيتك هي أوسع لي، أعوذ بنور وجهك الذي أشرقت له الظلمات، وصلح عليه أمر الدنيا والآخرة، من أن تنزل بي غضبك، أو يحل علي سخطك، لك العتبى حتى ترضى، ولا حول ولا قوة إلا بك).</p>
-
-          <p>(اللهم لك الحمد هديتني من الضلاله فلامكرم لمن اهنت ولامهين لمن اكرمت ولامعز لمن اذللت ولامذل لمن اعززت ولاناصر لمن خذلت ولاخاذل لمن نصرت ولامعطي لمن منعت ولامانع لمن اعطيت ولا رازق لمن حرمت ولاحارم لمن رزقت ولا رافع لمن خفضت ولاخافض لمن رفعت ولا خارق لمن سترت ولاساتر لمن خرقت ولامقرب لما بعدت ولا مبعد لما قاربت)</p>
-
-          <p>(اللهم اقذف في قلبي رجاءك واقطع رجائي عمن سواك حتى لا أرجوا أحدا غيرك اللهم وما ضعفت عنه قوتي وقصر عنه عملي ولم تنته إليه رغبتي . ولم تبلغه مسألتي ولم يجر على لساني ولم يخطر على بالي مما أعطيته أحدا من الأولين والآخرين من اليقين فخصني به يارب العالمين)</p>
-
-          <p><span class="inline-dhikr">(اللهم إن في تدبيرك ما يغني عن الحيل، وفي كرمك ما هو فوق الأمل، وفي حلمك ما يسد الخلل، وفي عفوك ما يمحو الزلل، اللهم فبقوة تدبيرك، وعظيم عفوك، وسعة حلمك، وفيض كرمك، أسألك أن تدبرني وذريتي بأحسن التدابير، وتلطف بنا، وتنجينا من ما يخيفنا ويهمنا، اللهم لا نضام وأنت حسبنا، ولا نفتقر وأنت ربنا، فاصلح لنا شأننا كله، ولا تكلنا إلى أنفسنا طرفة عين)</span> <button class="inline-counter" type="button" data-key="dua4" data-repeat="3" title="اضغط للتسبيح">0 / 3</button><button class="inline-reset" type="button" data-key="dua4" title="إعادة ضبط العداد">↺</button></p>
-        </div>
-      </article>
     </main>
 
-    <section class="ayah-banner ayah-banner--closing" aria-label="جملة ختامية">
-      <div class="ayah-banner-label">جملة ختامية</div>
-      <div class="ayah-banner-text">﴿الْحَمْدُ لِلَّهِ الَّذِي هَدَانَا لِهَذَا وَمَا كُنَّا لِنَهْتَدِيَ لَوْلا أَنْ هَدَانَا اللَّهُ﴾</div>
-    </section>
-  </div>
+    <script>
+        // تعريف الأهداف لكل عداد مدمج داخل السطر
+        const targets = {
+            1: 7, // وَمَنْ يَتَّقِ اللَّهَ يَجْعَلْ لَهُ مَخْرَجًا... (٧)
+            2: 7, // حَسْبُنَا اللَّهُ سَيُؤْتِينَا اللَّهُ مِن فَضْلِهِ... (٧)
+            3: 7, // سورة الضحى (٧)
+            4: 3  // اللهم إن في تدبيرك ما يغني عن الحيل... (٣)
+        };
 
-  <div class="toast" id="toast"></div>
+        // تحويل الأرقام إلى أرقام عربية مشرقية (٠١٢٣٤٥٦٧٨٩)
+        function toArabicDigits(num) {
+            return String(num).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+        }
 
-  <script>
-    // مفتاح التخزين المحلي المستقل لحالة الواجهة والعدادات
-    const STORAGE_KEY = "dua_sunrise_sunset_interactive_v1";
-    const TASHKEEL_REGEX = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g;
-    let appControlledTheme = false;
-
-    // الكشف التلقائي عن سمة النظام (ليلي / نهاري)
-    function detectSystemTheme() {
-      if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-        return "dark";
-      }
-      return "light";
-    }
-
-    let state = {
-      theme: detectSystemTheme(),
-      counts: {}
-    };
-
-    // تهيئة حالة العدادات مصفّرة عند كل دخول
-    function loadState() {
-      state.theme = detectSystemTheme();
-      state.counts = {};
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch (e) {
-        // تجاهل أخطاء التخزين
-      }
-    }
-
-    // حفظ مؤقت خلال الجلسة فقط دون استبقائها بعد الخروج
-    function saveState() {
-      // تظل العدادات لجلسة القراءة الحالية وتُصفَّر تلقائياً عند الخروج
-    }
-
-    window.resetAppCounters = function() {
-      state.counts = {};
-      renderInlineCounters();
-    };
-
-    // إظهار رسالة تنبيه قصيرة
-    function showToast(msg) {
-      const toast = document.getElementById("toast");
-      toast.textContent = msg;
-      toast.classList.add("show");
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => toast.classList.remove("show"), 2200);
-    }
-
-    // تطبيق الوضع اللوني للنظام
-    function applySystemTheme() {
-      if (appControlledTheme) return;
-      state.theme = detectSystemTheme();
-      document.documentElement.setAttribute("data-theme", state.theme);
-    }
-
-    window.setAppTheme = function(theme) {
-      appControlledTheme = true;
-      state.theme = theme === "dark" ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", state.theme);
-    };
-
-    window.setAppFontScale = function(scale) {
-      const numeric = Number(scale);
-      if (!Number.isNaN(numeric) && numeric > 0) {
-        document.documentElement.style.setProperty("--font-scale", String(numeric));
-      }
-    };
-
-    window.setAppShowTashkeel = function(show) {
-      const targets = document.querySelectorAll("#page-dua .book-chapter-title, #page-dua .book-prose");
-      targets.forEach(root => {
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-          acceptNode(node) {
-            if (node.parentElement && node.parentElement.closest(".inline-counter, .inline-reset")) {
-              return NodeFilter.FILTER_REJECT;
-            }
-            return NodeFilter.FILTER_ACCEPT;
-          }
+        // العدادات محفوظة في الذاكرة المؤقتة فقط وتُصفَّر تلقائياً عند مغادرة الصفحة أو إعادة فتحها
+        const createEmptyCounts = () => ({
+            1: 0, 2: 0, 3: 0, 4: 0
         });
-        let current;
-        while ((current = walker.nextNode())) {
-          if (typeof current._origText !== "string") {
-            current._origText = current.nodeValue;
-          }
-          current.nodeValue = show ? current._origText : current._origText.replace(TASHKEEL_REGEX, "");
+
+        let counts = createEmptyCounts();
+
+        // صوت نقرة سبحة ناعمة عبر Tone.js
+        let clickSynth = null;
+        let completeSynth = null;
+
+        function playTapSound(isComplete = false) {
+            try {
+                if (typeof Tone === 'undefined') return;
+                if (Tone.context.state !== 'running') Tone.start();
+                if (!clickSynth) {
+                    clickSynth = new Tone.MembraneSynth({
+                        pitchDecay: 0.015,
+                        octaves: 2,
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.02 }
+                    }).toDestination();
+                    clickSynth.volume.value = -15;
+
+                    completeSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.02, decay: 0.25, sustain: 0.1, release: 0.5 }
+                    }).toDestination();
+                    completeSynth.volume.value = -13;
+                }
+                if (isComplete) {
+                    completeSynth.triggerAttackRelease(["C5", "E5", "G5"], "8n");
+                } else {
+                    clickSynth.triggerAttackRelease("G3", "32n");
+                }
+            } catch (e) {}
         }
-      });
-    };
 
-    // الاستماع لتغير سمة النظام تلقائياً
-    if (window.matchMedia) {
-      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-      const handleThemeChange = () => applySystemTheme();
-      if (mediaQuery.addEventListener) {
-        mediaQuery.addEventListener("change", handleThemeChange);
-      } else if (mediaQuery.addListener) {
-        mediaQuery.addListener(handleThemeChange);
-      }
-    }
-
-    // تحديث شريط الإنجاز الكلي للعدادات التفاعلية
-    function updateProgress() {
-      const counters = document.querySelectorAll(".inline-counter");
-      let completedCount = 0;
-      counters.forEach(btn => {
-        if ((state.counts[btn.dataset.key] || 0) >= Number(btn.dataset.repeat)) {
-          completedCount++;
+        function resetAllCountersAutomatically() {
+            counts = createEmptyCounts();
+            renderAllCounters();
         }
-      });
-      const total = counters.length;
-      const pct = total ? Math.round((completedCount / total) * 100) : 0;
-      document.getElementById("progressStats").textContent = `${completedCount} / ${total} مكتمل (${pct}%)`;
-      document.getElementById("progressFill").style.width = `${pct}%`;
-    }
 
-    // تحديث عرض الأزرار المدمجة للعدادات
-    function renderInlineCounters() {
-      document.querySelectorAll(".inline-counter").forEach(btn => {
-        const rep = Number(btn.dataset.repeat);
-        const cur = Math.min(rep, state.counts[btn.dataset.key] || 0);
-        const done = cur >= rep;
-        btn.textContent = (done ? "✓ " : "") + cur + " / " + rep;
-        btn.classList.toggle("done", done);
-      });
-      updateProgress();
-    }
+        function incrementCounter(id) {
+            const target = targets[id];
+            if (!target) return;
 
-    // معالجة النقرات على العدادات وأزرار إعادة الضبط
-    document.addEventListener("click", (e) => {
-      const inc = e.target.closest(".inline-counter");
-      if (inc) {
-        const key = inc.dataset.key;
-        const rep = Number(inc.dataset.repeat);
-        const cur = state.counts[key] || 0;
-        if (cur < rep) {
-          state.counts[key] = cur + 1;
-          saveState();
-          renderInlineCounters();
-          if (cur + 1 === rep) showToast("أتممتَ العدد");
+            let current = counts[id] || 0;
+            if (current < target) {
+                current++;
+                counts[id] = current;
+                const justCompleted = (current === target);
+
+                if (navigator.vibrate) {
+                    navigator.vibrate(justCompleted ? [35, 25, 50] : 16);
+                }
+                playTapSound(justCompleted);
+            } else {
+                playTapSound(false);
+            }
+
+            renderAllCounters();
+
+            const pill = document.getElementById(`pill-${id}`);
+            if (pill) {
+                pill.classList.remove('pulse-badge');
+                void pill.offsetWidth;
+                pill.classList.add('pulse-badge');
+            }
         }
-        return;
-      }
 
-      const rst = e.target.closest(".inline-reset");
-      if (rst) {
-        state.counts[rst.dataset.key] = 0;
-        saveState();
-        renderInlineCounters();
-      }
-    });
+        function renderAllCounters() {
+            Object.keys(targets).forEach(key => {
+                const id = Number(key);
+                const target = targets[id];
+                const count = counts[id] || 0;
+                const isDone = count >= target;
 
-    // شريط التمرير العلوي
-    const topScrollBar = document.getElementById("topScrollBar");
+                const pill = document.getElementById(`pill-${id}`);
+                const badge = document.getElementById(`badge-${id}`);
 
-    window.addEventListener("scroll", () => {
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const scrolled = docHeight > 0 ? Math.min(100, Math.round((window.scrollY / docHeight) * 100)) : 0;
-      topScrollBar.style.width = `${scrolled}%`;
-    }, { passive: true });
+                if (pill && badge) {
+                    badge.textContent = isDone
+                        ? `✓ ${toArabicDigits(target)}`
+                        : `${toArabicDigits(count)} / ${toArabicDigits(target)}`;
+                    pill.classList.toggle('done', isDone);
+                }
+            });
+        }
 
-    // تهيئة الواجهة عند التحميل
-    loadState();
-    applySystemTheme();
-    renderInlineCounters();
-  </script>
+        window.addEventListener('DOMContentLoaded', resetAllCountersAutomatically);
+        window.addEventListener('pagehide', resetAllCountersAutomatically);
+        window.addEventListener('beforeunload', resetAllCountersAutomatically);
+        window.addEventListener('pageshow', resetAllCountersAutomatically);
+    </script>
 </body>
 </html>

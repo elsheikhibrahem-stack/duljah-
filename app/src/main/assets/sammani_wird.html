@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>الورد السماني</title>
+    
+    <!-- استدعاء خطوط عربية أصيلة تحاكي خط المصحف والنسخ العتيق -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Scheherazade+New:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- استدعاء Tailwind CSS للتنسيق المتجاوب -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- استدعاء مكتبة Tone.js لتوليد أصوات نقر لطيفة بدون روابط خارجية -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        :root {
+            --bg-outer: #2A1E17;
+            --paper-bg-top: #F8F1E1;
+            --paper-bg-mid: #F5ECD7;
+            --paper-bg-bot: #F2E7CE;
+            --paper-edge: #E5D4B3;
+            --ink-primary: #23180D;
+            --ink-secondary: #5C4332;
+            --ink-muted: #6B5335;
+            --gold-primary: #C8A96E;
+            --gold-dark: #8C5A19;
+            --gold-light: rgba(200, 169, 110, 0.16);
+            --inline-pill-bg: #EDE0C4;
+            --inline-pill-done: #1E5631;
+            --verse-badge: #8C5A19;
+            --shadow-color: rgba(20, 12, 6, 0.45);
+            --font-size-base: 1.55rem;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-outer);
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(200, 169, 110, 0.12) 0%, transparent 70%),
+                repeating-linear-gradient(45deg, rgba(0,0,0,0.04) 0px, rgba(0,0,0,0.04) 2px, transparent 2px, transparent 8px);
+            color: var(--ink-primary);
+            font-family: 'Scheherazade New', 'Amiri', serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            /* إخفاء شريط التمرير ليتسع مكانه للصفحة مع بقاء التمرير سلساً */
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+            width: 0;
+            height: 0;
+        }
+
+        /* حاوية صفحة المصحف الرئيسية */
+        .mushaf-page {
+            background: linear-gradient(180deg, var(--paper-bg-top) 0%, var(--paper-bg-mid) 50%, var(--paper-bg-bot) 100%);
+            background-image: 
+                radial-gradient(ellipse at center, transparent 58%, var(--paper-edge) 100%),
+                linear-gradient(180deg, var(--paper-bg-top) 0%, var(--paper-bg-mid) 50%, var(--paper-bg-bot) 100%);
+            box-shadow: 
+                0 20px 50px var(--shadow-color),
+                inset 0 0 40px rgba(140, 90, 25, 0.14);
+            position: relative;
+        }
+
+        /* الإطار الزخرفي المزدوج للمصحف */
+        .mushaf-outer-frame {
+            border: 3px double var(--gold-primary);
+            outline: 1px solid var(--gold-dark);
+            outline-offset: -7px;
+            position: relative;
+        }
+
+        .mushaf-inner-frame {
+            border: 1px solid var(--gold-primary);
+            position: relative;
+        }
+
+        /* زخارف الزوايا الإسلامية */
+        .corner-ornament {
+            position: absolute;
+            width: 34px;
+            height: 34px;
+            color: var(--gold-dark);
+            pointer-events: none;
+            z-index: 5;
+        }
+        .corner-tl { top: 4px; left: 4px; }
+        .corner-tr { top: 4px; right: 4px; transform: scaleX(-1); }
+        .corner-bl { bottom: 4px; left: 4px; transform: scaleY(-1); }
+        .corner-br { bottom: 4px; right: 4px; transform: scale(-1, -1); }
+
+        /* خط العنوان الرئيسي */
+        .ruqaa-title {
+            font-family: 'Aref Ruqaa', 'Amiri', serif;
+        }
+
+        /* خط النص القرآني والأذكار */
+        .quran-text {
+            font-family: 'Scheherazade New', 'Amiri Quran', 'Amiri', serif;
+            font-size: var(--font-size-base);
+            line-height: 2.25;
+            text-align: justify;
+            text-justify: kashida;
+            word-spacing: 1px;
+        }
+
+        /* ترويسة السورة / القسم المزخرفة */
+        .surah-header-banner {
+            background: linear-gradient(90deg, transparent 0%, var(--gold-light) 15%, var(--gold-light) 85%, transparent 100%);
+            border-top: 1.5px solid var(--gold-primary);
+            border-bottom: 1.5px solid var(--gold-primary);
+            position: relative;
+        }
+
+        /* زخرفة فواصل الآيات */
+        .ayah-end {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--verse-badge);
+            font-family: 'Amiri', serif;
+            font-size: 0.92em;
+            margin: 0 3px;
+            user-select: none;
+            white-space: nowrap;
+        }
+
+        /* تمييز الجمل التوجيهية بلون الحبر الذهبي الداكن داخل النص المتصل */
+        .rubric-text {
+            color: var(--gold-dark);
+            font-weight: 700;
+        }
+
+        /* تنبيه/مقدمة هامشية أنيقة بأسلوب المصحف */
+        .mushaf-intro-note {
+            background-color: rgba(200, 169, 110, 0.13);
+            border-right: 3px solid var(--gold-dark);
+            border-left: 3px solid var(--gold-dark);
+            color: var(--ink-muted);
+            font-family: 'Amiri', 'Scheherazade New', serif;
+            font-size: 0.86em;
+            line-height: 1.95;
+            text-align: justify;
+        }
+
+        /* عداد صغير مدمج داخل السطر بجانب الذكر المكرر */
+        .inline-counter-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 1px 11px;
+            margin: 0 5px;
+            border-radius: 999px;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 0.62em;
+            font-weight: 700;
+            line-height: 1.5;
+            vertical-align: middle;
+            background-color: var(--inline-pill-bg);
+            color: var(--gold-dark);
+            border: 1.2px solid var(--gold-primary);
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.15s ease, background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+        }
+        .inline-counter-pill:hover {
+            background-color: var(--gold-dark);
+            border-color: var(--gold-dark);
+            color: #fff;
+        }
+        .inline-counter-pill:active {
+            transform: scale(0.92);
+        }
+        .inline-counter-pill.done {
+            background-color: var(--inline-pill-done);
+            border-color: var(--inline-pill-done);
+            color: #fff;
+        }
+
+        /* تأثير نبض خفيف عند النقر */
+        @keyframes tapPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+        .pulse-badge {
+            animation: tapPulse 0.2s ease-out;
+        }
+    </style>
+</head>
+<body class="py-1 px-0.5 sm:py-2 sm:px-1">
+
+    <!-- صفحة المصحف المزخرفة الرئيسية (بعرض كامل للشاشة ~99vw) -->
+    <main class="w-[99vw] max-w-[99vw] mx-auto mushaf-page rounded-xl p-0.5 sm:p-1">
+        <div class="mushaf-outer-frame rounded-lg p-0.5 sm:p-1">
+            <div class="mushaf-inner-frame rounded-md px-3 py-5 sm:px-6 sm:py-8">
+                
+                <!-- زخارف الزوايا الأربع -->
+                <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2 38V14C2 7.37258 7.37258 2 14 2H38M2 24C8.62742 24 14 18.6274 14 12V2M2 12H12V2"/>
+                    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+                </svg>
+                <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2 38V14C2 7.37258 7.37258 2 14 2H38M2 24C8.62742 24 14 18.6274 14 12V2M2 12H12V2"/>
+                    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+                </svg>
+                <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2 38V14C2 7.37258 7.37258 2 14 2H38M2 24C8.62742 24 14 18.6274 14 12V2M2 12H12V2"/>
+                    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+                </svg>
+                <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2 38V14C2 7.37258 7.37258 2 14 2H38M2 24C8.62742 24 14 18.6274 14 12V2M2 12H12V2"/>
+                    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+                </svg>
+
+                <!-- ترويسة الصفحة الافتتاحية -->
+                <header class="text-center mb-5 pt-2 pb-3 border-b border-[var(--gold-primary)]/50">
+                    <h1 class="ruqaa-title text-3xl sm:text-4xl font-bold text-[var(--ink-primary)]">الْوِرْدُ السَّمَّانِيُّ</h1>
+                </header>
+
+                <!-- النص المتصل الكامل كصفحة مصحف مترابطة -->
+                <article class="quran-text text-[var(--ink-primary)]">
+
+                    <!-- القسم الأول: راتب السعادة -->
+                    <div class="surah-header-banner py-2 px-4 mb-5 text-center rounded-md">
+                        <div class="ruqaa-title text-2xl sm:text-3xl font-bold text-[var(--gold-dark)]">
+                            ۞ رَاتِبُ السَّعَادَةِ ۞
+                        </div>
+                        <div class="text-base sm:text-lg font-semibold text-[var(--ink-muted)] mt-0.5">
+                            لِسَيِّدِي أَحْمَدَ الطَّيِّبِ بْنِ الْبَشِيرِ رَضِيَ اللهُ عَنْهُ
+                        </div>
+                    </div>
+
+                    <p>
+                        بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ <span class="ayah-end">﴿١﴾</span> ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ <span class="ayah-end">﴿٢﴾</span> ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ <span class="ayah-end">﴿٣﴾</span> مَـٰلِكِ يَوْمِ ٱلدِّينِ <span class="ayah-end">﴿٤﴾</span> إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ <span class="ayah-end">﴿٥﴾</span> ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ <span class="ayah-end">﴿٦﴾</span> صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ <span class="ayah-end">﴿٧﴾</span>
+                    </p>
+
+                    <p class="mt-3">
+                        اللهم صل وسلم على من قلبه عرشك الأمجد سيدنا ومولانا محمد وعلى آله وأصحابه يا رب بالمصطفى بلغ مقاصدنا وأغفر لنا يا واسع الكرم
+                        <button type="button" id="pill-1" onclick="incrementCounter(1)" class="inline-counter-pill" title="انقر للعدّ">
+                            <span id="badge-1">٠ / ٣</span>
+                        </button>
+                        فأعلم انه لا إله إلا الله <span class="rubric-text">(بالمد)</span>
+                        <button type="button" id="pill-2" onclick="incrementCounter(2)" class="inline-counter-pill" title="انقر للعدّ">
+                            <span id="badge-2">٠ / ٣</span>
+                        </button>
+                        <span class="rubric-text">ثم يكررها</span>
+                        <button type="button" id="pill-3" onclick="incrementCounter(3)" class="inline-counter-pill" title="انقر للعدّ">
+                            <span id="badge-3">٠ / ١٠</span>
+                        </button>
+                        <span class="rubric-text">ثم يقول</span> محمد رسول الله صلى الله عليه وسلم حقاً وصدقاً لا إله سواك ولا فاعل في الوجود إلا إياك من أدلة الشك في الوحدانية عدم الرضا بأحكام الربوبية ومن وحد الله في فعله وجد كل فخار في دينه لا ذات إلا ذاته ولا صفات إلا صفاته ولا أفعال إلا أفعاله جل الله
+                        <button type="button" id="pill-4" onclick="incrementCounter(4)" class="inline-counter-pill" title="انقر للعدّ">
+                            <span id="badge-4">٠ / ٢</span>
+                        </button>
+                        تجلى الله
+                        <button type="button" id="pill-5" onclick="incrementCounter(5)" class="inline-counter-pill" title="انقر للعدّ">
+                            <span id="badge-5">٠ / ٣</span>
+                        </button>
+                        سبحان الله ما أعظم الله لا يعرف الله إلا الله
+                        <button type="button" id="pill-6" onclick="incrementCounter(6)" class="inline-counter-pill" title="انقر للعدّ">
+                            <span id="badge-6">٠ / ٣</span>
+                        </button>
+                        نعم المولى ونعم النصير حسبنا الله ونعم الوكيل وعلى الله توكلنا
+                        <button type="button" id="pill-7" onclick="incrementCounter(7)" class="inline-counter-pill" title="انقر للعدّ">
+                            <span id="badge-7">٠ / ٣</span>
+                        </button> .
+                    </p>
+
+                    <p class="mt-3 text-center font-semibold text-[var(--ink-primary)]">
+                        نحن بالله عزنا لا بجاه ومنصب &nbsp;۞&nbsp; فمن أراد ذلنا حسبنا الله والنبي<br>
+                        نحن بالله عزنا لا بجاه ومنصب &nbsp;۞&nbsp; فمن اراد ذلنا أذله الله والنبي
+                    </p>
+
+                    <p class="mt-3">
+                        يا عالم السر منا لا تكشف الستر عنا وعافنا واعف عنا وكن لنا حيث كنا إلهي دعوناك كما أمرتنا فاستجب لنا يا مولانا كما وعدتنا إنك لا تخلف الميعاد
+                        <button type="button" id="pill-8" onclick="incrementCounter(8)" class="inline-counter-pill" title="انقر للعدّ">
+                            <span id="badge-8">٠ / ٣</span>
+                        </button>
+                        صلي الله على محمد صلى الله عليه وسلم
+                        <button type="button" id="pill-9" onclick="incrementCounter(9)" class="inline-counter-pill" title="انقر للعدّ">
+                            <span id="badge-9">٠ / ١٠</span>
+                        </button>
+                        رب أدركنا بجاه المصطفى وأكشف السوء عنا فإننا ضعفاء محمد بشر لا كالبشر بل هو كالياقوت بين الحجر .
+                    </p>
+
+                    <p class="mt-3">
+                        <span class="rubric-text">ثم يضع يده على صدره ويقول :</span>
+                        ألف صلاة وألف سلام عليك يا سيدي يا نبي الله ، ألف صلاة وألف سلام عليك يا سيدي يا صفي الله ، ألف صلاة وألف سلام عليك يا سيدي يا نجي الله ، ألف صلاة وألف سلام عليك يا سيدي قريباً الى الله ، ألف صلاة وألف سلام عليك يا سيدي يا أمين وحي الله ، ألف صلاة وألف سلام عليك يا سيدي يا خير خلق الله ، ألف صلاة وألف سلام عليك يا سيدي يا نوراً من نور الله ، ألف صلاة وألف سلام عليك يا سيدي يا وسلتنا الى الله ، ألف صلاة وألف سلام عليك يا سيدي يا شفيعنا عند الله ، ألف صلاة ألف سلام عليك يا سيدي يا خاتم رسل الله
+                        <button type="button" id="pill-10" onclick="incrementCounter(10)" class="inline-counter-pill" title="انقر للعدّ">
+                            <span id="badge-10">٠ / ١٠</span>
+                        </button>
+                        ، ألف صلاة وألف سلام عليك يا حبيب قلبي وصفوة ربي وعلى آلك وأصحابك ولا يرد السلام على غائب وأنت سيد المرسلين حاضر وإلينا ناظر . <span class="rubric-text">نفعنا الله به .</span>
+                    </p>
+
+                    <!-- فاصل زخرفي بين راتب السعادة وصلاة النقطة -->
+                    <div class="flex items-center justify-center gap-3 my-8">
+                        <span class="h-[1px] flex-1 max-w-[35%] bg-[var(--gold-primary)]"></span>
+                        <span class="text-xl text-[var(--gold-dark)] select-none">۩</span>
+                        <span class="h-[1px] flex-1 max-w-[35%] bg-[var(--gold-primary)]"></span>
+                    </div>
+
+                    <!-- القسم الثاني: صلاة النقطة -->
+                    <div class="surah-header-banner py-2 px-4 mb-5 text-center rounded-md">
+                        <h2 class="ruqaa-title text-2xl sm:text-3xl font-bold text-[var(--gold-dark)]">
+                            ۞ صَلَاةُ النُّقْطَةِ ۞
+                        </h2>
+                    </div>
+
+                    <!-- المقدمة التعريفية وفضل الصلاة بأسلوب هامش المصحف -->
+                    <div class="mushaf-intro-note rounded-md px-4 py-3 mb-5">
+                        هذه صلاة قطب دائرة الأكوان وبحر العرفان، سيدي الشيخ محمد بن عبد الكريم السمّان، أمدّنا الله بمدده في كل آن. ومن فضلها ما ذكره مؤلفها قدّس الله سرّه: من قرأها نقطة دائرة الوجود أدخلتُه في سلك رسول الله صلى الله عليه وسلم، ولم يُكتب شقيًّا، ولو كان فاسقًا مبتدعًا، فإن الله يصطفيه بخير، ويختم له عند الموت بالولاية والإيمان. وهي هذه:
+                    </div>
+
+                    <!-- البسملة في المنتصف باللون الذهبي -->
+                    <p class="text-center font-bold mb-3 text-[var(--gold-dark)]">
+                        بِسْمِ اللهِ الرَّحْمَنِ الرَّحِيمِ
+                    </p>
+
+                    <!-- نص صلاة النقطة -->
+                    <p>
+                        اللهم صلّ على سيدنا محمد، نقطة دائرة الوجود، وحيطة أفلاك مراقي الشهود.
+                    </p>
+                    <p class="mt-2">
+                        ألف الذات الساري سرّها في كل ذرة، حاء حياة العالم الذي منه مبدؤه وإليه مقرّه، ميم ملكك الذي لا يُضاهى، ودال ديمومتك التي لا تتناهى، من أظهرتَه من حضرة الحب، فكان منصّةً لتجليات ذاتك، وأبرزتَه بك من نورك فكان مرآةً لجمالك الباهر في حضرة أسمائك وصفاتك، شمس الكمال المشرق نوره على جميع العوالم، الذي كوّنتَ منه جميع الكائنات، فكلٌّ منها به قائم، من أجلستَه على بساط قربك، وخصصتَه بأن كان مفتاح خزانة حبّك، المحبوب الأعظم، والسرّ الظاهر المكتتم، الواسطة بينك وبين عبادك، السُّلَّم الذي لا يُرقى إلا به في مشاهدات كمالاتك، وعلى آله ينابيع الحقائق، وأصحابه مصابيح الهدى لكل الخلائق، صلاةً منك عليه، مقبولةً بك منا إليه، تليق بذاته، وتغمسنا بها في أنوار تجلياته، تطهّر بها قلوبنا، وتقدّس بها أسرارنا، وترقّى بها أرواحنا، وتعمّ بركاتها علينا وعلى مشايخنا ووالدينا وإخواننا والمؤمنين والمسلمين، مقرونةً بسلام منك إلى يوم الدين، مضروبةً بألفي ألف صلاة وتسليم، على السيد محمد الأمين، وعلى آله وصحبه أجمعين، ولك الحمد منك لك في كل وقت وحين، والحمد لله رب العالمين.
+                    </p>
+
+                    <!-- فاصل زخرفي بين صلاة النقطة والقصيدة الرائية -->
+                    <div class="flex items-center justify-center gap-3 my-8">
+                        <span class="h-[1px] flex-1 max-w-[35%] bg-[var(--gold-primary)]"></span>
+                        <span class="text-xl text-[var(--gold-dark)] select-none">۩</span>
+                        <span class="h-[1px] flex-1 max-w-[35%] bg-[var(--gold-primary)]"></span>
+                    </div>
+
+                    <!-- القسم الثالث: قصيدة يا رسول الله يا خير البشر (الرائيّة) -->
+                    <div class="surah-header-banner py-2 px-4 mb-6 text-center rounded-md">
+                        <h2 class="ruqaa-title text-2xl sm:text-3xl font-bold text-[var(--gold-dark)]">
+                            ۞ قَصِيدَةُ «يَا رَسُولَ اللَّهِ يَا خَيْرَ الْبَشَرْ» (الرَّائِيَّةُ) ۞
+                        </h2>
+                        <div class="text-base sm:text-lg font-semibold text-[var(--ink-muted)] mt-0.5">
+                            نَظْمُ الشَّيْخِ عَبْدِ الْمَحْمُودِ نُورِ الدَّائِمِ السَّمَّانِيِّ الطِّيبِيِّ
+                        </div>
+                    </div>
+
+                    <!-- أبيات القصيدة منسقة بشطرين متقابلين -->
+                    <div class="space-y-3 sm:space-y-2.5 text-center font-medium">
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>يَا رَسُولَ اللَّهِ يَا خَيْرَ الْبَشَرْ</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>يَا إِمَامَ الدِّينِ يَا زَيْنَ الْخَبَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>يَا جَمَالَ الْحَقِّ يَا بَدْرَ الدُّجَى</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>يَا كُنُوزَ السِّرِّ يَا رُوحَ الصُّوَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>يَا بُدُورَ التِّمِّ يَا بَحْرَ النَّدَى</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>يَا مَعَانِي الْحَقِّ يَا سِرَّ السُّوَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>يَا نَبِيَّ الْأَنْبِيَا يَا سَيِّدًا</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>حَازَ كُلَّ الْفَخْرِ وَالْمَجْدَ الْأَغَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>يَا سُرُورَ الْقَلْبِ فِي الدَّارَيْنِ يَا</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>مَلْجَأَ الْقُصَّادِ يَا مُجْلِي الْكَدَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>يَا غِيَاثِي يَا مَلَاذِي يَا وَلِي</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>أَمْرِنَا دُنْيَا وَفِي يَوْمِ الشَّرَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>قَدْ وَقَفْنَا كُلُّنَا بِالْبَابِ يَا</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>سَامِعًا سُؤْلِي أَيَا خَيْرَ الْخِيَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>نَبْتَغِي مِنْ فَيْضِكَ الْهَامِي عُلًا</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>وَعُلُومًا وَسُلُوكًا لِلْأَثَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>وَرَشَادًا وَصَلَاحًا مُصْلِحًا</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>لِبَنِيَّ أَيْضًا وَمَنْ بِالْفِكْرِ مَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>وَفُتُوحًا وَانْشِرَاحًا دَائِمًا</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>يَمْنَعُ الْأَلْبَابَ عَنْ نَهْجِ الضَّرَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>وَغُيُوثًا هَاطِلَاتٍ تُحْيِنَا</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>يَا رَسُولَ اللَّهِ يَا مَنْ أَنْتَ بَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>يَا رَسُولَ اللَّهِ إِنَّا كُلُّنَا</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>نَبْتَغِي الْعِرْفَانَ مِنْكُمْ وَالنَّظَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>يَا رَسُولَ اللَّهِ فَارْحَمْنَا بِمَا</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>يَهْدِنَا نَهْجَ الْهُدَى كَنْزَ الدُّرَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>يَا رَسُولَ اللَّهِ مَا لِي غَيْرُكُمْ</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>أَحَدٌ أَرْجُوهُ فَارْحَمْ لَا تَذَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>يَا رَسُولَ اللَّهِ فَاهْدِ لِلْحِجَى</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>بِسَنًا تَلْقَى بِهِ كُلَّ الْوَطَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>يَا رَسُولَ اللَّهِ فَاحْضُرْنِي لَدَى</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>قَبْضِ رُوحِي قَبْلَ تَغْمِيضِ الْبَصَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>يَا رَسُولَ اللَّهِ مَحْمُودٌ لَهُ</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>فِيكَ شَوْقٌ حَرُّهُ فِيهِ اسْتَمَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>أَعْطِهِ مَا رَامَهُ يَا سَيِّدِي</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>عَجَلًا أَنْتَ الْمُغِيثُ كَالْمَطَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>وَكَذَا مَنْ فِي الْوَرَى قَدْ أَمَّهُ</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>بِوِدَادٍ أَوْ لَهُ حُبًّا ذَكَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>أَنْتَ سِرُّ الْجُودِ وَالْجُودُ بِكُمْ</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>قَدْ عَلَا فَوْقَ الْعُلَا حَتَّى اسْتَقَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4 border-b border-[var(--gold-primary)]/20 pb-2 md:border-none md:pb-0">
+                            <span>وَعَلَيْكَ اللَّهُ صَلَّى دَائِمًا</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>مَا شَدَا شَادٍ لَدَى وَقْتِ السَّحَرْ</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-1 md:gap-4">
+                            <span>وَعَلَى آلِكَ وَالْأَصْحَابِ مَنْ</span>
+                            <span class="text-[var(--gold-dark)] text-sm select-none">۞</span>
+                            <span>بِصَفَاهُمْ يَنْجَلِي عَنَّا الْكَدَرْ</span>
+                        </div>
+                    </div>
+
+                </article>
+
+                <!-- زخرفة ختام الصفحة -->
+                <footer class="mt-8 pt-3 border-t border-[var(--gold-primary)]/40 text-center">
+                    <span class="text-sm text-[var(--gold-dark)]">✦ ۞ ✦</span>
+                </footer>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // تعريف الأهداف لكل عداد مدمج داخل السطر في راتب السعادة
+        const targets = {
+            1: 3,   // اللهم صل وسلم على من قلبه عرشك الأمجد... (ثلاثاً)
+            2: 3,   // فأعلم انه لا إله إلا الله (ثلاثاً بالمد)
+            3: 10,  // ثم يكررها عشراً
+            4: 2,   // جل الله (٢)
+            5: 3,   // تجلى الله (٣)
+            6: 3,   // سبحان الله ما أعظم الله لا يعرف الله إلا الله (٣)
+            7: 3,   // نعم المولى ونعم النصير حسبنا الله ونعم الوكيل وعلى الله توكلنا (٣)
+            8: 3,   // يا عالم السر منا... إنك لا تخلف الميعاد (٣)
+            9: 10,  // صلي الله على محمد صلى الله عليه وسلم (١٠)
+            10: 10  // صيغ ألف صلاة وألف سلام عليك العشر
+        };
+
+        // تحويل الأرقام إلى أرقام عربية مشرقية (٠١٢٣٤٥٦٧٨٩)
+        function toArabicDigits(num) {
+            return String(num).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+        }
+
+        // العدادات محفوظة في الذاكرة المؤقتة فقط وتُصفَّر تلقائياً عند مغادرة الصفحة أو إعادة فتحها
+        const createEmptyCounts = () => ({
+            1: 0, 2: 0, 3: 0, 4: 0, 5: 0,
+            6: 0, 7: 0, 8: 0, 9: 0, 10: 0
+        });
+
+        let counts = createEmptyCounts();
+
+        // صوت نقرة سبحة ناعمة عبر Tone.js
+        let clickSynth = null;
+        let completeSynth = null;
+
+        function playTapSound(isComplete = false) {
+            try {
+                if (typeof Tone === 'undefined') return;
+                if (Tone.context.state !== 'running') Tone.start();
+                if (!clickSynth) {
+                    clickSynth = new Tone.MembraneSynth({
+                        pitchDecay: 0.015,
+                        octaves: 2,
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.02 }
+                    }).toDestination();
+                    clickSynth.volume.value = -15;
+
+                    completeSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.02, decay: 0.25, sustain: 0.1, release: 0.5 }
+                    }).toDestination();
+                    completeSynth.volume.value = -13;
+                }
+                if (isComplete) {
+                    completeSynth.triggerAttackRelease(["C5", "E5", "G5"], "8n");
+                } else {
+                    clickSynth.triggerAttackRelease("G3", "32n");
+                }
+            } catch (e) {}
+        }
+
+        function resetAllCountersAutomatically() {
+            counts = createEmptyCounts();
+            renderAllCounters();
+        }
+
+        function incrementCounter(id) {
+            const target = targets[id];
+            if (!target) return;
+
+            let current = counts[id] || 0;
+            if (current < target) {
+                current++;
+                counts[id] = current;
+                const justCompleted = (current === target);
+
+                if (navigator.vibrate) {
+                    navigator.vibrate(justCompleted ? [35, 25, 50] : 16);
+                }
+                playTapSound(justCompleted);
+            } else {
+                playTapSound(false);
+            }
+
+            renderAllCounters();
+
+            const pill = document.getElementById(`pill-${id}`);
+            if (pill) {
+                pill.classList.remove('pulse-badge');
+                void pill.offsetWidth;
+                pill.classList.add('pulse-badge');
+            }
+        }
+
+        function renderAllCounters() {
+            Object.keys(targets).forEach(key => {
+                const id = Number(key);
+                const target = targets[id];
+                const count = counts[id] || 0;
+                const isDone = count >= target;
+
+                const pill = document.getElementById(`pill-${id}`);
+                const badge = document.getElementById(`badge-${id}`);
+
+                if (pill && badge) {
+                    badge.textContent = isDone
+                        ? `✓ ${toArabicDigits(target)}`
+                        : `${toArabicDigits(count)} / ${toArabicDigits(target)}`;
+                    pill.classList.toggle('done', isDone);
+                }
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', resetAllCountersAutomatically);
+        window.addEventListener('pagehide', resetAllCountersAutomatically);
+        window.addEventListener('beforeunload', resetAllCountersAutomatically);
+        window.addEventListener('pageshow', resetAllCountersAutomatically);
+    </script>
+</body>
+</html>

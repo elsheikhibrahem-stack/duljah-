@@ -207,6 +207,8 @@ fun ReaderScreen(
                 val section = uiState.section
                 val items = uiState.items
                 val isSir = section.id == SectionId.SIR_AL_ASRAR
+                val isSammaniWird = section.id == SectionId.SAMMANI_WIRD
+                val isStandaloneHtml = isSammaniWird || section.id == SectionId.SUPPLICATIONS
                 val showAyahFraming = section.id.hasOpeningClosingAyahs()
                 val context = LocalContext.current
                 val itemIds = remember(items) { items.map { it.id } }
@@ -292,30 +294,34 @@ fun ReaderScreen(
                             )
                         }
 
-                        TextButton(
-                            onClick = onToggleTashkeel,
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("reader_tashkeel_toggle"),
-                        ) {
-                            Text(
-                                text = if (settings.showTashkeel) "تشكيل ✓" else "بلا تشكيل",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colors.gold,
-                            )
+                        if (!isStandaloneHtml) {
+                            TextButton(
+                                onClick = onToggleTashkeel,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("reader_tashkeel_toggle"),
+                            ) {
+                                Text(
+                                    text = if (settings.showTashkeel) "تشكيل ✓" else "بلا تشكيل",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colors.gold,
+                                )
+                            }
                         }
 
-                        IconButton(
-                            onClick = onCycleFontScale,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("reader_font_scale_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.FormatSize,
-                                contentDescription = "تغيير حجم الخط",
-                                tint = colors.gold,
-                            )
+                        if (!isSammaniWird) {
+                            IconButton(
+                                onClick = onCycleFontScale,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("reader_font_scale_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.FormatSize,
+                                    contentDescription = "تغيير حجم الخط",
+                                    tint = colors.gold,
+                                )
+                            }
                         }
 
                         if (isSir) {
@@ -355,6 +361,21 @@ fun ReaderScreen(
                 }
 
                 when (section.id) {
+                    SectionId.SAMMANI_WIRD -> {
+                        LocalAssetHtmlWebView(
+                            assetName = "sammani_wird.html",
+                            isDark = colors.isDark,
+                            fontScale = settings.fontScale,
+                            showTashkeel = settings.showTashkeel,
+                            applyAppSettings = false,
+                            onScrollChromeVisibleChange = { showChrome = it },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .testTag("sammani_wird_webview"),
+                        )
+                    }
+
                     SectionId.SUPPLICATIONS -> {
                         LocalAssetHtmlWebView(
                             assetName = "dua_sunrise_sunset.html",
@@ -433,6 +454,7 @@ internal fun LocalAssetHtmlWebView(
     isDark: Boolean,
     fontScale: Float,
     showTashkeel: Boolean,
+    applyAppSettings: Boolean = true,
     onScrollChromeVisibleChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -523,11 +545,17 @@ internal fun LocalAssetHtmlWebView(
                         override fun onPageFinished(view: WebView?, url: String?) {
                             super.onPageFinished(view, url)
                             pageLoaded = true
-                            val themeArg = if (currentIsDark) "dark" else "light"
-                            view?.evaluateJavascript(
-                                "window.setAppTheme('$themeArg');window.setAppFontScale($currentFontScale);window.setAppShowTashkeel($currentShowTashkeel);",
-                                null,
-                            )
+                            if (applyAppSettings) {
+                                val themeArg = if (currentIsDark) "dark" else "light"
+                                val scaledFontSize = 1.55f * currentFontScale
+                                view?.evaluateJavascript(
+                                    "if (typeof window.setAppTheme === 'function') window.setAppTheme('$themeArg');" +
+                                        "if (typeof window.setAppFontScale === 'function') window.setAppFontScale($currentFontScale); " +
+                                        "else document.documentElement.style.setProperty('--font-size-base', '${scaledFontSize}rem');" +
+                                        "if (typeof window.setAppShowTashkeel === 'function') window.setAppShowTashkeel($currentShowTashkeel);",
+                                    null,
+                                )
+                            }
                         }
                     }
                     loadDataWithBaseURL(
@@ -540,10 +568,14 @@ internal fun LocalAssetHtmlWebView(
                 }
             },
             update = { webView ->
-                if (pageLoaded) {
+                if (pageLoaded && applyAppSettings) {
                     val themeArg = if (isDark) "dark" else "light"
+                    val scaledFontSize = 1.55f * fontScale
                     webView.evaluateJavascript(
-                        "window.setAppTheme('$themeArg');window.setAppFontScale($fontScale);window.setAppShowTashkeel($showTashkeel);",
+                        "if (typeof window.setAppTheme === 'function') window.setAppTheme('$themeArg');" +
+                            "if (typeof window.setAppFontScale === 'function') window.setAppFontScale($fontScale); " +
+                            "else document.documentElement.style.setProperty('--font-size-base', '${scaledFontSize}rem');" +
+                            "if (typeof window.setAppShowTashkeel === 'function') window.setAppShowTashkeel($showTashkeel);",
                         null,
                     )
                 }
