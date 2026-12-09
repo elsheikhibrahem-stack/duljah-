@@ -3,6 +3,6 @@
     <item
         android:width="88dp"
         android:height="88dp"
-        android:drawable="@drawable/ic_duljah_logo"
+        android:drawable="@drawable/ic_launcher_art"
         android:gravity="center" />
 </layer-list>
