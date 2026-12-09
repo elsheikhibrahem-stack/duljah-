@@ -20,6 +20,18 @@ val AmiriFontFamily = FontFamily(
     Font(R.font.amiri_bold, FontWeight.Bold),
 )
 
+val ArefRuqaaFontFamily = FontFamily(
+    Font(R.font.aref_ruqaa_400_arabic, FontWeight.Normal),
+    Font(R.font.aref_ruqaa_700_arabic, FontWeight.Bold),
+)
+
+val ScheherazadeNewFontFamily = FontFamily(
+    Font(R.font.scheherazade_new_400_arabic, FontWeight.Normal),
+    Font(R.font.scheherazade_new_500_arabic, FontWeight.Medium),
+    Font(R.font.scheherazade_new_600_arabic, FontWeight.SemiBold),
+    Font(R.font.scheherazade_new_700_arabic, FontWeight.Bold),
+)
+
 val NaskhFontFamily = FontFamily(
     Font(R.font.noto_naskh_arabic, FontWeight.Normal),
     Font(R.font.noto_naskh_arabic, FontWeight.Medium),

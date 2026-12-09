@@ -172,30 +172,39 @@ class DuljahUnitTest {
     }
 
     @Test
-    fun `morning evening and daily adhkar use the shared parchment html reader with native counters`() {
-        val htmlFile = listOf(
-            java.io.File("src/main/assets/dhikr_sections.html"),
-            java.io.File("app/src/main/assets/dhikr_sections.html"),
+    fun `morning evening daily and opening pages use native Compose readers`() {
+        val nativePagesFile = listOf(
+            java.io.File("src/main/java/com/example/ui/screens/NativeReaderPages.kt"),
+            java.io.File("app/src/main/java/com/example/ui/screens/NativeReaderPages.kt"),
+        ).first { it.exists() }.readText()
+        val nativeTextFile = listOf(
+            java.io.File("src/main/java/com/example/ui/screens/NativeReaderPageText.kt"),
+            java.io.File("app/src/main/java/com/example/ui/screens/NativeReaderPageText.kt"),
         ).first { it.exists() }.readText()
 
-        assertTrue(htmlFile.contains("mushaf-outer-frame"))
-        assertTrue(htmlFile.contains("corner-ornament"))
-        assertTrue(htmlFile.contains("window.setDhikrData"))
-        assertTrue(htmlFile.contains("window.setDhikrProgress"))
-        assertTrue(htmlFile.contains("window.setAppTheme"))
-        assertTrue(htmlFile.contains("window.setAppFontScale"))
-        assertTrue(htmlFile.contains("window.setAppShowTashkeel"))
+        assertTrue(nativePagesFile.contains("fun OpeningMorningNativePage"))
+        assertTrue(nativePagesFile.contains("fun NightSupplicationsNativePage"))
+        assertTrue(nativePagesFile.contains("fun DhikrSectionsNativePage"))
+        assertTrue(nativePagesFile.contains("LazyColumn("))
+        assertTrue(nativePagesFile.contains("onIncrementDhikr(item.id)"))
+        assertTrue(nativePagesFile.contains("onResetDhikr(item.id)"))
+        assertTrue(nativePagesFile.contains("DhikrOverallProgress"))
+        assertTrue(nativeTextFile.contains("⟦COUNTER⟧"))
+        assertEquals(50, Regex("\"\"\"").findAll(nativeTextFile).count())
 
         val readerFile = listOf(
             java.io.File("src/main/java/com/example/ui/screens/ReaderScreen.kt"),
             java.io.File("app/src/main/java/com/example/ui/screens/ReaderScreen.kt"),
         ).first { it.exists() }.readText()
         assertTrue(readerFile.contains("SectionId.MORNING, SectionId.EVENING, SectionId.DAILY"))
-        assertTrue(readerFile.contains("assetName = \"dhikr_sections.html\""))
-        assertTrue(readerFile.contains("onDhikrTap = { itemId ->"))
-        assertTrue(readerFile.contains("onDhikrReset = onResetDhikr"))
+        assertTrue(readerFile.contains("DhikrSectionsNativePage("))
+        assertTrue(readerFile.contains("OpeningMorningNativePage("))
+        assertTrue(readerFile.contains("NightSupplicationsNativePage("))
         assertTrue(readerFile.contains("OPENING_WIRD_AYAH"))
         assertTrue(readerFile.contains("CLOSING_WIRD_AYAH"))
+        assertFalse(readerFile.contains("assetName = \"dhikr_sections.html\""))
+        assertFalse(readerFile.contains("assetName = \"opening_morning_adhkar.html\""))
+        assertFalse(readerFile.contains("assetName = \"night_supplications.html\""))
     }
 
     @Test
