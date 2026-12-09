@@ -24,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.EditLocationAlt
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocationCity
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.MyLocation
@@ -935,50 +934,6 @@ fun WirdRemindersSettingsCard(
             onSave = onSetRawhahOffsetMinutes,
             onDismiss = { editingOffsetSlot = null },
         )
-    }
-}
-
-@Composable
-fun ResourceAttributionCard(
-    citiesLicenseText: String,
-    modifier: Modifier = Modifier,
-) {
-    val colors = DuljahThemeTokens.colors
-    DuljahCard(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Info,
-                    contentDescription = null,
-                    tint = colors.gold,
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    text = "إسناد البيانات والتراخيص",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.gold,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            Text(
-                text = citiesLicenseText.ifBlank {
-                    "تعتمد قاعدة بيانات المدن (٦٬٠٠٠ مدينة) على بيانات GeoNames المرخصة بموجب Creative Commons Attribution 4.0 (CC BY 4.0)."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.muted,
-            )
-            Text(
-                text = "تنبيه حقوقي: تحتوي الحزمة على بيان ترخيص بيانات المدن فقط؛ لم يظهر بيان ترخيص منفصل لتسجيلات الأذان وأصوات التنبيه المرفقة، لذا يُرجى التحقق من حقوق استخدامها قبل النشر العام.",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.muted,
-            )
-        }
     }
 }
 

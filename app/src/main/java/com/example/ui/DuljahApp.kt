@@ -183,7 +183,6 @@ fun DuljahApp(
     val isFetchingLocation by duljahViewModel.isFetchingLocation.collectAsStateWithLifecycle()
     val locationStatusMessage by duljahViewModel.locationStatusMessage.collectAsStateWithLifecycle()
     val citySearchResults by duljahViewModel.citySearchResults.collectAsStateWithLifecycle()
-    val citiesLicenseText by duljahViewModel.citiesLicenseText.collectAsStateWithLifecycle()
     val playingPreviewSoundId by duljahViewModel.playingPreviewSoundId.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
@@ -395,7 +394,6 @@ fun DuljahApp(
                             SettingsScreen(
                                 settings = settings,
                                 citySearchResults = citySearchResults,
-                                citiesLicenseText = citiesLicenseText,
                                 playingPreviewSoundId = playingPreviewSoundId,
                                 isFetchingLocation = isFetchingLocation,
                                 locationStatusMessage = locationStatusMessage,

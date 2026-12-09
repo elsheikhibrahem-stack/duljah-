@@ -208,7 +208,10 @@ fun ReaderScreen(
                 val items = uiState.items
                 val isSir = section.id == SectionId.SIR_AL_ASRAR
                 val isSammaniWird = section.id == SectionId.SAMMANI_WIRD
-                val isStandaloneHtml = isSammaniWird || section.id == SectionId.SUPPLICATIONS
+                val isStandaloneHtml = isSammaniWird ||
+                    section.id == SectionId.OPENING_MORNING ||
+                    section.id == SectionId.SUPPLICATIONS ||
+                    section.id == SectionId.NIGHT_SUPPLICATIONS
                 val showAyahFraming = section.id.hasOpeningClosingAyahs()
                 val context = LocalContext.current
                 val itemIds = remember(items) { items.map { it.id } }
@@ -373,6 +376,32 @@ fun ReaderScreen(
                                 .weight(1f)
                                 .fillMaxWidth()
                                 .testTag("sammani_wird_webview"),
+                        )
+                    }
+                    SectionId.NIGHT_SUPPLICATIONS -> {
+                        LocalAssetHtmlWebView(
+                            assetName = "night_supplications.html",
+                            isDark = colors.isDark,
+                            fontScale = settings.fontScale,
+                            showTashkeel = settings.showTashkeel,
+                            onScrollChromeVisibleChange = { showChrome = it },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .testTag("night_supplications_webview"),
+                        )
+                    }
+                    SectionId.OPENING_MORNING -> {
+                        LocalAssetHtmlWebView(
+                            assetName = "opening_morning_adhkar.html",
+                            isDark = colors.isDark,
+                            fontScale = settings.fontScale,
+                            showTashkeel = settings.showTashkeel,
+                            onScrollChromeVisibleChange = { showChrome = it },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .testTag("opening_morning_adhkar_webview"),
                         )
                     }
 

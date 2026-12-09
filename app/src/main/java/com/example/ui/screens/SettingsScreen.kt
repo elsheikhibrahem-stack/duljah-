@@ -61,7 +61,6 @@ import com.example.ui.components.DuljahCard
 import com.example.ui.components.OfflinePrayerSummaryCard
 import com.example.ui.components.PrayerAlertsSettingsCard
 import com.example.ui.components.PrayerCalculationSettingsCard
-import com.example.ui.components.ResourceAttributionCard
 import com.example.ui.components.WirdRemindersSettingsCard
 import com.example.ui.theme.DuljahThemeTokens
 import java.util.Locale
@@ -71,7 +70,6 @@ import java.util.Locale
 fun SettingsScreen(
     settings: DuljahSettings,
     citySearchResults: List<CityRecord>,
-    citiesLicenseText: String,
     playingPreviewSoundId: String?,
     isFetchingLocation: Boolean,
     locationStatusMessage: String?,
@@ -256,10 +254,6 @@ fun SettingsScreen(
                         }
                     }
                 }
-            }
-
-            item {
-                ResourceAttributionCard(citiesLicenseText = citiesLicenseText)
             }
         }
     }

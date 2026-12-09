@@ -81,9 +81,6 @@ class DuljahViewModel(application: Application) : AndroidViewModel(application) 
     private val _citySearchResults = MutableStateFlow<List<CityRecord>>(emptyList())
     val citySearchResults: StateFlow<List<CityRecord>> = _citySearchResults.asStateFlow()
 
-    private val _citiesLicenseText = MutableStateFlow("")
-    val citiesLicenseText: StateFlow<String> = _citiesLicenseText.asStateFlow()
-
     val playingPreviewSoundId: StateFlow<String?> = soundPreviewPlayer.playingSoundId
 
     init {
@@ -95,7 +92,6 @@ class DuljahViewModel(application: Application) : AndroidViewModel(application) 
         }
         viewModelScope.launch {
             _citySearchResults.value = runCatching { cityRepo.searchCities("") }.getOrDefault(emptyList())
-            _citiesLicenseText.value = runCatching { cityRepo.loadLicenseText() }.getOrDefault("")
         }
     }
 

@@ -65,14 +65,14 @@ class DuljahDataRepository(private val context: Context) {
             title = "أدعية قيام الليل",
             subtitle = "مناجاة وأدعية مختارة للقيام",
             group = SectionGroup.SPECIAL_AWRAD,
-            itemCountLabel = "٤ أدعية ومناجاة",
+            itemCountLabel = "مناجاة وأدعية مختارة",
         ),
         DhikrSection(
             id = SectionId.OPENING_MORNING,
             title = "أذكار استفتاحية الصباح",
             subtitle = "دعاء البسملة وأذكار افتتاح اليوم",
             group = SectionGroup.SPECIAL_AWRAD,
-            itemCountLabel = "ذِكران",
+            itemCountLabel = "٧ فقرات · عدّاد تفاعلي",
         ),
         DhikrSection(
             id = SectionId.SUPPLICATIONS,
