@@ -17,7 +17,7 @@ val CairoFontFamily = FontFamily(
 
 val AmiriFontFamily = FontFamily(
     Font(R.font.amiri, FontWeight.Normal),
-    Font(R.font.amiri, FontWeight.Bold),
+    Font(R.font.amiri_bold, FontWeight.Bold),
 )
 
 val NaskhFontFamily = FontFamily(
