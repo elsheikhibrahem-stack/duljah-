@@ -12,8 +12,8 @@ android {
         applicationId = "com.aistudio.duljah.k7m2p9"
         minSdk = 24
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.0.10"
+        versionCode = 12
+        versionName = "1.0.11"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -26,7 +26,7 @@ android {
             keyPassword = "android"
         }
         create("release") {
-            storeFile = file("../debug.keystore")
+            storeFile = rootProject.file("../duljah-android-signing-key.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
