@@ -22,14 +22,9 @@ class TasbihWidgetProvider : DuljahAppWidgetProvider() {
         val isDark = DuljahWidgetTheme.isDark(context, settings.themeMode)
         val views = RemoteViews(context.packageName, R.layout.widget_tasbih)
 
-        views.setTextViewText(R.id.tasbih_widget_phrase, tasbih.phrase)
         views.setTextViewText(
             R.id.tasbih_widget_count,
             com.example.prayer.PrayerScheduleCalculator.toArabicIndic(tasbih.currentCount.toString()),
-        )
-        views.setTextViewText(
-            R.id.tasbih_widget_rounds,
-            "الجولات ${com.example.prayer.PrayerScheduleCalculator.toArabicIndic(tasbih.rounds.toString())}",
         )
         views.setOnClickPendingIntent(
             R.id.tasbih_widget_root,
@@ -41,14 +36,11 @@ class TasbihWidgetProvider : DuljahAppWidgetProvider() {
             views = views,
             isDark = isDark,
             rootId = R.id.tasbih_widget_root,
-            primaryTextIds = intArrayOf(R.id.tasbih_widget_count, R.id.tasbih_widget_phrase),
-            mutedTextIds = intArrayOf(R.id.tasbih_widget_rounds, R.id.tasbih_widget_hint),
-            goldTextIds = intArrayOf(R.id.tasbih_widget_title, R.id.tasbih_widget_reset),
-            highlightedBackgroundIds = intArrayOf(R.id.tasbih_widget_count_surface),
+            primaryTextIds = intArrayOf(R.id.tasbih_widget_count),
+            mutedTextIds = intArrayOf(R.id.tasbih_widget_title, R.id.tasbih_widget_reset),
             resetBackgroundIds = intArrayOf(R.id.tasbih_widget_reset),
         )
-        setAdaptiveTextSize(views, options, intArrayOf(R.id.tasbih_widget_count), 42f, 36f)
-        setAdaptiveTextSize(views, options, intArrayOf(R.id.tasbih_widget_phrase), 16f, 14f)
+        setAdaptiveTextSize(views, options, intArrayOf(R.id.tasbih_widget_count), 48f, 40f)
         return views
     }
 

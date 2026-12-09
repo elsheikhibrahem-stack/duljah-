@@ -245,7 +245,7 @@ fun DuljahApp(
 
         LaunchedEffect(routeNavigationSeq, initialOpenRoute) {
             when (initialOpenRoute) {
-                "prayer" -> navigateTopLevelRoute(navController, DuljahRoutes.SETTINGS)
+                "prayer" -> navigateTopLevelRoute(navController, DuljahRoutes.HOME)
                 "mushaf" -> navigateTopLevelRoute(navController, DuljahRoutes.MUSHAF)
                 "tasbih" -> navController.navigate(DuljahRoutes.TASBIH) {
                     launchSingleTop = true
