@@ -3,6 +3,7 @@ package com.example.ui.screens
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.SystemClock
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -83,6 +84,7 @@ import com.example.R
 import com.example.data.DuljahDataRepository
 import com.example.model.DailyProgress
 import com.example.model.DhikrItem
+import com.example.model.DhikrSection
 import com.example.model.DuljahSettings
 import com.example.model.ReadingBookmark
 import com.example.model.SectionId
@@ -97,6 +99,8 @@ import com.example.ui.theme.ReadingPaperColor
 import com.example.ui.theme.ReadingPaperSoftColor
 import com.example.ui.viewmodel.ReaderUiState
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 
 const val OPENING_WIRD_AYAH = "﴿وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ عَلَيْهِ تَوَكَّلْتُ وَإِلَيْهِ أُنِيبُ﴾"
 const val CLOSING_WIRD_AYAH = "﴿الْحَمْدُ لِلَّهِ الَّذِي هَدَانَا لِهَذَا وَمَا كُنَّا لِنَهْتَدِيَ لَوْلا أَنْ هَدَانَا اللَّهُ﴾"
@@ -405,6 +409,36 @@ fun ReaderScreen(
                         )
                     }
 
+                    SectionId.MORNING, SectionId.EVENING, SectionId.DAILY -> {
+                        val pageDataJson = remember(section, items) {
+                            buildDhikrPageDataJson(section, items)
+                        }
+                        val counterProgressJson = remember(items, progress.itemProgress) {
+                            buildDhikrProgressJson(items, progress.itemProgress)
+                        }
+                        LocalAssetHtmlWebView(
+                            assetName = "dhikr_sections.html",
+                            isDark = colors.isDark,
+                            fontScale = settings.fontScale,
+                            showTashkeel = settings.showTashkeel,
+                            pageDataJson = pageDataJson,
+                            counterProgressJson = counterProgressJson,
+                            onDhikrTap = { itemId ->
+                                val item = items.firstOrNull { it.id == itemId }
+                                val countDone = progress.itemProgress[itemId] ?: 0
+                                val willComplete = item != null && countDone + 1 >= item.count
+                                performGentleHaptic(settings.haptics, view, haptic, strong = willComplete)
+                                onIncrementDhikr(itemId)
+                            },
+                            onDhikrReset = onResetDhikr,
+                            onScrollChromeVisibleChange = { showChrome = it },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .testTag("${section.id.key}_html_webview"),
+                        )
+                    }
+
                     SectionId.SUPPLICATIONS -> {
                         LocalAssetHtmlWebView(
                             assetName = "dua_sunrise_sunset.html",
@@ -484,15 +518,24 @@ internal fun LocalAssetHtmlWebView(
     fontScale: Float,
     showTashkeel: Boolean,
     applyAppSettings: Boolean = true,
+    pageDataJson: String? = null,
+    counterProgressJson: String = "{}",
+    onDhikrTap: (String) -> Unit = {},
+    onDhikrReset: (String) -> Unit = {},
     onScrollChromeVisibleChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = DuljahThemeTokens.colors
     var pageLoaded by remember(assetName) { mutableStateOf(false) }
+    var appliedPageDataJson by remember(assetName) { mutableStateOf<String?>(null) }
     val currentScrollCallback by rememberUpdatedState(onScrollChromeVisibleChange)
     val currentIsDark by rememberUpdatedState(isDark)
     val currentFontScale by rememberUpdatedState(fontScale)
     val currentShowTashkeel by rememberUpdatedState(showTashkeel)
+    val currentPageDataJson by rememberUpdatedState(pageDataJson)
+    val currentCounterProgressJson by rememberUpdatedState(counterProgressJson)
+    val currentDhikrTap by rememberUpdatedState(onDhikrTap)
+    val currentDhikrReset by rememberUpdatedState(onDhikrReset)
 
     val hostBackground = if (colors.isDark) colors.background else ReadingPaperColor
 
@@ -508,7 +551,19 @@ internal fun LocalAssetHtmlWebView(
                         .use { it.readText() }
                 }.getOrDefault("")
 
-                WebView(ctx).apply {
+                val webView = WebView(ctx)
+                webView.addJavascriptInterface(object {
+                    @JavascriptInterface
+                    fun increment(id: String) {
+                        webView.post { currentDhikrTap(id) }
+                    }
+
+                    @JavascriptInterface
+                    fun reset(id: String) {
+                        webView.post { currentDhikrReset(id) }
+                    }
+                }, "DuljahBridge")
+                webView.apply {
                     setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
@@ -596,6 +651,15 @@ internal fun LocalAssetHtmlWebView(
 
                         override fun onPageFinished(view: WebView?, url: String?) {
                             super.onPageFinished(view, url)
+                            val dataJson = currentPageDataJson
+                            if (!dataJson.isNullOrBlank()) {
+                                view?.evaluateJavascript(
+                                    "if (typeof window.setDhikrData === 'function') window.setDhikrData($dataJson);" +
+                                        "if (typeof window.setDhikrProgress === 'function') window.setDhikrProgress($currentCounterProgressJson);",
+                                    null,
+                                )
+                                appliedPageDataJson = dataJson
+                            }
                             pageLoaded = true
                             if (applyAppSettings) {
                                 val themeArg = if (currentIsDark) "dark" else "light"
@@ -620,16 +684,32 @@ internal fun LocalAssetHtmlWebView(
                 }
             },
             update = { webView ->
-                if (pageLoaded && applyAppSettings) {
-                    val themeArg = if (isDark) "dark" else "light"
-                    val scaledFontSize = 1.55f * fontScale
-                    webView.evaluateJavascript(
-                        "if (typeof window.setAppTheme === 'function') window.setAppTheme('$themeArg');" +
-                            "if (typeof window.setAppFontScale === 'function') window.setAppFontScale($fontScale); " +
-                            "else document.documentElement.style.setProperty('--font-size-base', '${scaledFontSize}rem');" +
-                            "if (typeof window.setAppShowTashkeel === 'function') window.setAppShowTashkeel($showTashkeel);",
-                        null,
-                    )
+                if (pageLoaded) {
+                    val dataJson = pageDataJson
+                    if (!dataJson.isNullOrBlank() && dataJson != appliedPageDataJson) {
+                        webView.evaluateJavascript(
+                            "if (typeof window.setDhikrData === 'function') window.setDhikrData($dataJson);",
+                            null,
+                        )
+                        appliedPageDataJson = dataJson
+                    }
+                    if (!counterProgressJson.isBlank()) {
+                        webView.evaluateJavascript(
+                            "if (typeof window.setDhikrProgress === 'function') window.setDhikrProgress($counterProgressJson);",
+                            null,
+                        )
+                    }
+                    if (applyAppSettings) {
+                        val themeArg = if (isDark) "dark" else "light"
+                        val scaledFontSize = 1.55f * fontScale
+                        webView.evaluateJavascript(
+                            "if (typeof window.setAppTheme === 'function') window.setAppTheme('$themeArg');" +
+                                "if (typeof window.setAppFontScale === 'function') window.setAppFontScale($fontScale); " +
+                                "else document.documentElement.style.setProperty('--font-size-base', '${scaledFontSize}rem');" +
+                                "if (typeof window.setAppShowTashkeel === 'function') window.setAppShowTashkeel($showTashkeel);",
+                            null,
+                        )
+                    }
                 }
             },
             onRelease = { webView ->
@@ -638,6 +718,34 @@ internal fun LocalAssetHtmlWebView(
             },
         )
     }
+}
+
+private fun buildDhikrPageDataJson(section: DhikrSection, items: List<DhikrItem>): String {
+    val itemArray = JSONArray()
+    items.forEach { item ->
+        itemArray.put(
+            JSONObject()
+                .put("id", item.id)
+                .put("title", item.title)
+                .put("text", item.text)
+                .put("count", item.count)
+                .put("virtue", item.virtue),
+        )
+    }
+    return JSONObject()
+        .put("title", section.title)
+        .put("subtitle", section.subtitle)
+        .put("countLabel", section.itemCountLabel)
+        .put("openingAyah", if (section.id.hasOpeningClosingAyahs()) OPENING_WIRD_AYAH else "")
+        .put("closingAyah", if (section.id.hasOpeningClosingAyahs()) CLOSING_WIRD_AYAH else "")
+        .put("items", itemArray)
+        .toString()
+}
+
+private fun buildDhikrProgressJson(items: List<DhikrItem>, progress: Map<String, Int>): String {
+    val progressObject = JSONObject()
+    items.forEach { item -> progressObject.put(item.id, progress[item.id] ?: 0) }
+    return progressObject.toString()
 }
 
 @Composable

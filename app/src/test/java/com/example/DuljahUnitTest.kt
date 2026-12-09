@@ -161,15 +161,41 @@ class DuljahUnitTest {
             java.io.File("app/src/main/assets/dua_sunrise_sunset.html"),
         ).first { it.exists() }.readText()
 
-        assertTrue(htmlFile.contains("دعاء قبل طلوع الشمس وقبل غروبها"))
+        assertTrue(htmlFile.contains("أدعية تقال قبل طلوع الشمس وقبل غروبها"))
         for (idx in 1..4) {
-            assertTrue(htmlFile.contains("data-key=\"dua$idx\""))
+            assertTrue(htmlFile.contains("id=\"pill-$idx\""))
+            assertTrue(htmlFile.contains("id=\"badge-$idx\""))
         }
+        assertTrue(htmlFile.contains("const targets = {"))
+        assertTrue(htmlFile.contains("وَمَنْ يَتَّقِ اللَّهَ"))
+        assertTrue(htmlFile.contains("أعوذ بوجه الله العظيم"))
+    }
+
+    @Test
+    fun `morning evening and daily adhkar use the shared parchment html reader with native counters`() {
+        val htmlFile = listOf(
+            java.io.File("src/main/assets/dhikr_sections.html"),
+            java.io.File("app/src/main/assets/dhikr_sections.html"),
+        ).first { it.exists() }.readText()
+
+        assertTrue(htmlFile.contains("mushaf-outer-frame"))
+        assertTrue(htmlFile.contains("corner-ornament"))
+        assertTrue(htmlFile.contains("window.setDhikrData"))
+        assertTrue(htmlFile.contains("window.setDhikrProgress"))
         assertTrue(htmlFile.contains("window.setAppTheme"))
         assertTrue(htmlFile.contains("window.setAppFontScale"))
         assertTrue(htmlFile.contains("window.setAppShowTashkeel"))
-        assertTrue(htmlFile.contains("وَمَا تَوْفِيقِي"))
-        assertTrue(htmlFile.contains("الْحَمْدُ لِلَّهِ"))
+
+        val readerFile = listOf(
+            java.io.File("src/main/java/com/example/ui/screens/ReaderScreen.kt"),
+            java.io.File("app/src/main/java/com/example/ui/screens/ReaderScreen.kt"),
+        ).first { it.exists() }.readText()
+        assertTrue(readerFile.contains("SectionId.MORNING, SectionId.EVENING, SectionId.DAILY"))
+        assertTrue(readerFile.contains("assetName = \"dhikr_sections.html\""))
+        assertTrue(readerFile.contains("onDhikrTap = { itemId ->"))
+        assertTrue(readerFile.contains("onDhikrReset = onResetDhikr"))
+        assertTrue(readerFile.contains("OPENING_WIRD_AYAH"))
+        assertTrue(readerFile.contains("CLOSING_WIRD_AYAH"))
     }
 
     @Test
