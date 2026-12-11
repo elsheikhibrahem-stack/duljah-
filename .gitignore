@@ -1,0 +1,15 @@
+# Generated build state and outputs
+.gradle/
+**/build/
+local.properties
+*.apk
+*.aab
+
+# Signing keys and local credentials
+*.jks
+*.keystore
+*.p12
+*.pfx
+.env
+.env.*
+!.env.example

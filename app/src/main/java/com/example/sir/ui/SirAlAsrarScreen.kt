@@ -98,7 +98,6 @@ import com.example.sir.model.SirChapterEntry
 import com.example.sir.model.SirReadingMode
 import com.example.ui.components.DuljahCard
 import com.example.ui.components.rememberLazyListScrollChromeConnection
-import com.example.ui.screens.LocalAssetHtmlWebView
 import com.example.ui.screens.ReaderScreen
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.DuljahThemeTokens
@@ -424,9 +423,9 @@ private fun SirInteractiveReader(
     modifier: Modifier = Modifier,
 ) {
     val colors = DuljahThemeTokens.colors
-    val paperBackground = if (colors.isDark) colors.background else ReadingPaperColor
-    val paperSurface = if (colors.isDark) colors.surface else ReadingPaperColor
-    val paperBorder = if (colors.isDark) colors.border else ReadingPaperBorderColor
+    val paperBackground = if (colors.isDark) Color(0xFF101713) else Color(0xFF2A1E17)
+    val paperSurface = if (colors.isDark) Color(0xFF19231D) else Color(0xFFF8F1E1)
+    val paperBorder = if (colors.isDark) Color(0xFF344131) else Color(0xFFE5D4B3)
     var showOverlayControls by rememberSaveable { mutableStateOf(true) }
 
     LaunchedEffect(showOverlayControls) {
@@ -496,7 +495,7 @@ private fun SirInteractiveReader(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "النسخة التفاعلية · ٢٩ عدادًا للذكر",
+                                text = "النسخة التفاعلية · ٣٨ عدادًا للذكر",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.muted,
                                 maxLines = 1,
@@ -549,8 +548,7 @@ private fun SirInteractiveReader(
             }
         }
 
-        LocalAssetHtmlWebView(
-            assetName = "wird_sir_al_asrar.html",
+        SirInteractiveBook(
             isDark = colors.isDark,
             fontScale = settings.fontScale,
             showTashkeel = settings.showTashkeel,
@@ -558,7 +556,7 @@ private fun SirInteractiveReader(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .testTag("sir_interactive_webview"),
+                .testTag("sir_interactive_native_reader"),
         )
     }
 }

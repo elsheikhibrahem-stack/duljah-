@@ -194,7 +194,7 @@ private fun MidadMainDashboard(
     onDeletePractice: (Long) -> Unit,
 ) {
     val palette = MidadThemeTokens.palette
-    var isSearchExpanded by rememberSaveable { mutableStateOf(false) }
+    var isSearchExpanded by rememberSaveable { mutableStateOf(true) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -206,21 +206,39 @@ private fun MidadMainDashboard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "خواطر وإشراقات",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = palette.goldAccent,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "نافذة للتأمل، الإلهام، والسكينة",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(palette.oliveAccent),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Draw,
+                            contentDescription = null,
+                            tint = palette.onAccent,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = "مداد",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = "مساحة هادئة لأفكارك",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.textMuted,
+                            maxLines = 1,
+                        )
+                    }
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -370,29 +388,6 @@ private fun MidadMainDashboard(
             }
         }
 
-        if (uiState.activeTab == MidadSectionTab.REFLECTIONS && uiState.reflections.isNotEmpty()) {
-            ExtendedFloatingActionButton(
-                onClick = onOpenNewEditor,
-                containerColor = palette.oliveAccent,
-                contentColor = palette.onAccent,
-                icon = {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = "خاطرة جديدة",
-                    )
-                },
-                text = {
-                    Text(
-                        text = "خاطرة جديدة",
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp)
-                    .testTag("midad_new_reflection_fab"),
-            )
-        }
     }
 }
 
@@ -556,54 +551,42 @@ private fun MidadReflectionsPane(
 ) {
     val palette = MidadThemeTokens.palette
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
-    val showHomeIntro = !isSearchVisible &&
-        uiState.searchQuery.isBlank() &&
-        uiState.archiveFilter == MidadArchiveFilter.ACTIVE &&
-        uiState.selectedCategory == null &&
-        uiState.selectedTag == null
-    val featuredEntry = uiState.filteredReflections.firstOrNull {
-        it.title.isNotBlank() || it.content.isNotBlank()
-    }
 
     Column(modifier = modifier.fillMaxSize()) {
-        if (showHomeIntro) {
-            MidadInspirationBanner(
-                featuredEntry = featuredEntry,
-                onClick = {
-                    if (featuredEntry == null) onOpenNewEditor() else onOpenEntry(featuredEntry)
-                },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.BookmarkBorder,
-                        contentDescription = null,
-                        tint = palette.goldAccent,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Text(
-                        text = "الخواطر المحفوظة",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = palette.textPrimary,
-                    )
-                }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "${MidadFormatting.toArabicDigits(uiState.filteredReflections.size.toString())} خاطرة",
+                    text = "ملاحظاتك",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.textPrimary,
+                )
+                Text(
+                    text = "${MidadFormatting.toArabicDigits(uiState.reflections.size.toString())} ملاحظات",
                     style = MaterialTheme.typography.labelSmall,
                     color = palette.textMuted,
                 )
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            IconButton(
+                onClick = onOpenNewEditor,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(palette.oliveAccent)
+                    .testTag("midad_new_reflection_fab"),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = "ملاحظة جديدة",
+                    tint = palette.onAccent,
+                    modifier = Modifier.size(21.dp),
+                )
+            }
         }
 
         // Collapsible search field (hidden by default so saved texts lead immediately)
@@ -615,7 +598,7 @@ private fun MidadReflectionsPane(
             OutlinedTextField(
                 value = uiState.searchQuery,
                 onValueChange = onSearchQueryChange,
-                placeholder = { Text("ابحث في خواطرك وإشراقاتك...") },
+                placeholder = { Text("ابحث في ملاحظاتك") },
                 singleLine = true,
                 leadingIcon = {
                     Icon(
@@ -1010,21 +993,22 @@ private fun ReflectionCard(
     val cardColor = palette.colorForTone(entry.cardTone)
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         color = cardColor,
         border = BorderStroke(
             width = if (entry.isPinned) 1.5.dp else 1.dp,
             color = if (entry.isPinned) palette.goldAccent.copy(alpha = 0.7f) else palette.border,
         ),
+        shadowElevation = 2.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .testTag("reflection_card_${entry.id}"),
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1035,61 +1019,44 @@ private fun ReflectionCard(
                     shape = RoundedCornerShape(999.dp),
                     color = palette.oliveAccent.copy(alpha = 0.14f),
                 ) {
-                    Text(
-                        text = entry.category.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.oliveAccent,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(palette.oliveAccent),
+                        )
+                        Text(
+                            text = entry.category.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.oliveAccent,
+                        )
+                    }
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onOpenZen,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("reflection_fullscreen_${entry.id}"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Fullscreen,
-                            contentDescription = "قراءة بملء الشاشة",
-                            tint = palette.oliveAccent,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    IconButton(
-                        onClick = onTogglePinned,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("reflection_pin_${entry.id}"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PushPin,
-                            contentDescription = "تثبيت",
-                            tint = if (entry.isPinned) palette.goldAccent else palette.textMuted.copy(alpha = 0.45f),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    IconButton(
-                        onClick = onToggleFavorite,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("reflection_favorite_${entry.id}"),
-                    ) {
-                        Icon(
-                            imageVector = if (entry.isFavorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                            contentDescription = "مفضلة",
-                            tint = if (entry.isFavorite) palette.danger else palette.textMuted.copy(alpha = 0.55f),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
+                if (entry.updatedAt > 0L) {
+                    Text(
+                        text = MidadFormatting.formatArabicDate(entry.updatedAt),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
 
             if (entry.title.isNotBlank()) {
                 Text(
                     text = entry.title,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 16.sp,
+                        lineHeight = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
                     color = palette.textPrimary,
                     maxLines = if (isCompactGrid) 2 else 3,
                     overflow = TextOverflow.Ellipsis,
@@ -1099,9 +1066,9 @@ private fun ReflectionCard(
             if (entry.content.isNotBlank()) {
                 Text(
                     text = entry.content,
-                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp),
+                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
                     color = palette.textPrimary.copy(alpha = 0.9f),
-                    maxLines = if (isCompactGrid) 5 else 8,
+                    maxLines = if (isCompactGrid) 5 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -1121,14 +1088,50 @@ private fun ReflectionCard(
                 }
             }
 
-            if (entry.updatedAt > 0L) {
-                Text(
-                    text = MidadFormatting.formatArabicDate(entry.updatedAt),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(
+                    onClick = onOpenZen,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .testTag("reflection_fullscreen_${entry.id}"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Fullscreen,
+                        contentDescription = "قراءة بملء الشاشة",
+                        tint = palette.oliveAccent,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                IconButton(
+                    onClick = onTogglePinned,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .testTag("reflection_pin_${entry.id}"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PushPin,
+                        contentDescription = "تثبيت",
+                        tint = if (entry.isPinned) palette.goldAccent else palette.textMuted.copy(alpha = 0.45f),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                IconButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .testTag("reflection_favorite_${entry.id}"),
+                ) {
+                    Icon(
+                        imageVector = if (entry.isFavorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                        contentDescription = "مفضلة",
+                        tint = if (entry.isFavorite) palette.danger else palette.textMuted.copy(alpha = 0.55f),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
     }

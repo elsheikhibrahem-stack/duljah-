@@ -78,7 +78,7 @@ class DuljahUnitTest {
     }
 
     @Test
-    fun `sir al asrar supports three reading modes and bundled interactive html`() {
+    fun `sir al asrar supports three reading modes and a native offline interactive reader`() {
         val modes = SirReadingMode.entries
         assertEquals(3, modes.size)
         assertEquals(listOf("مصوّر", "تفاعلي", "نص"), modes.map { it.label })
@@ -89,21 +89,31 @@ class DuljahUnitTest {
         ).first { it.exists() }.readText()
 
         assertTrue(htmlFile.contains("ورد سر الأسرار التفاعلي"))
-        for (idx in 1..12) {
-            assertTrue(htmlFile.contains("data-key=\"intro$idx\""))
-        }
-        assertFalse(htmlFile.contains("خمس مرات. أستغفر الله العظيم"))
-        for (idx in 1..10) {
-            assertTrue(htmlFile.contains("data-key=\"sab$idx\""))
-        }
-        for (idx in 1..7) {
-            assertTrue(htmlFile.contains("data-key=\"hizb$idx\""))
-        }
-        val clickListeners = Regex("""document\.addEventListener\(\s*"click"""").findAll(htmlFile).toList()
-        assertEquals(1, clickListeners.size)
-        assertTrue(htmlFile.contains("window.setAppTheme"))
-        assertTrue(htmlFile.contains("window.setAppFontScale"))
-        assertTrue(htmlFile.contains("window.setAppShowTashkeel"))
+        val contentFile = listOf(
+            java.io.File("src/main/assets/sir_al_asrar_interactive_content.json"),
+            java.io.File("app/src/main/assets/sir_al_asrar_interactive_content.json"),
+        ).first { it.exists() }.readText()
+        assertTrue(contentFile.contains("\"counterCount\":38"))
+        val counterIds = Regex("""\"type\":\"counter\",\"id\":\"([^\"]+)\"""")
+            .findAll(contentFile)
+            .map { it.groupValues[1] }
+            .toList()
+        assertEquals(38, counterIds.size)
+        assertEquals(38, counterIds.toSet().size)
+        assertTrue(contentFile.contains("\"anchor\":\"sec-intro\""))
+
+        val screenFile = listOf(
+            java.io.File("src/main/java/com/example/sir/ui/SirAlAsrarScreen.kt"),
+            java.io.File("app/src/main/java/com/example/sir/ui/SirAlAsrarScreen.kt"),
+        ).first { it.exists() }.readText()
+        val nativeReaderFile = listOf(
+            java.io.File("src/main/java/com/example/sir/ui/SirInteractiveBook.kt"),
+            java.io.File("app/src/main/java/com/example/sir/ui/SirInteractiveBook.kt"),
+        ).first { it.exists() }.readText()
+        assertTrue(screenFile.contains("SirInteractiveBook("))
+        assertFalse(screenFile.contains("LocalAssetHtmlWebView"))
+        assertTrue(nativeReaderFile.contains("counts.clear()"))
+        assertTrue(nativeReaderFile.contains("ScheherazadeNewFontFamily"))
     }
 
     @Test

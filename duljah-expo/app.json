@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "duljah",
-    "android": { "package": "com.aistudio.duljah" },
+    "android": { "package": "com.aistudio.duljah.k7m2p9" },
     "ios": { "bundleIdentifier": "com.aistudio.duljah" }
   }
 }

@@ -394,8 +394,8 @@ fun MidadEditorScreen(
                             textStyle = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = MidadLiteraryFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 26.sp,
-                                lineHeight = 38.sp,
+                                fontSize = 28.sp,
+                                lineHeight = 40.sp,
                                 color = palette.textPrimary,
                                 textAlign = TextAlign.Right,
                             ),
@@ -404,11 +404,11 @@ fun MidadEditorScreen(
                                 Box(modifier = Modifier.fillMaxWidth()) {
                                     if (draft.title.isEmpty()) {
                                         Text(
-                                            text = "خواطر",
+                                            text = "عنوان الملاحظة",
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontFamily = MidadLiteraryFontFamily,
-                                                fontSize = 26.sp,
-                                                lineHeight = 38.sp,
+                                                fontSize = 28.sp,
+                                                lineHeight = 40.sp,
                                             ),
                                             color = palette.textPrimary.copy(alpha = 0.86f),
                                         )
@@ -426,8 +426,8 @@ fun MidadEditorScreen(
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = MidadLiteraryFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 26.sp,
-                                lineHeight = 38.sp,
+                                fontSize = 28.sp,
+                                lineHeight = 40.sp,
                                 color = palette.textPrimary,
                                 textAlign = TextAlign.Right,
                             ),
@@ -445,8 +445,8 @@ fun MidadEditorScreen(
                             onValueChange = { nextBody -> updateEditorText { it.copy(content = nextBody) } },
                             textStyle = MaterialTheme.typography.bodyLarge.copy(
                                 fontFamily = MidadLiteraryFontFamily,
-                                fontSize = 23.sp,
-                                lineHeight = 38.sp,
+                                fontSize = 18.sp,
+                                lineHeight = 35.sp,
                                 color = palette.textPrimary,
                                 textAlign = TextAlign.Right,
                             ),
@@ -455,11 +455,11 @@ fun MidadEditorScreen(
                                 Box(modifier = Modifier.fillMaxWidth()) {
                                     if (draft.content.isEmpty()) {
                                         Text(
-                                            text = "ملاحظة",
+                                            text = "اكتب ما يجول في خاطرك…",
                                             style = MaterialTheme.typography.bodyLarge.copy(
                                                 fontFamily = MidadLiteraryFontFamily,
-                                                fontSize = 23.sp,
-                                                lineHeight = 38.sp,
+                                                fontSize = 18.sp,
+                                                lineHeight = 35.sp,
                                                 textAlign = TextAlign.Right,
                                             ),
                                             color = palette.textMuted.copy(alpha = 0.62f),
@@ -478,8 +478,8 @@ fun MidadEditorScreen(
                             text = draft.content,
                             style = MaterialTheme.typography.bodyLarge.copy(
                                 fontFamily = MidadLiteraryFontFamily,
-                                fontSize = 23.sp,
-                                lineHeight = 38.sp,
+                                fontSize = 18.sp,
+                                lineHeight = 35.sp,
                                 color = palette.textPrimary,
                                 textAlign = TextAlign.Right,
                             ),
@@ -492,8 +492,13 @@ fun MidadEditorScreen(
 
                     val wordsArabic = MidadFormatting.toArabicDigits(draft.wordCount.toString())
                     val minutesArabic = MidadFormatting.toArabicDigits(draft.estimatedReadingMinutes.toString())
+                    val charactersArabic = MidadFormatting.toArabicDigits(draft.content.length.toString())
                     Text(
-                        text = "$wordsArabic كلمة · $minutesArabic د",
+                        text = if (isEditingDraft) {
+                            "$charactersArabic حرف · تُحفظ تلقائيًا"
+                        } else {
+                            "$wordsArabic كلمة · $minutesArabic د"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.textMuted,
                         modifier = Modifier.padding(top = 8.dp),

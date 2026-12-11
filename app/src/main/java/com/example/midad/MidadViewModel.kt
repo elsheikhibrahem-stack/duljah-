@@ -198,7 +198,7 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
         val draft = localState.value.editorDraft
         localState.update { it.copy(isEditingDraft = false, isZenMode = false) }
         if (draft != null && (draft.title.isNotBlank() || draft.content.isNotBlank())) {
-            scheduleDraftAutoSave(draft)
+            saveDraftNow()
         }
     }
 

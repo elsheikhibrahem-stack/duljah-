@@ -375,7 +375,7 @@ fun HomeScreen(
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             Text(
-                                text = "السبحة والتسبيح",
+                                text = "المسبحة",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = AmiriFontFamily,
                                     fontSize = 20.sp,

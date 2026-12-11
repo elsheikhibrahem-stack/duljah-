@@ -72,6 +72,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -178,6 +179,7 @@ fun DuljahApp(
     sectionNavigationSeq: Int = 0,
     initialOpenRoute: String? = null,
     routeNavigationSeq: Int = 0,
+    onTasbihLockModeChanged: (Boolean, (() -> Unit)?) -> Unit = { _, _ -> },
     duljahViewModel: DuljahViewModel = viewModel(),
     midadViewModel: MidadViewModel = viewModel(),
     mushafViewModel: MushafViewModel = viewModel(),
@@ -455,6 +457,7 @@ fun DuljahApp(
                                 onResetSession = duljahViewModel::resetTasbihSession,
                                 onSelectPhrase = duljahViewModel::selectTasbihPhrase,
                                 onSelectTarget = duljahViewModel::selectTasbihTarget,
+                                onLockModeChanged = onTasbihLockModeChanged,
                             )
                         }
 
@@ -472,23 +475,35 @@ fun DuljahApp(
                             }
                             if (sectionId == SectionId.NIGHT) {
                                 Column(modifier = Modifier.fillMaxSize()) {
-                                    Row(
+                                    Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .background(colors.surface)
                                             .padding(horizontal = 8.dp)
                                             .height(56.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        TextButton(onClick = { navController.popBackStack() }) {
+                                        TextButton(
+                                            onClick = { navController.popBackStack() },
+                                            modifier = Modifier
+                                                .align(Alignment.CenterStart)
+                                                .width(72.dp),
+                                        ) {
                                             Text("رجوع", color = colors.gold)
                                         }
                                         Text(
                                             text = "وِرْدُ السَّحَرِ",
-                                            modifier = Modifier.weight(1f),
+                                            modifier = Modifier.align(Alignment.Center),
                                             color = colors.text,
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.SemiBold,
+                                            ),
+                                            textAlign = TextAlign.Center,
                                         )
-                                        Spacer(modifier = Modifier.width(58.dp))
+                                        Spacer(
+                                            modifier = Modifier
+                                                .align(Alignment.CenterEnd)
+                                                .width(72.dp),
+                                        )
                                     }
                                     Box(
                                         modifier = Modifier

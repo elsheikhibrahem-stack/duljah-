@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
@@ -58,17 +60,22 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -114,6 +121,7 @@ fun TasbihScreen(
     onResetSession: (resetRounds: Boolean) -> Unit,
     onSelectPhrase: (String) -> Unit,
     onSelectTarget: (Int) -> Unit,
+    onLockModeChanged: (Boolean, (() -> Unit)?) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val colors = DuljahThemeTokens.colors
@@ -125,12 +133,42 @@ fun TasbihScreen(
     var showTargetSheet by rememberSaveable { mutableStateOf(false) }
     var showHistoryDialog by rememberSaveable { mutableStateOf(false) }
     var showCustomPhraseDialog by rememberSaveable { mutableStateOf(false) }
+    var isScreenLocked by rememberSaveable { mutableStateOf(false) }
     var customPhraseInput by remember(tasbihState.phrase) {
         mutableStateOf(if (tasbihState.phrase == "تسبيح حر") "" else tasbihState.phrase)
     }
 
     val countPulseScale = remember { Animatable(1f) }
     val tapAreaInteraction = remember { MutableInteractionSource() }
+    val incrementTasbih = {
+        performGentleHaptic(settings.haptics, view, haptic, strong = false)
+        scope.launch {
+            countPulseScale.snapTo(1f)
+            countPulseScale.animateTo(1.07f, tween(durationMillis = 65))
+            countPulseScale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMedium,
+                ),
+            )
+        }
+        onTapTasbih {
+            performGentleHaptic(settings.haptics, view, haptic, strong = true)
+        }
+    }
+    val latestLockModeChanged by rememberUpdatedState(onLockModeChanged)
+    val latestIncrementTasbih by rememberUpdatedState(incrementTasbih)
+
+    SideEffect {
+        latestLockModeChanged(
+            isScreenLocked,
+            latestIncrementTasbih.takeIf { isScreenLocked },
+        )
+    }
+    DisposableEffect(Unit) {
+        onDispose { latestLockModeChanged(false, null) }
+    }
 
     val hasSelectedPhrase = tasbihState.phrase.isNotBlank() && tasbihState.phrase != "تسبيح حر"
     val phraseChipLabel = if (hasSelectedPhrase) tasbihState.phrase else "اختر ذكرًا"
@@ -185,6 +223,18 @@ fun TasbihScreen(
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = { isScreenLocked = true },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("tasbih_lock_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Lock,
+                                contentDescription = "قفل الشاشة للعدّ بالأزرار",
+                                tint = colors.text,
+                            )
+                        }
                         IconButton(
                             onClick = { showHistoryDialog = true },
                             modifier = Modifier
@@ -302,23 +352,7 @@ fun TasbihScreen(
                         .clickable(
                             interactionSource = tapAreaInteraction,
                             indication = ripple(color = counterColor.copy(alpha = 0.14f)),
-                            onClick = {
-                                performGentleHaptic(settings.haptics, view, haptic, strong = false)
-                                scope.launch {
-                                    countPulseScale.snapTo(1f)
-                                    countPulseScale.animateTo(1.07f, tween(durationMillis = 65))
-                                    countPulseScale.animateTo(
-                                        targetValue = 1f,
-                                        animationSpec = spring(
-                                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                                            stiffness = Spring.StiffnessMedium,
-                                        ),
-                                    )
-                                }
-                                onTapTasbih {
-                                    performGentleHaptic(settings.haptics, view, haptic, strong = true)
-                                }
-                            },
+                            onClick = { incrementTasbih() },
                         )
                         .testTag("tasbih_tap_area"),
                     contentAlignment = Alignment.Center,
@@ -454,6 +488,46 @@ fun TasbihScreen(
                             contentDescription = null,
                             tint = colors.muted,
                             modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+            if (isScreenLocked) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black)
+                        .pointerInput(isScreenLocked) {
+                            detectTapGestures(
+                                onTap = { incrementTasbih() },
+                                onLongPress = { isScreenLocked = false },
+                            )
+                        }
+                        .testTag("tasbih_locked_overlay"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Lock,
+                            contentDescription = null,
+                            tint = Color(0xff3c3c3c),
+                            modifier = Modifier.size(36.dp),
+                        )
+                        Text(
+                            text = "اضغط مطولًا للفتح",
+                            color = Color(0xff3c3c3c),
+                            fontSize = 18.sp,
+                        )
+                        Spacer(modifier = Modifier.height(64.dp))
+                        Text(
+                            text = toArabicIndic(tasbihState.currentCount),
+                            fontFamily = AmiriFontFamily,
+                            fontSize = 84.sp,
+                            lineHeight = 96.sp,
+                            color = Color(0xff3c3c3c),
                         )
                     }
                 }

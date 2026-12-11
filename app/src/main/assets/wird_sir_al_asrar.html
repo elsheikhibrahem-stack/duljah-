@@ -1,1269 +1,1287 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ورد سر الأسرار التفاعلي</title>
-  <style>
-    @font-face {
-      font-family: 'Amiri';
-      src: url('amiri.ttf') format('truetype');
-      font-weight: 400 700;
-      font-style: normal;
-      font-display: swap;
-    }
-
-    @font-face {
-      font-family: 'Cairo';
-      src: url('cairo.ttf') format('truetype');
-      font-weight: 400 700;
-      font-style: normal;
-      font-display: swap;
-    }
-
-    /* متغيرات الألوان والخطوط للوضع النهاري والليلي */
-    :root {
-      --bg-page: #e8e0cc;
-      --bg-card: #e8e0cc;
-      --bg-soft: #ddd3bb;
-      --bg-book: #e8e0cc;
-      --text-main: #1d2b26;
-      --text-muted: #55615b;
-      --emerald: #0f4c3a;
-      --emerald-light: #186850;
-      --emerald-soft: rgba(15, 76, 58, 0.10);
-      --gold: #9c7429;
-      --gold-soft: rgba(156, 116, 41, 0.15);
-      --border: #cbbd9f;
-      --book-border: #bfa97a;
-      --shadow: 0 8px 24px rgba(29, 43, 38, 0.06);
-      --quran-bg: rgba(156, 116, 41, 0.12);
-      --font-scale: 1;
-    }
-
-    [data-theme="dark"] {
-      --bg-page: #0f1714;
-      --bg-card: #16221d;
-      --bg-soft: #1d2d26;
-      --bg-book: #1c2620;
-      --text-main: #eef3ef;
-      --text-muted: #a3b3ab;
-      --emerald: #2ea87e;
-      --emerald-light: #3bc294;
-      --emerald-soft: rgba(46, 168, 126, 0.14);
-      --gold: #d4a64a;
-      --gold-soft: rgba(212, 166, 74, 0.16);
-      --border: #273b32;
-      --book-border: #4a3f29;
-      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-      --quran-bg: rgba(212, 166, 74, 0.12);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html {
-      scroll-behavior: smooth;
-    }
-
-    body {
-      font-family: 'Cairo', sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      line-height: 1.85;
-      min-height: 100vh;
-      transition: background-color 0.25s ease, color 0.25s ease;
-      background-image: radial-gradient(var(--border) 0.75px, transparent 0.75px);
-      background-size: 24px 24px;
-      overflow-x: hidden;
-    }
-
-    /* شريط تقدم القراءة العلوي */
-    .top-scroll-bar {
-      position: fixed;
-      top: 0;
-      right: 0;
-      height: 4px;
-      width: 0%;
-      background: linear-gradient(90deg, var(--gold), var(--emerald));
-      z-index: 1000;
-      transition: width 0.12s linear;
-    }
-
-    .container {
-      max-width: 900px;
-      margin: 0 auto;
-      padding: 20px 18px 28px;
-    }
-
-    /* الترويسة الرئيسية */
-    .hero {
-      background: linear-gradient(135deg, var(--emerald) 0%, #093226 100%);
-      color: #fffdf9;
-      border-radius: 22px;
-      padding: 32px 24px 26px;
-      text-align: center;
-      box-shadow: var(--shadow);
-      position: relative;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .hero::before {
-      content: "۞";
-      position: absolute;
-      top: -18px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 96px;
-      opacity: 0.07;
-      pointer-events: none;
-    }
-
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      padding: 5px 14px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      margin-bottom: 12px;
-    }
-
-    .hero h1 {
-      font-family: 'Amiri', serif;
-      font-size: clamp(2.2rem, 5vw, 3.2rem);
-      font-weight: 700;
-      line-height: 1.3;
-      margin-bottom: 10px;
-    }
-
-    .hero p {
-      font-size: 1rem;
-      opacity: 0.92;
-      max-width: 650px;
-      margin: 0 auto 20px;
-    }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
-    }
-
-    .btn-control {
-      background: rgba(255, 255, 255, 0.14);
-      color: #fffdf9;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      padding: 8px 14px;
-      min-height: 44px;
-      border-radius: 12px;
-      font-family: 'Cairo', sans-serif;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.2s ease;
-    }
-
-    .btn-control:hover {
-      background: rgba(255, 255, 255, 0.24);
-      transform: translateY(-1px);
-    }
-
-    /* لوحة البحث والتنقل السريع */
-    .toolbar-panel {
-      margin-top: 16px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 12px 14px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .quick-nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .quick-link {
-      text-decoration: none;
-      color: var(--text-main);
-      background: var(--bg-soft);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 10px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      transition: all 0.18s ease;
-    }
-
-    .quick-link:hover {
-      background: var(--emerald-soft);
-      border-color: var(--emerald);
-      color: var(--emerald);
-    }
-
-    /* شريط إنجاز العدادات */
-    .progress-box {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 18px;
-      margin-top: 16px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .progress-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.9rem;
-      font-weight: 600;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 10px;
-      background: var(--bg-soft);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--emerald), var(--gold));
-      border-radius: 999px;
-      transition: width 0.35s ease;
-    }
-
-    /* عناوين الأقسام */
-    .section-header {
-      margin: 34px 0 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      border-bottom: 2px solid var(--border);
-      padding-bottom: 10px;
-    }
-
-    .section-title-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .section-title {
-      font-family: 'Amiri', serif;
-      font-size: 1.85rem;
-      font-weight: 700;
-      color: var(--emerald);
-    }
-
-    /* تنسيق صفحة الكتاب الكريمي */
-    .book-page {
-      background-color: var(--bg-book);
-      border: 1px solid var(--book-border);
-      border-radius: 14px;
-      padding: 28px 26px;
-      box-shadow:
-        inset 0 0 0 5px var(--bg-book),
-        inset 0 0 0 6.5px var(--book-border),
-        0 10px 28px rgba(29, 43, 38, 0.08);
-      position: relative;
-      margin-bottom: 24px;
-    }
-
-    .book-page-header {
-      text-align: center;
-      padding-bottom: 14px;
-      margin-bottom: 20px;
-      border-bottom: 1px solid var(--book-border);
-    }
-
-    .book-chapter-title {
-      font-family: 'Amiri', serif;
-      font-size: calc(1.9rem * var(--font-scale));
-      font-weight: 700;
-      color: var(--emerald);
-      line-height: 1.4;
-    }
-
-    .book-prose {
-      font-family: 'Amiri', serif;
-      font-size: calc(1.52rem * var(--font-scale));
-      line-height: 2.15;
-      color: var(--text-main);
-      text-align: justify;
-    }
-
-    .book-prose p {
-      margin-bottom: 16px;
-    }
-
-    .book-prose p:last-child {
-      margin-bottom: 0;
-    }
-
-    .book-prose .book-subtitle {
-      font-family: 'Amiri', serif;
-      font-size: calc(1.45rem * var(--font-scale));
-      font-weight: 700;
-      color: var(--emerald);
-      text-align: center;
-      margin: 8px 0 14px;
-    }
-
-    .quran-highlight {
-      background: var(--quran-bg);
-      padding: 1px 6px;
-      border-radius: 6px;
-      border-bottom: 1.5px solid var(--gold);
-    }
-
-    .book-divider {
-      text-align: center;
-      color: var(--gold);
-      font-size: 1.25rem;
-      letter-spacing: 8px;
-      margin: 18px 0;
-      user-select: none;
-    }
-
-    .book-tanbih {
-      margin-top: 22px;
-      padding: 16px 18px;
-      background: var(--quran-bg);
-      border-right: 4px solid var(--gold);
-      border-radius: 8px;
-    }
-
-    .book-tanbih-title {
-      font-family: 'Amiri', serif;
-      font-size: calc(1.35rem * var(--font-scale));
-      font-weight: 700;
-      color: var(--emerald);
-      margin-bottom: 6px;
-    }
-
-    .book-tanbih-text {
-      font-family: 'Amiri', serif;
-      font-size: calc(1.32rem * var(--font-scale));
-      line-height: 1.95;
-      color: var(--text-main);
-    }
-
-    /* إشعار منبثق وزر العودة للأعلى */
-    .toast {
-      position: fixed;
-      bottom: 22px;
-      left: 50%;
-      transform: translateX(-50%) translateY(80px);
-      background: var(--emerald);
-      color: #fff;
-      padding: 10px 20px;
-      border-radius: 12px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-      opacity: 0;
-      transition: all 0.28s ease;
-      z-index: 999;
-      pointer-events: none;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    @media (max-width: 600px) {
-      .book-page {
-        padding: 20px 16px;
-      }
-    }
-
-    /* العدادات المدمجة داخل النصوص */
-    .inline-dhikr {
-      font-weight: 700;
-      color: var(--emerald);
-    }
-
-    .inline-counter, .inline-reset {
-      font-family: 'Cairo', sans-serif;
-      font-size: 0.62em;
-      line-height: 1.4;
-      border: 1.5px solid var(--emerald);
-      background: transparent;
-      color: var(--emerald);
-      border-radius: 999px;
-      padding: 4px 14px;
-      margin: 0 4px;
-      cursor: pointer;
-      vertical-align: middle;
-      white-space: nowrap;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      transition: all 0.15s ease;
-    }
-
-    .inline-counter:hover, .inline-reset:hover {
-      background: var(--emerald-soft);
-    }
-
-    .inline-counter.done {
-      background: var(--emerald);
-      color: #fff;
-    }
-
-    .inline-reset {
-      padding: 4px 10px;
-      margin-right: 0;
-      opacity: 0.75;
-    }
-
-    .period-toggle-btn {
-      font-family: 'Cairo', sans-serif;
-      font-size: 0.6em;
-      line-height: 1.4;
-      border: 1.5px solid var(--gold);
-      background: var(--gold-soft);
-      color: var(--gold);
-      border-radius: 999px;
-      padding: 3px 12px;
-      margin: 0 4px;
-      cursor: pointer;
-      vertical-align: middle;
-      white-space: nowrap;
-      font-weight: 700;
-      user-select: none;
-      transition: all 0.15s ease;
-    }
-
-    .period-toggle-btn:hover {
-      background: var(--gold);
-      color: #fff;
-    }
-  </style>
-</head>
-<body>
-  <div class="top-scroll-bar" id="topScrollBar"></div>
-
-  <div class="container">
-    <!-- الترويسة الرئيسية -->
-    <header class="hero">
-      <h1>ورد سر الأسرار التفاعلي</h1>
-      <p>أذكار تُقدَّم بين يدي الصلاة لما فيها من الأسرار والبركات، تليها المسبَّعات ثم صلاة سر الأسرار والصلوات الطيبية وحزب الأمان وصلاة النقطة</p>
-
-      <div class="controls">
-        <button class="btn-control" id="fontDecBtn" type="button" title="تصغير الخط">أ-</button>
-        <button class="btn-control" id="fontIncBtn" type="button" title="تكبير الخط">أ+</button>
-        <button class="btn-control" id="periodTopBtn" type="button" title="تبديل بين صيغة الصباح والمساء">
-          <span id="periodTopIcon">🌅</span>
-          <span id="periodTopText">الصباح ⇄ المساء</span>
-        </button>
-        <button class="btn-control" id="resetAllBtn" type="button" title="تصفير عدادات الوِرد">
-          <span>↺</span>
-          <span>تصفير العدادات</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- شريط التنقل السريع -->
-    <section class="toolbar-panel" aria-label="التنقل السريع">
-      <nav class="quick-nav" aria-label="التنقل السريع بين الأقسام">
-        <a class="quick-link" href="#sec-intro">١. الأذكار التمهيدية</a>
-        <a class="quick-link" href="#sec-sab-at">٢. المسبَّعات</a>
-        <a class="quick-link" href="#sec-third-1">٣. سر الأسرار: الثلث الأول</a>
-        <a class="quick-link" href="#sec-third-2">٤. سر الأسرار: الثلث الثاني</a>
-        <a class="quick-link" href="#sec-third-3">٥. سر الأسرار: الثلث الثالث</a>
-        <a class="quick-link" href="#sec-after">٦. الدعاء بعد الصلاة</a>
-        <a class="quick-link" href="#sec-tayyibiyya">٧. الصلوات الطيبية</a>
-        <a class="quick-link" href="#sec-hizb">٨. حزب الأمان</a>
-        <a class="quick-link" href="#sec-nuqta">٩. صلاة النقطة</a>
-      </nav>
-    </section>
-
-    <!-- شريط الإنجاز -->
-    <section class="progress-box" aria-label="تقدم العدادات التفاعلية">
-      <div class="progress-top">
-        <span>إنجاز العدادات التفاعلية في الوِرد</span>
-        <span id="progressStats">0 / 29 مكتمل</span>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="progressFill"></div>
-      </div>
-    </section>
-
-    <main id="wardContent">
-      <!-- القسم الأول: الأذكار التمهيدية -->
-      <div class="section-header" id="sec-intro">
-        <div class="section-title-wrap">
-          <h2 class="section-title">الأذكار التمهيدية</h2>
-        </div>
-      </div>
-      <article class="book-page" id="page-intro">
-        <div class="book-page-header">
-          <h3 class="book-chapter-title">الأذكار التمهيدية</h3>
-        </div>
-        <div class="book-prose">
-          <p><span class="inline-dhikr">(اللهم أنت ربي لا إله إلا أنت خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك علي وأبوء بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت)</span> <button class="inline-counter" type="button" data-key="intro1" data-repeat="5" title="اضغط للتسبيح">0 / 5</button><button class="inline-reset" type="button" data-key="intro1" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr">(أستغفر الله العظيم الذي لا إله إلا هو الحي القيوم وأتوب إليه)</span> <button class="inline-counter" type="button" data-key="intro12" data-repeat="5" title="اضغط للتسبيح">0 / 5</button><button class="inline-reset" type="button" data-key="intro12" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr">(بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم)</span> <button class="inline-counter" type="button" data-key="intro2" data-repeat="5" title="اضغط للتسبيح">0 / 5</button><button class="inline-reset" type="button" data-key="intro2" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr">(اللهم إني أصبحتُ، إن كان في الصباح، أو أمسيتُ، إن كان في المساء، أُشهدك، وأُشهد حملة عرشك وملائكتك وجميع خلقك، أنك أنت الله لا إله إلا أنت وحدك لا شريك لك، وأن سيدنا محمدًا عبدك ورسولك)</span> <button class="inline-counter" type="button" data-key="intro3" data-repeat="4" title="اضغط للتسبيح">0 / 4</button><button class="inline-reset" type="button" data-key="intro3" title="إعادة ضبط العداد">↺</button></p>
-          <p>سبحان الله وبحمده، والحمد لله، ولا حول ولا قوة إلا بالله. سبحان الله وبحمده، سبحان الله العظيم وبحمده، ولا حول ولا قوة إلا بالله. <span class="inline-dhikr">(حسبنا الله ونعم الوكيل)</span> <button class="inline-counter" type="button" data-key="intro4" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="intro4" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr">(أستغفر الله وأتوب إليه)</span> <button class="inline-counter" type="button" data-key="intro5" data-repeat="5" title="اضغط للتسبيح">0 / 5</button><button class="inline-reset" type="button" data-key="intro5" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr">(رضيتُ بالله تعالى ربًّا، وبالإسلام دينًا، وبسيدنا محمد صلى الله عليه وسلم نبيًّا ورسولًا)</span> <button class="inline-counter" type="button" data-key="intro6" data-repeat="5" title="اضغط للتسبيح">0 / 5</button><button class="inline-reset" type="button" data-key="intro6" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr">(اللهم إني أعوذ بك من المكر والاستدراج من حيث لا أشعر يا أرحم الراحمين)</span> <button class="inline-counter" type="button" data-key="intro7" data-repeat="5" title="اضغط للتسبيح">0 / 5</button><button class="inline-reset" type="button" data-key="intro7" title="إعادة ضبط العداد">↺</button></p>
-          <p>اللهم صلّ على محمد وآل محمد، واهدني من عندك، وأفض عليّ من فضلك، وانشر عليّ من رحمتك، وأنزل عليّ من بركاتك. اللهم إني ضعيف فقوِّ في رضاك ضعفي، وخذ إلى الخير بناصيتي، واجعل الإسلام منتهى رضاي.</p>
-          <p>اللهم إني ضعيف فقوّني، وإني ذليل فأعزّني، وإني فقير فأغنني، برحمتك يا أرحم الراحمين. اللهم إني أعوذ باسمك وكلماتك التامة من شر السامّة والهامّة، وأعوذ باسمك وكلماتك التامة من شر عذابك وشر عبادك، وأعوذ باسمك وكلماتك التامة من شر الشيطان الرجيم. اللهم إني أسألك بأسمائك وكلماتك التامة أن تصلي على نبيك محمد وعلى آله، وأسألك من خير ما نُعطى وما نُسأل، ومن خير ما نُخفي وما نُبدي، اللهم إني أعوذ بأسمائك وكلماتك التامة من شر ما يجري به النهار.</p>
-          <p>اللهم إني ضعيف فقوّني، وإني ذليل فأعزّني، وإني فقير فأغنني، برحمتك يا أرحم الراحمين. اللهم إني أعوذ باسمك وكلماتك التامة من شر السامّة والهامّة، وأعوذ باسمك وكلماتك التامة من شر عذابك وشر عبادك، وأعوذ باسمك وكلماتك التامة من شر الشيطان الرجيم. اللهم إني أسألك بأسمائك وكلماتك التامة أن تصلي على نبيك محمد وعلى آله، وأسألك من خير ما نُعطى وما نُسأل، ومن خير ما نُخفي وما نُبدي، <span class="inline-dhikr">(اللهم إني أعوذ بأسمائك وكلماتك التامة <span id="dayNightPhrase">"من شر ما يجري به النهار"</span> إن ربي الله الذي لا إله إلا هو عليه توكلت وهو رب العرش العظيم)</span> <button class="inline-counter" type="button" data-key="intro8" data-repeat="3" title="اضغط للتسبيح">0 / 3</button><button class="inline-reset" type="button" data-key="intro8" title="إعادة ضبط العداد">↺</button>.</p>
-          <p><span class="inline-dhikr">(فإن تولّوا فقل حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم)</span> <button class="inline-counter" type="button" data-key="intro9" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="intro9" title="إعادة ضبط العداد">↺</button></p>
-          <p>بسم الله، ما شاء الله لا قوة إلا بالله، ما شاء الله كل نعمة من الله، ما شاء الله الخير كله بيد الله عز وجل، ما شاء الله لا يصرف السوء إلا الله، <span class="inline-dhikr">(ما شاء الله لا حول ولا قوة إلا بالله)</span> <button class="inline-counter" type="button" data-key="intro10" data-repeat="5" title="اضغط للتسبيح">0 / 5</button><button class="inline-reset" type="button" data-key="intro10" title="إعادة ضبط العداد">↺</button></p>
-          <p>حسبي الله تبارك وتعالى لديني، حسبي الله عز وجل لدنياي، حسبي الله الكريم لما أهمّني، حسبي الله الحكيم القوي لمن بغى عليّ، حسبي الله الشديد لمن كادني بسوء، حسبي الله الرحيم عند الموت، حسبي الله الرؤوف عند المسألة في القبر، حسبي الله الكريم عند الحساب، حسبي الله اللطيف عند الميزان، حسبي الله القدير عند الصراط، حسبي الله لا إله إلا هو عليه توكلت وهو ربّ العرش العظيم.</p>
-          <p><span class="inline-dhikr">(هو لا إله إلا الله، والله أكبر، وسبحان الله وبحمده، ولا حول ولا قوة إلا بالله، وأستغفر الله. الأول والآخر والظاهر والباطن، له الملك وله الحمد بيده الخير وهو على كل شيء قدير)</span> <button class="inline-counter" type="button" data-key="intro11" data-repeat="10" title="اضغط للتسبيح">0 / 10</button><button class="inline-reset" type="button" data-key="intro11" title="إعادة ضبط العداد">↺</button></p>
-        </div>
-      </article>
-
-      <!-- القسم الثاني: المسبَّعات -->
-      <div class="section-header" id="sec-sab-at">
-        <div class="section-title-wrap">
-          <h2 class="section-title">المسبَّعات</h2>
-        </div>
-      </div>
-      <article class="book-page" id="page-sab-at">
-        <div class="book-page-header">
-          <h3 class="book-chapter-title">المسبَّعات</h3>
-        </div>
-        <div class="book-prose">
-          <p>ثم يختم ذلك بالمسبَّعات، وأفضل أوقاتها قبل طلوع الشمس وقبل الغروب، وهي:-</p>
-          <p><span class="inline-dhikr quran-highlight">(بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ١ ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ ٢ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ٣ مَـٰلِكِ يَوْمِ ٱلدِّينِ ٤ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ ٥ ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ ٦ صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ ٧)</span> <button class="inline-counter" type="button" data-key="sab1" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="sab1" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr quran-highlight">(قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ ١ مَلِكِ ٱلنَّاسِ ٢ إِلَـٰهِ ٱلنَّاسِ ٣ مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ ٤ ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ ٥ مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ ٦)</span> <button class="inline-counter" type="button" data-key="sab2" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="sab2" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr quran-highlight">(قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ ١ مِن شَرِّ مَا خَلَقَ ٢ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ٣ وَمِن شَرِّ ٱلنَّفَّـٰثَـٰتِ فِى ٱلْعُقَدِ ٤ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ ٥)</span> <button class="inline-counter" type="button" data-key="sab3" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="sab3" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr quran-highlight">(قُلْ هُوَ ٱللَّهُ أَحَدٌ ١ ٱللَّهُ ٱلصَّمَدُ ٢ لَمْ يَلِدْ وَلَمْ يُولَدْ ٣ وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ ٤)</span> <button class="inline-counter" type="button" data-key="sab4" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="sab4" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr quran-highlight">(قُلْ يَـٰٓأَيُّهَا ٱلْكَـٰفِرُونَ ١ لَآ أَعْبُدُ مَا تَعْبُدُونَ ٢ وَلَآ أَنتُمْ عَـٰبِدُونَ مَآ أَعْبُدُ ٣ وَلَآ أَنَا۠ عَابِدٌ مَّا عَبَدتُّمْ ٤ وَلَآ أَنتُمْ عَـٰبِدُونَ مَآ أَعْبُدُ ٥ لَكُمْ دِينُكُمْ وَلِىَ دِينِ ٦)</span> <button class="inline-counter" type="button" data-key="sab5" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="sab5" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr quran-highlight">(اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ)</span> <button class="inline-counter" type="button" data-key="sab6" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="sab6" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr">(سبحان الله والحمد لله ولا إله إلا الله، والله أكبر، ولا حول ولا قوة إلا بالله العلي العظيم)</span> <button class="inline-counter" type="button" data-key="sab7" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="sab7" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr">(اللهم صلّ على سيدنا محمد وعلى آل سيدنا محمد، كما صليت على سيدنا إبراهيم وعلى آل سيدنا إبراهيم، وبارك على سيدنا محمد وعلى آل سيدنا محمد، كما باركت على سيدنا إبراهيم وعلى آل سيدنا إبراهيم، في العالمين إنك حميد مجيد)</span> <button class="inline-counter" type="button" data-key="sab8" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="sab8" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr">(اللهم اغفر لي ولوالديّ ولجميع المؤمنين والمؤمنات والمسلمين والمسلمات، الأحياء منهم والأموات)</span> <button class="inline-counter" type="button" data-key="sab9" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="sab9" title="إعادة ضبط العداد">↺</button></p>
-          <p><span class="inline-dhikr">(اللهم افعل بي وبهم عاجلًا وآجلًا في الدين والدنيا والآخرة ما أنت له أهل، ولا تفعل بنا يا مولانا ما نحن له أهل، إنك غفور حليم جواد كريم رؤوف رحيم)</span> <button class="inline-counter" type="button" data-key="sab10" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="sab10" title="إعادة ضبط العداد">↺</button></p>
-        </div>
-      </article>
-
-      <!-- القسم الثالث: الثلث الأول -->
-      <div class="section-header" id="sec-third-1">
-        <div class="section-title-wrap">
-          <h2 class="section-title">صلاة سر الأسرار: الثلث الأول</h2>
-        </div>
-      </div>
-      <article class="book-page" id="page-third-1">
-        <div class="book-page-header">
-          <h3 class="book-chapter-title">صلاة سر الأسرار: الثلث الأول</h3>
-        </div>
-        <div class="book-prose">
-          <p>ثم يشرع في قراءة الصلاة المشار إليها، وهي:</p>
-          <p>بسم الله الرحمن الرحيم. اللهم إني نويت الصلاة على نبيك وصفيك وحبيبك ورسولك، سيدنا محمد النبي الأمي الطاهر المطهّر الزكي صلى الله عليه وسلم، قاصدًا لوجهك، وممتثلًا لأمرك، ومحبةً في نبيك، وتعظيمًا له، وشوقًا إليه، صلى الله عليه وسلم، واجزِه عنا ما هو أهله خير جزاء.</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، الطيب المطيَّب، الرسول المقرَّب، المنزَّل عليه: «يا أيها الناس اتقوا ربكم واخشوا يومًا لا يجزي والد عن ولده ولا مولود هو جاز عن والده شيئًا».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، خاتم النبيين وإمام المتقين، المنزَّل عليه: بسم الله الرحمن الرحيم، «يا أيها الناس اتقوا ربكم إن زلزلة الساعة شيء عظيم».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، النبي الأمي التقي الزكي المكي المدني العربي القرشي الهاشمي الأبطحي الزمزمي، المنزَّل عليه: «إن الله وملائكته يصلّون على النبي، يا أيها الذين آمنوا صلّوا عليه وسلّموا تسليمًا».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المسلمين، المنزَّل عليه: «وأنيبوا إلى ربكم وأسلموا له من قبل أن يأتيكم العذاب ثم لا تنصرون».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المؤمنين، المنزَّل عليه: «فآمنوا بالله ورسوله والنور الذي أنزلنا، والله بما تعملون خبير».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المتقين، المنزَّل عليه: «بسم الله الرحمن الرحيم، يا أيها النبي اتق الله ولا تطع الكافرين والمنافقين، إن الله كان عليمًا حكيمًا».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المحسنين، المنزَّل عليه: «إن الله مع الذين اتقوا والذين هم محسنون».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المنذرين، المنزَّل عليه: «وأنذرهم يوم الآزفة إذ القلوب لدى الحناجر كاظمين، ما للظالمين من حميم ولا شفيع يطاع، يعلم خائنة الأعين وما تخفي الصدور، والله يقضي بالحق والذين يدعون من دونه لا يقضون بشيء، إن الله هو السميع البصير».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المجاهدين ذوي الأنوار، المنزَّل عليه: «لقد تاب الله على النبي والمهاجرين والأنصار».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد وأصحابه الطيبين، المنزَّل عليه: «والذين جاؤوا من بعدهم يقولون ربنا اغفر لنا ولإخواننا الذين سبقونا بالإيمان ولا تجعل في قلوبنا غلًّا للذين آمنوا ربنا إنك رؤوف رحيم».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، رسول رب العالمين، المنزَّل عليه: «وما أرسلناك إلا كافة للناس بشيرًا ونذيرًا ولكن أكثر الناس لا يعلمون».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد العابدين، المنزَّل عليه: «يا أيها الناس اعبدوا ربكم الذي خلقكم والذين من قبلكم لعلكم تتقون».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد سيد الحامدين، المنزَّل عليه: «يا أيها الناس أنتم الفقراء إلى الله والله هو الغني الحميد».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المحمودين، المنزَّل عليه: «تتجافى جنوبهم عن المضاجع يدعون ربهم خوفًا وطمعًا ومما رزقناهم ينفقون».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المحبين، المنزَّل عليه: «وترى الملائكة حافين من حول العرش يسبحون بحمد ربهم، وقُضي بينهم بالحق وقيل الحمد لله رب العالمين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المحبوبين، المنزَّل عليه: «دعواهم فيها سبحانك اللهم، وتحيتهم فيها سلام، وآخر دعواهم أن الحمد لله رب العالمين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الطاهرين، المنزَّل عليه: «لمسجد أُسس على التقوى من أول يوم أحق أن تقوم فيه، فيه رجال يحبون أن يتطهروا، والله يحب المطّهّرين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المتطهرين، المنزَّل عليه: «إن الله يحب التوابين ويحب المتطهرين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الذاكرين، المنزَّل عليه: «واذكروا الله كثيرًا لعلكم تفلحون».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الزاهدين، المنزَّل عليه: «قال يا ليت قومي يعلمون بما غفر لي ربي وجعلني من المكرمين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد التائبين، المنزَّل عليه: «فسيحوا في الأرض أربعة أشهر واعلموا أنكم غير معجزي الله وأن الله مخزي الكافرين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد التالين، المنزَّل عليه: «اتل ما أوحي إليك من الكتاب وأقم الصلاة، إن الصلاة تنهى عن الفحشاء والمنكر، ولذكر الله أكبر والله يعلم ما تصنعون».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المبتلين، المنزَّل عليه: «ولنبلونكم حتى نعلم المجاهدين منكم والصابرين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الساجدين، المنزَّل عليه: «إن الذين عند ربك لا يستكبرون عن عبادته ويسبحونه وله يسجدون»، موضع سجدة التلاوة.</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الآمرين، المنزَّل عليه: «وأمروا بالمعروف ونهوا عن المنكر ولله عاقبة الأمور».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد القائمين، المنزَّل عليه: «بسم الله الرحمن الرحيم، يا أيها المدثر، قم فأنذر، وربك فكبر، وثيابك فطهر، والرجز فاهجر، ولا تمنن تستكثر، ولربك فاصبر».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الصائمين، المنزَّل عليه: «تلك الدار الآخرة نجعلها للذين لا يريدون علوًّا في الأرض ولا فسادًا والعاقبة للمتقين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الصادقين، المنزَّل عليه: «إن الله لا يخفى عليه شيء في الأرض ولا في السماء، هو الذي يصوّركم في الأرحام كيف يشاء، لا إله إلا هو العزيز الحكيم».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المصطفين، المنزَّل عليه: «إن الله اصطفى آدم ونوحًا وآل إبراهيم وآل عمران على العالمين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المتصدّقين، المنزَّل عليه: «يا أيها الذين آمنوا اتقوا الله وذروا ما بقي من الربا إن كنتم مؤمنين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المقرَّبين، المنزَّل عليه: «ولقد آتينا إبراهيم رشده من قبل وكنا به عالمين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الأوّابين، المنزَّل عليه: «وأيوب إذ نادى ربه أني مسني الضر وأنت أرحم الراحمين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الكاظمين، المنزَّل عليه: «والكاظمين الغيظ والعافين عن الناس والله يحب المحسنين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المنصورين، المنزَّل عليه: «لو كان فيهما آلهة إلا الله لفسدتا، فسبحان الله رب العرش عما يصفون».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد القانتين، المنزَّل عليه: «أن لا إله إلا أنت سبحانك إني كنت من الظالمين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد التائبين، المنزَّل عليه: «يغفر الله لكم وهو أرحم الراحمين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الحافظين، المنزَّل عليه: «بسم الله الرحمن الرحيم، قد أفلح المؤمنون، الذين هم في صلاتهم خاشعون، والذين هم عن اللغو معرضون، والذين هم للزكاة فاعلون، والذين هم لفروجهم حافظون».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المتوسلين، المنزَّل عليه: «يا أيها الذين آمنوا اتقوا الله وابتغوا إليه الوسيلة وجاهدوا في سبيله لعلكم تفلحون».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المتقدمين، المنزَّل عليه: «لقد كان في يوسف وإخوته آيات للسائلين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المتأخرين، المنزَّل عليه: «وأخرى تحبونها نصر من الله وفتح قريب وبشر المؤمنين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المستغفرين، المنزَّل عليه: «قل يا عبادي الذين أسرفوا على أنفسهم لا تقنطوا من رحمة الله، إن الله يغفر الذنوب جميعًا إنه هو الغفور الرحيم».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الشاكرين، المنزَّل عليه: «واعبدوه واشكروا له إليه ترجعون».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الخاشعين، المنزَّل عليه: «وخشعت الأصوات للرحمن فلا تسمع إلا همسًا».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المكبّرين، المنزَّل عليه: «ما كان إبراهيم يهوديًّا ولا نصرانيًّا ولكن كان حنيفًا مسلمًا وما كان من المشركين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المهلّلين، المنزَّل عليه: «ووصى بها إبراهيم بنيه ويعقوب يا بني إن الله اصطفى لكم الدين فلا تموتن إلا وأنتم مسلمون».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المسبّحين، المنزَّل عليه: «فاصبر لحكم ربك فإنك بأعيننا وسبح بحمد ربك حين تقوم، ومن الليل فسبحه وإدبار النجوم».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الفائزين، المنزَّل عليه: «يا أيها الذين آمنوا لا تكونوا كالذين آذوا موسى فبرأه الله مما قالوا وكان عند الله وجيهًا. يا أيها الذين آمنوا اتقوا الله وقولوا قولًا سديدًا، يصلح لكم أعمالكم ويغفر لكم ذنوبكم ومن يطع الله ورسوله فقد فاز فوزًا عظيمًا».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الصابرين، المنزَّل عليه: «يا أيها الذين آمنوا اصبروا وصابروا ورابطوا واتقوا الله لعلكم تفلحون».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، حبيب رب العالمين، المنزَّل عليه: «يحبهم ويحبونه أذلة على المؤمنين أعزة على الكافرين».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد وأصحابه، الصافُّون: أبو بكر، وعمر، وعثمان، وعلي، وكلهم أجمعون، المنزَّل عليه: «سلام قولًا من رب رحيم، وامتازوا اليوم أيها المجرمون».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سراج الدين، المنزَّل عليه: «وأسرّوا قولكم أو اجهروا به إنه عليم بذات الصدور».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، خليل جبريل، المنزَّل عليه: «ما كان محمد أبا أحد من رجالكم ولكن رسول الله وخاتم النبيين وكان الله بكل شيء عليمًا».</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الموحّدين، المنزَّل عليه: بسم الله الرحمن الرحيم، قل هو الله أحد، الله الصمد، لم يلد ولم يولد، ولم يكن له كفوًا أحد ثلاث مرات.</p>
-          <p>اللهم يا عالم السر والنجوى، ويا كاشف الضر والبلوى، اجعل لي من أمري فرجًا ومخرجًا، برحمتك يا أرحم الراحمين، ويا أكرم الأكرمين، ولا حول ولا قوة إلا بالله العلي العظيم ثلاث مرات.</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد ما في البر والبحار.</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد النجوم ووابل الأمطار.</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد الأفلاك والشمس والقمر والأنوار.</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد ما في القلوب من حب وأوجال.</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد الجراد وجملة الطيار. اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، عدد الشجر والورق والثمار.</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد الجنان والحور والولدان.</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد النفوس في الخلق بكمالهم.</p>
-          <p>الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد ما كان وما يكون إلى يوم القيامة، في كل يوم ألف مرة. حمدًا لك يا ربّ يا الله، وصلاةً وسلامًا على رسلك وأنبيائك الذين اصطفيتهم على جميع خلقك، ونوّرت قلوبهم بنور معرفتك، وعلّمتهم بسر غيبك، وجعلت أولهم خلقًا وآخرهم بعثًا محمدًا حبيبك، وقرّبته وناجيته على بساط عرشك، وخشي هيبتك وعظمتك.</p>
-          <p>ثم قلت له: ادنُ مني يا محمد، فدنا إليك، ورآك بعيني رأسه، وجعلته أول العازمين على طاعتك ومنابذة أسباب سخطك، محمدًا أولهم، وإبراهيم، وموسى كليمك، ونوحًا، وعيسى، هم أولو العزم. اللهم بحقهم عليك اجعل همّتي بك وإليك همًّا واحدًا، واجعلني بك وإليك مشاهدًا، وصلّ عليه وعلى جميع ملائكتك المقربين، وجبريل وميكائيل، وإسرافيل، وعزرائيل، ومنكر ونكير، ورقيب وعتيد، ومالك ورضوان، صلاةً وسلامًا دائمين عليهم بدوام الملك الديان.</p>
-          <p>اللهم بحقهم عليك اجعل همّتي بك وإليك همًّا واحدًا، واجعلني بك وإليك مشاهدًا، وصلّ عليه وعلى جميع أصفيائك ونقبائك ونجبائك وأخيارك وأبدالك وأنوارك وأوتادك وأفرادك وخليفتك وقطبك وأقطابك. اللهم بحقهم عليك اجعل همّتي بك وإليك همًّا واحدًا، واجعلني بك وإليك مشاهدًا، وصلّ عليه وعلى جميع عبادك الصالحين من أهل السموات والأرضين، وعلينا معهم أجمعين، يا أرحم الراحمين ثلاث مرات.</p>
-          <p>صلوات الله وملائكته وأنبيائه ورسله وجميع خلقه على سيدنا محمد وعليه وعليهم السلام ورحمة الله وبركاته، ثلاث مرات. اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، حبيب الله ابن عبد الله بن عبد المطلب بن هاشم بن عبد مناف، صلى الله عليه وعلى آله وأصحابه وأزواجه وذريته وأهل بيته الطيبين الطاهرين. ورضي الله عن الصحابة أجمعين، وعن التابعين وتابعي التابعين لهم بإحسان إلى يوم الدين، يا ذا الجلال والإكرام.</p>
-          <p>واختم لنا بالإسلام بحرمة هذه الصلاة على نبيك وصفيك وحبيبك ورسولك سيدنا محمد النبي الأمي، وعلى آله وصحبه وسلم تسليمًا كثيرًا، والحمد لله رب العالمين. ربنا تقبل منا إنك أنت السميع العليم، ربنا واجعلنا مسلمين لك ومن ذريتنا أمة مسلمة لك وأرنا مناسكنا وتب علينا إنك أنت التواب الرحيم.</p>
-        </div>
-      </article>
-
-      <!-- القسم الرابع: الثلث الثاني -->
-      <div class="section-header" id="sec-third-2">
-        <div class="section-title-wrap">
-          <h2 class="section-title">صلاة سر الأسرار: الثلث الثاني</h2>
-        </div>
-      </div>
-      <article class="book-page" id="page-third-2">
-        <div class="book-page-header">
-          <h3 class="book-chapter-title">صلاة سر الأسرار: الثلث الثاني</h3>
-        </div>
-        <div class="book-prose">
-          <p>اللهم صلّ على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا الله، يا عالم السر والنجوى. صلّ وسلّم على حبيبك المصطفى، الذي أنزلتَ عنه في محكم كتابك العزيز: «إنما يخشى الله من عباده العلماء».</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا رحمن.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا رحيم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا ملك.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا قدوس.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا سلام.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مؤمن.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مهيمن.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا عزيز.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا جبار.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا متكبر.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا خالق.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا بارئ.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مصوّر.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا غفار.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا قهار.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا وهاب.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا رزاق.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا فتاح.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا عليم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا قابض.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا باسط.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا خافض.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا رافع.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا معز.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مذل.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا سميع.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا بصير.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا حكم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا عدل.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا لطيف.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا خبير.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا حليم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا عظيم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا غفور.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا شكور.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا علي.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا كبير.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا حفيظ.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مقيت.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا حسيب.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا جليل.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا كريم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا رقيب.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مجيب.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا واسع.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا حكيم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا ودود.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مجيد.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا باعث.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا شهيد.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا حق.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا وكيل.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا قوي.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا متين.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا ولي.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا حميد.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا محصي.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مبدئ.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا معيد.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا محيي.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مميت.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا حي.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا قيوم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا واجد.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا ماجد.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا واحد.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا صمد.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا قادر.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مقتدر.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مقدّم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مؤخر.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا أول.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا آخر.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا ظاهر.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا باطن.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا والي.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا متعالي.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا برّ.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا تواب.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا منتقم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا عفو.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا رؤوف.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مالك الملك.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا ذا الجلال والإكرام.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مقسط.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا جامع.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا غني.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مغني.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا مانع.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا ضار.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا نافع.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا نور.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا هادي.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا بديع.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا باقي.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا وارث.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا رشيد.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا صبور.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا من ليس كمثله شيء وهو السميع البصير.</p>
-          <p>اللهم أنت ربي لا إله إلا أنت، خلقتني ولم أكُ شيئًا، وعلّمتني ولم أكن أعلم شيئًا، ورزقتني ولم أملك شيئًا، معترفًا بذنوبي، وظلمتُ نفسي وارتكبتُ المعاصي. اللهم إن عفوتَ عني فلن ينقص من ملكك شيء، وإن عذبتني فلن يزيد في سلطانك شيء. إلهي وسيدي ومولاي، إنك تجد من تعذّبه غيري، وأنا لا أجد من يرحمني غيرك. اللهم إني أسألك بعزّك وجلالك وجمالك أن ترحمني بسعادة الدارين، وأن أتوب إليك وأنت التواب الرحيم.</p>
-          <p>اللهم اغفر لي إذا انقضى أجلي، وأُلبستُ كفني، وانقطع عملي، وفارقتُ مسكني، بحرمة أنبيائك وكرامة أوليائك، برحمتك يا أرحم الراحمين، ويا أكرم الأكرمين، ولا حول ولا قوة إلا بالله العلي العظيم.</p>
-        </div>
-      </article>
-
-      <!-- القسم الخامس: الثلث الثالث -->
-      <div class="section-header" id="sec-third-3">
-        <div class="section-title-wrap">
-          <h2 class="section-title">صلاة سر الأسرار: الثلث الثالث</h2>
-        </div>
-      </div>
-      <article class="book-page" id="page-third-3">
-        <div class="book-page-header">
-          <h3 class="book-chapter-title">صلاة سر الأسرار: الثلث الثالث</h3>
-        </div>
-        <div class="book-prose">
-          <p>الحمد لله الذي لا بدّ لنا من لقائه، والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوام الواحد الأزلي. الحمد لله الذي لا هروب لنا من قضائه، والصلاة والسلام على خير رسله وأنبيائه، محمد بن عبد الله بن عبد المطلب، النبي الذي إذا مشى في البر الأقفر تعلقت الوحوش بأذياله. الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي ما لاح على جسمه الذباب، ورأى ربه من غير واسطة ولا حجاب.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أبيض اللون، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، كثّ اللحية، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي جعلتَه مُشرَبًا بحمرة، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، واسع الجبين، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أزجّ الحاجبين، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أدعج العينين، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، مفلّج الأسنان، كأنهن حبّ الغمام، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي إذا ابتسم كأنما يبتسم عن اللؤلؤ المنظوم، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أقنى العرنين، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، لطيف الشفتين، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، بعيد ما بين المنكبين، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي خاتم النبوة بين كتفيه، صلى الله عليه وسلم. اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، طويل الزندين، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أشعر الذراعين، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، جدّ الحسنين، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، منهوس العقب صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أخمص الأخمصين، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، دقيق المسربة، حسن الوجه والأربنة، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، مضرّب اللحم، متماسك البدن، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي كان كفُّه ألين من الحرير، ووجهه أنور من القمر المنير، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي ما ظهر من عنقه إلى الشمس والرياح كأنه إبريق فضة يتلألأ بحمرة الذهب وبياض الفضة، وعنقه صلى الله عليه وسلم كجيد دمية، وأصابعه صلى الله عليه وسلم كقضبان الفضة، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي لو ظهر جماله ما طاقت الصحابة نظرَه، صلى الله عليه وسلم وعلى آله وأصحابه.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي هو مربوع القامة، لا بالطويل البائن، ولا بالقصير اللصق، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي ما جاء بين طويلين إلا ومنكباه فاقا عليهما، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي ما مشى بطريق وتركه إلا وقد عُرف من رائحته أنه سلكه، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي إذا مشى كأنه يتحدر من جبل، أو يتقلّع من صخر، صلى الله عليه وسلم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي كان شعره لم يجاوز شحمة أذنيه، صلى الله عليه وسلم، وعلى آله وأصحابه وأزواجه وذريته وأهل بيته وأصهاره وأنصاره وأشياعه وأتباعه ومحبيه وأمته، وعلينا معهم أجمعين، يا أرحم الراحمين، ثلاث مرات.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي كان شيبه من رأسه إلى لحيته سبع عشرة شيبة، وجعل الله من يكره في نبيه شيئًا فإنه يكفر. أعوذ بالله السميع العليم من الشيطان الرجيم. ربنا أفرغ علينا صبرًا وتوفّنا مسلمين. ربنا لا تؤاخذنا إن نسينا أو أخطأنا، ربنا ولا تحمل علينا إصرًا كما حملته على الذين من قبلنا، ربنا ولا تحمّلنا ما لا طاقة لنا به، واعف عنا واغفر لنا وارحمنا، أنت مولانا فانصرنا على القوم الكافرين.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أكرم الأكرمين.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أصدق القائلين.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، قائد الغُرّ المحجّلين إلى جنات النعيم.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، سيد المرسلين.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النور الوقّاد، بهجة البلاد.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النور المشهود، بهجة الوجود.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النور الوضّاح، وشمس النبوة والفلاح.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي أقدامه من قيام الليل وارمة بتهجد النافلة، والليل مسدول.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الأمي الأوّاب، الذي كان ينطق بالحكمة والصواب.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الأمي المختار، الذي أيّد الأبرار وقتل الكفار.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي حجّ واعتمر، وانشق معجزةً له القمر.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي تكلّم بقدوم العير، وصدّقه الملك الجليل الكبير.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي مسح على ضرع شاة أم معبد فدرّ بلبن قبل كان كجلمد.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي أتاه جبريل وبشّره بالجنة والسلسبيل.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي أتاه جبريل وبشّره لمن يكثر الصلاة عليه بأن يظلّه الله في يوم لا ظلّ إلا ظلّه، برحمته وفضله الكثير.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي نادى بني سلمان وأتوه حين بقدرة الملك الديان.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي بكى إليه الجذع وحنّ لفراقه، فضمّه إلى صدره الشريف.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي تكلّم إليه الضبّ وناطقه في محفّل من أصحابه الكرام بمعرفة الملك العلّام.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي شكا إليه البعير، وتفجّر من بين أصابعه الماء النمير.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي ناطقته الأحجار وحنّت إليه البِكار.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي طابت ببركته الثمار، وتلألأت من جبينه الأنوار.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي كان يحب الأيتام، ويرحم العُدام، المنزَّل عليه: «وما أرسلناك إلا رحمة للعالمين».</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، وأعطِ محمدًا الوسيلة والفضيلة والشرف والدرجة الرفيعة، وابعثه، اللهم، المقام المحمود الذي وعدتَه، إنك لا تخلف الميعاد. سبحان الله عدد ما في الليل والنهار. سبحان الله، له الحمد وله المحمودات. سبحان الله، له العظمة وله الكبرياء، مع كل نفَس، ومع كل طرفة، ومع كل سابقة سبقت في سابق علمه. سبحان الله وبحمده، عدد كلماته ورضا نفسه.</p>
-          <p>سبحان الله ملء عرشه وكرسيه، والحمد لله رب العالمين، حمدًا يوافي نعمه ويكافئ مزيده.</p>
-          <p>اللهم يا رب، يا الله، صلّ وسلّم على روح سيدنا محمد في الأرواح، عدد خلقك ورضاء نفسك وزنة عرشك ومداد كلماتك.</p>
-          <p>اللهم يا رب، يا الله، صلّ وسلّم على جسد سيدنا محمد في الأجساد، عدد ما طاف بالبيت العتيق الحجّاج.</p>
-          <p>اللهم يا رب، يا الله، صلّ وسلّم على قبر سيدنا محمد في القبور، عدد ما ذكرك الذاكرون وغفل عن ذكرك الغافلون.</p>
-          <p>اللهم يا رب، يا الله، صلّ وسلّم على اسم سيدنا محمد في الأسماء، عدد ما خلقتَه وما أنت خالقه إلى يوم القيامة، في كل يوم ألف مرة، حمدًا لك يا رب يا الله.</p>
-          <p>اللهم صلّ وسلّم على حبيبك محمد وعلى آل حبيبك محمد، كما صليتَ ورحمتَ وباركتَ على إبراهيم وعلى آل إبراهيم في العالمين، إنك حميد مجيد، صلاةً تحلّ بها عقدتي، وتشرح بها صدري، وتنقذ بها وحلتي، وتغني بها فقري، في الدين والدنيا والآخرة، إنك على كل شيء قدير. ربّ اغفر لي ولوالديّ وارحمهما كما ربياني صغيرًا، ولجميع المسلمين، آمين يا رب العالمين، برحمتك يا أرحم الراحمين. وصلى الله على سيدنا محمد وعلى آله وأصحابه أجمعين.</p>
-          <p>سبحان ربك رب العزة عما يصفون، وسلام على المرسلين، والحمد لله رب العالمين. السلام والرضا والرحمة من الله تعالى على السيد محمد المبارك. أيها الملَك الكريم، كن لي عونًا ومعينًا في كل همٍّ أليم، بحق هذه الصلاة وما تعلمه فيها من أسماء الله تعالى وآياته. زادك الله نورًا وحضورًا، وأعاد علينا من بركاتك هيبةً وسرورًا، ولا حول ولا قوة إلا بالله العلي العظيم، وصلى الله على سيدنا محمد وعلى آله وصحبه وسلم.</p>
-        </div>
-      </article>
-
-      <!-- القسم السادس: الدعاء بعد الصلاة والتنبيه الختامي -->
-      <div class="section-header" id="sec-after">
-        <div class="section-title-wrap">
-          <h2 class="section-title">الدعاء بعد الصلاة</h2>
-        </div>
-      </div>
-      <article class="book-page" id="page-after">
-        <div class="book-page-header">
-          <h3 class="book-chapter-title">الدعاء بعد الصلاة</h3>
-        </div>
-        <div class="book-prose">
-          <p>ينبغي للمريد بعد الفراغ من قراءة هذه الصلاة أن يقرأ هذا الدعاء:</p>
-          <p>اللهم اغفر لمؤلف هذه الصلاة، وضاعف أجوره، وأنزله المنزل المقرَّب، واجعله يوم القيامة من أعظم المكرمين عندك، ومن المحشورين في زمرة النبيين والصديقين والشهداء والصالحين، برحمتك يا أرحم الراحمين، ألحق به ذريته وأحبابه وأهل طريقته في سائر الأرضين.</p>
-          <p>وأسألك اللهم قلبًا سليمًا، ولسانًا صادقًا، وعملًا متقبَّلًا، وخشيتك في الغيب والشهادة، وكلمة العدل في الرضا والغضب، والقصد في الغنى والفقر، ولذّة النظر إلى وجهك، والشوق إلى لقائك، وأعوذ بك من ضرّاء مضرّة وفتنة مضلّة. اللهم يا رب، زيّنا بزينة الإيمان، واجعلنا هداة مهتدين. وارزقنا حبّك، وحبّ من يحبك، وحبّ عمل يقرّب إلى حبك، ودوام ذكرك، والقيام بشكرك، والخضوع لجلالك وعظمتك، واستغراق القلب في شهودك ومعرفتك.</p>
-          <p>اللهم إنك تعلم سرّنا وعلانيتنا فاقبل معذرتنا، وتعلم حاجاتنا فأعطنا سؤلنا، وتعلم ما في أنفسنا فاغفر ذنوبنا، واستر عيوبنا، واختم لنا بالشهادتين، ولا تؤاخذنا بما اجترحناه من السيئات، وثبّتنا عند المسألة في القبر، بجاه محمد حبيبك، يا الله يا الله يا الله. وأسألك اللهم أن تصلي عليه صلاةً ترزقنا بها محبته، والعمل بسنته، والموت على ملّته، وتحشرنا نحن ومن أحبنا في زمرته الناجية يوم القيامة، يا رب العالمين، برحمتك يا أرحم الراحمين.</p>
-          <p>واغفر لنا اللهم ولوالدينا ولمشايخنا في الدين ولجميع المسلمين والمسلمات والمؤمنين والمؤمنات، مع حسن التوكل عليك والمنقلب إليك. ربنا تقبّل منا إنك أنت السميع العليم، وتب علينا إنك أنت التواب الرحيم. ربنا أفرغ علينا صبرًا وتوفّنا مسلمين، وألحقنا بالصالحين، آمين، آمين، آمين.</p>
-        </div>
-        <div class="book-divider">✦ ✦ ✦</div>
-        <div class="book-tanbih">
-          <div class="book-tanbih-title">تنبيه</div>
-          <p class="book-tanbih-text">قال العارف بالله تعالى الأستاذ الشيخ عبد المحمود ابن الشيخ نور الدائم: قد أفنيتُ جهدي في البحث عن النسخة الصحيحة من هذه الصلاة حتى وجدتها، ونقلتُ منها هذه النسخة، فينبغي الاعتماد عليها. انتهى.</p>
-        </div>
-      </article>
-
-      <!-- القسم السابع: الصلوات الطيبية -->
-      <div class="section-header" id="sec-tayyibiyya">
-        <div class="section-title-wrap">
-          <h2 class="section-title">الصلوات الطيبية</h2>
-        </div>
-      </div>
-      <article class="book-page" id="page-tayyibiyya">
-        <div class="book-page-header">
-          <h3 class="book-chapter-title">الصلوات الطيبية</h3>
-        </div>
-        <div class="book-prose">
-          <p>ومن صلوات الأستاذ المؤلف، قدّس الله سرّه.</p>
-          <p class="book-subtitle">الصلاة الأولى: اللاهوتية</p>
-          <p>رُوي أن الشيخ رضي الله عنه لما دخل الخلوة بأرض الريف، وهو في الخلوة بهذه الصلاة، فلما قرأ أولها وجاء عند قوله منها «وعين الكمال» ظهر له صلى الله عليه وسلم بصورته يقظةً، فقام إجلالًا وسكت هيبةً له صلى الله عليه وسلم. فقال له صلى الله عليه وسلم: قل «ومشهد الأسرار ومنبع الأنوار». فقال، وقرأ إلى أن ختمها، إلهامًا من الله تعالى ومددًا من رسول الله صلى الله عليه وسلم.</p>
-          <p>وقد ثبت أن من قرأ بها كل صلاة فرضية قبض روحه عند موته النبي صلى الله عليه وسلم. وقد رأيتُ الأكابر من مشايخنا السمّانية يواظبون على ذلك. وقد رأيتُ بخط مؤلفها، أمدّنا الله بمدده، أن من داوم على قراءتها ليلًا ونهارًا على عدد «الوصال» فإنه لا ريب يكون من أهل الوصال. والعدد المذكور بحساب الجمّل الكبير مئة وثمانية وخمسون. والصلاة المذكورة هي:</p>
-          <p>اللهم صلّ على سيدنا محمد، لاهوت الوصال وعين الكمال، ومشهد الأسرار، ومنبع الأنوار، وقرّة عيون المقرَّبين والأبرار، وعلى آله وصحبه وسلّم، عدد ما في علمك كائن أو قد كان.</p>
-          <p>اللهم صلّ وسلّم على سيدنا محمد، سراج قلوب السالكين، وجنّة مشهد المحبين، وراحة قلوب المحبوبين، ولواء تاج العارفين، ومنشأ علم العالمين، وجلال جمال الهائمين، وعلى آله وصحبه وسلّم، عدد أنفاس المخلوقين.</p>
-          <p>اللهم صلّ على سيدنا محمد، مفتاح باب الملكوت، وسرّ أسرار الجبروت، ونور أنوار اللاهوت، وخزائن رحمة الغفّار، وعين عناية الأخيار، وعلى آله وصحبه وسلّم، عدد ما أودعتَ في قلوب العارفين من حِكَم وأسرار.</p>
-          <p>اللهم صلّ على سيدنا محمد، بدر التمام، ومصباح الظلام، الشفيع المشفَّع فينا يوم الرجفة والازدحام، النبي الذي هيئته نورٌ فوق نور، ورائحته مسك وندّ ووردٌ وعنبرٌ وكافور، وريقه شفاء لكل عليل ومعلول، صلاةً تشوّقنا إليه، وتُهيّمنا عليه.</p>
-          <p>صلّ اللهم وسلّم عليه كما تحب أن يُصلّى ويُسلَّم عليه.</p>
-          <p>اللهم أفنِنا في محبته وعشقه، واسقنا من كاسات خمرته، وارزقنا يا مولانا في الدارين صحبته، وأحيِنا على اتباع سنته، وأمتنا على ملّته، واجعلنا من رفقائه، وشفّعه فينا كما يحب أن يشفع فينا، واجعلنا من خيار المصلّين والمسلّمين عليه، والحمد لله رب العالمين.</p>
-          <p>اللهم أبلغ روح سيدنا محمد منّا تحيةً وسلامًا، ثلاث مرات.</p>
-          <div class="book-divider">✦ ✦ ✦</div>
-          <p class="book-subtitle">الصلاة الثانية: صلاة العظمة</p>
-          <p>رُوي أن الشيخ رضي الله عنه، ونفعنا به، قال: دخلتُ الحضرة النبوية ذات مرة، فرأيتُ بعض الأولياء شيئًا من النبي صلى الله عليه وسلم، فحصلت لي غبطة عند ذلك، فأُلهمتُ هذه الصلاة الآتي ذكرها.</p>
-          <p>فلما ناجيتُ عند قولي منها «حتى اتصل به إلى حضرتك» رأيتُ كأني قد دخلتُ في جوف رسول الله صلى الله عليه وسلم، فرأيتُ فيه بحارًا من الأسرار والأنوار، ما لا يقوى على وصفه واصف، ولا يقف على حقيقته عارف، فشربتُ منها، ثم خرجتُ ومعي نور كالقبّة شبهًا ومقدارًا، فصرتُ أتقلّب فيه إلى أن دخل جميعه في جسمي وروحي، وبهذا علمتُ انفرادي بالقرب من رسول الله صلى الله عليه وسلم وزيادةً على غيري. انتهى.</p>
-          <p>ومن فضائلها أن من قرأها على عدد «همّ» فرّج الله عنه كل همّ وغمّ، والعدد المذكور خمسة وأربعون. والصلاة المذكورة هي:</p>
-          <p>اللهم صلّ على سيدنا محمد، عبدك ونبيك وحبيبك ورسولك، سيدنا محمد، النور الأعظم الباهر، جوهر الجواهر، نور الأزهار، سرّ الأسرار، حلو المقال، جلال كل جلال، جمال كل جمال، كمال كل كمال، شاهد الكبير المتعالي، بيت الأحدية، سراج الوحدانية، شمس المعارف، ضياء العوارف، النور الموجود، سبب الوجود، قريب الذات، المتحلّي منها بأعظم التحليات، طلسم الطلاسم المبهمة، البحر المسجور قبل بحر الطور، من سجدت له في آدم الأملاك لعظمة نور الذات، المحبوب الأعظم، لاهوت القدم، من اصطفيته على بني حوّاء وآدم، الوسيلة العظمى لمن توسّل به إليك، يا الله يا الله يا الله.</p>
-          <p>اللهم بسرّه لديك، وبحرمته عليك، وبجاهه عندك، وبسيره في عروجه إليك، أن ترزقني عملًا بلا فترة ولا ابتداع، ولا ميل للدنيا ولا للخلق لإسماع، حتى أتصل به إلى حضرتك، وأن تتولى أمري بجاهه عندك في كل أمر يهمّني، يا الله، يا وليّ الأمر كلّه. وسلّم تسليمًا كثيرًا، والحمد لله رب العالمين.</p>
-          <div class="book-divider">✦ ✦ ✦</div>
-          <p class="book-subtitle">الصلاة الثالثة: الصلاة النورية</p>
-          <p>اللهم صلّ على سيدنا محمد النور وآله.</p>
-          <p>قال رضي الله عنه: دخلتُ الخلوة مرة فرأيتُ جبريل عليه السلام وقد جاء ومعه هذه الصلاة في حريرة بيضاء، وذكر لي بعض ما فيها من أسرار. ومن دخل بها الخلوة، فقرأها في كل ليلة اثني عشر ألفًا، ومثلها في النهار، رأى لها من البركات والخيرات ما لا تحصره الأقلام ولا تحيط به الأفهام.</p>
-          <div class="book-divider">✦ ✦ ✦</div>
-          <p class="book-subtitle">الصلاة الرابعة</p>
-          <p>هذه الصلاة الآتي ذكرها، وقد أشار فيها إلى الاسم الأعظم، فمن لازم قراءتها صار من أكمل الأولياء وأعظمهم، ومع هذا لا يتصرف فيه جانّ ولا إنسان ولا شيطان. وإذا تلاها لأحدٍ لأي شيء، وكان طاهر الجسم والبدن، خاشعًا مع صلاة ركعتين قبل القراءة، كان له ما أراد ولو كان ذلك الشيء صعبًا. وهذه صيغتها:</p>
-          <p>اللهم صلّ على سيدنا محمد، ألف نور أحدية الوحدانية، وهاء هوية الألوهية، وطاء طراز الحكمة الربانية، وميم مليك تملكة الملكوتية، وسين سرّ أسرار السرمدانية، وقاف تقريب قربة القربانية، وكاف تكوين تمكين الكونية، وحاء حياة أرواح العالمينية، ولام لطيف لطف اللطفانية، وعين عظيم تعظيم العظموتية، وراء الرحمة الرحمانية، وياء يقين إيقان الروحانية، وصاد أصماد الصمدانية، ونون نور أنوار ذاتك العلية، النبي الأمي الحبيب الزكي الطاهر الروحاني، محمد المحمود، عبد الذات ورسول الأسماء والصفات، مفتاح غيب غيوب الفتّاح، المنزَّل عليه: «الله نور السموات والأرض، مثل نوره كمشكاة فيها مصباح، المصباح».</p>
-          <p>صلاةً لا تُردّ ولا تنفد، تستغرق العدّ وتحيط بالحدّ، عليه وعلى آله وأصحابه وأهل الولاية من أمته، وسلّم تسليمًا كثيرًا ما دام مُلكك منتظمًا، والحمد لله رب العالمين، حمدًا لا ينحصر له عدد، ولا ينقطع له مدد.</p>
-          <div class="book-divider">✦ ✦ ✦</div>
-          <p class="book-subtitle">الصلاة الخامسة</p>
-          <p>اللهم صلّ وسلّم وبارك على من قلبه عرشك الأمجد، سيدنا ومولانا محمد وعلى آله وأصحابه.</p>
-          <p>ومن داوم على تلاوتها أربعة آلاف بالليل ومثلها بالنهار رقّت همّته إلى المعالي، وحلّت له جميع الأيام والليالي.</p>
-          <div class="book-divider">✦ ✦ ✦</div>
-          <p class="book-subtitle">الصلاة السادسة</p>
-          <p>اللهم صلّ على سيدنا محمد، مفتاح المعارف، وعلى آله وأصحابه، عدد حسنات كل عارف وغارف.</p>
-          <p>ومن واظب على هذه الصلاة، رُزق التيسير، وفتح البصيرة، وكثُر اجتماعه بالذات المنيرة.</p>
-          <div class="book-divider">✦ ✦ ✦</div>
-          <p class="book-subtitle">الصلاة السابعة: الصلاة الكمالية</p>
-          <p>اللهم صلّ على سيدنا محمد، السيد الكامل، الفاتح الخاتم، نور أنوار المعارف، وسرّ أسرار العوارف، وصفوة خلقك، وسرّ علمك، ومرآة ذاتك، ومشهد صفاتك، النبي الذي سما ونما واتخذ المعراج سُلَّمًا، وأنقذ أمته من النار وحمى، صلاةً تكون لك رضاءً، ولحقّه أداءً. وأعطِه اللهم الوسيلة الكبرى، وسلّم تسليمًا كثيرًا، عدد ما فوق العرش وما تحت الثرى، يا الله يا الله يا الله، إنك على كل شيء قدير.</p>
-          <p>ومن لازم على قراءتها على عدد «كامل» صار من أهل الكمال.</p>
-          <div class="book-divider">✦ ✦ ✦</div>
-          <p class="book-subtitle">الصلاة الثامنة: صلاة الأوصاف</p>
-          <p>وهي:</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في عينيه أربعة: حياءٌ وشفاءٌ ونورٌ وهداية للأكوان.</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في أنفه أربعة: مسكٌ وعنبرٌ وكافورٌ وزعفران.</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في فمه أربعة: شهدٌ ودرٌّ وجوهرٌ ومرجان.</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في لسانه أربعة: شكرٌ وذكرٌ ومناجاةٌ وقرآن.</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في رأسه أربعة: دينٌ وإسلام، وحجّةٌ وبرهان.</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في بدنه أربعة: فتحٌ ونصرٌ وسخاءٌ وشجاعةٌ على الشجعان.</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في ظهره أربعة: قوةٌ وهمّةٌ وتواضعٌ وقيامٌ لله في كل آن.</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في بطنه أربعة: تقًى وذكاءٌ ونقاء، وصفاءٌ في كل وقت وأوان.</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في صدره أربعة: صونٌ وسرٌّ وعصمةٌ وأمان.</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي بناته أربعة: زينب ورقية وأم كلثوم وفاطمة أم الحسنان.</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي خُصَّ بأربعة: بالنصر والفوز، والفتح، والشفاعة لكل إنس وجانّ.</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في ركبتيه أربعة: قيامٌ وقعودٌ وركوعٌ وسجودٌ للرحمن.</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في قدميه أربعة: وقوفٌ وسعيٌ وطيٌّ وطيران.</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي أفضل أصحابه أربعة: صدّيقٌ وفاروقٌ وعليٌّ وعثمان، عليهم من ربهم كامل الرضوان، ونفعنا بهم وبمحبتهم، وحشرنا في زمرتهم يوم الحشر والميزان وهدانا للاقتداء بهديهم ونورهم ورُشدهم في كل زمان ومكان.</p>
-          <p>اللهم صلّ وسلّم على حبيبك سيدنا محمد، وأَنِلنا ببركة الصلاة عليه مقام الإسلام والإحسان، وهب لنا اللهم بجاهه عندك كامل الشهود والعيان، وحقّقنا بحقائق القرب والإيمان والإيقان، وامنحنا الاتصال برسولك والاجتماع به يقظةً ومنامًا، دنيا وآخرة، يا رحمن. وصلّ وسلّم وبارك عليه وعلى آله وأصحابه وأزواجه وذريته صلاةً دائمةً مستمرةً بدوامك، يا حنّان يا منّان.</p>
-          <p>وبه نسألك أن تجيب الدعاء، وتدفع البلاء، وتجزل العطاء، يا عظيم الشأن، وأن تحفّنا بجميل لطفك وإحسانك في جميع الأزمان. وبه وبآله وأصحابه نسألك حسن الختم على كامل الإيمان. وعليه الصلاة والسلام في جميع الساعات واللحظات، وفي سائر الأوقات، من غير نقصان، ما لاح برق، وسحّ رعد، وتمّ قصد، وما سارت إلى سوحه مطايا الركبان.</p>
-        </div>
-      </article>
-
-      <!-- القسم الثامن: حزب الأمان من سطوات الزمان -->
-      <div class="section-header" id="sec-hizb">
-        <div class="section-title-wrap">
-          <h2 class="section-title">حزب الأمان من سطوات الزمان</h2>
-        </div>
-      </div>
-      <article class="book-page" id="page-hizb">
-        <div class="book-page-header">
-          <h3 class="book-chapter-title">حزب الأمان من سطوات الزمان</h3>
-        </div>
-        <div class="book-prose">
-          <p>رُوي أن من قرأ هذا الحزب صباحًا مرة ومساءً كذلك، حفظ الله نفسه وأهله وولده وأهل الدار وبيوت الدار حوله. ومن قرأه مرتين حفظ الله نفسه وماله وأهله وولده وأهل وبيوت الدار حوله. ومن قرأه ثلاث مرات كان له من الحفظ ما ذُكر، وكذلك لأهل القرية التي هو بها. ومن قرأه خمس مرات كان له تأثير ظاهر في جميع ما قصده. ومن قرأه سبع مرات صباحًا وسبعًا مساءً فلا يتصرف فيه أحد من الخلق مطلقًا، جنيًّا كان أو إنسيًّا، أو سلطانًا أو وليًّا، أو ساحرًا أو عائنا.</p>
-          <p>وهذا هو الحزب المذكور:</p>
-          <p class="book-subtitle">نص الحزب</p>
-          <p>بسم الله الرحمن الرحيم. الحمد لله، والصلاة والسلام على خاتم النبيين وإمام المرسلين، سيدنا ومولانا محمد وعلى آله وصحبه أجمعين. اللهم ما عملتُ من سوء فيما مضى من ليلي هذا الذي قد مضى، هذا إن قرأ صباحًا، وإن قرأ مساءً قال: من يومي هذا الذي قد مضى، علمتُ به أو لم أعلمه، تبتُ إليك عنه وأسلمتُ، وأشهد أن لا إله إلا الله، وأشهد أن محمدًا رسول الله، دخلتُ بلا إله إلا الله في حصن الله، وتوجّهتُ على كل من نوى بنا سوءًا بقدرة ذات الله.</p>
-          <p>بسم الله الرحمن الرحيم. ألم، الله لا إله إلا هو الحي القيوم. وعنت الوجوه للحي القيوم. اللهم إني أسألك بك، وأتوسل إليك بسرّ اسمك العظيم الأعظم الأكبر المجيد، أن تكفّ عنا شرّ كل جبار عنيد، وشيطان مريد. <span class="inline-dhikr">(يا الله، يا كافي، يا واحد، يا أحد، يا ذا البطش الشديد)</span> <button class="inline-counter" type="button" data-key="hizb1" data-repeat="3" title="اضغط للتسبيح">0 / 3</button><button class="inline-reset" type="button" data-key="hizb1" title="إعادة ضبط العداد">↺</button> <span class="inline-dhikr">(حسبنا الله ونعم الوكيل)</span> <button class="inline-counter" type="button" data-key="hizb2" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="hizb2" title="إعادة ضبط العداد">↺</button> <span class="inline-dhikr">(لا إله إلا أنت سبحانك إني كنت من الظالمين)</span> <button class="inline-counter" type="button" data-key="hizb3" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="hizb3" title="إعادة ضبط العداد">↺</button> <span class="inline-dhikr">(وأفوّض أمري إلى الله، إن الله بصير بالعباد)</span> <button class="inline-counter" type="button" data-key="hizb4" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="hizb4" title="إعادة ضبط العداد">↺</button></p>
-          <p>يا الله، يا كافي، اكفنا شرّ سوابق الهِمَم من ولي وساحر وعائن، ومن أيهم وغير ذلك من أي العوالم، فسيكفيكم الله وهو السميع العليم. كهيعص، ق، ن. لا تخف إنك من الآمنين. يا الله يا كافي، اكفنا شرّ كل دابّة من حيوانات برّ وبحر، فسيكفيكهم الله وهو السميع العليم. كهيعص، ق، ن. لا تخاف دركًا ولا تخشى. يا الله يا كافي، اكفنا شرّ طوارق الليل والنهار، إلا طارقًا يطرق بخير، فسيكفيكهم الله وهو السميع العليم. كهيعص، ق، ن. لا تخافا إنني معكما أسمع وأرى.</p>
-          <p>يا الله يا كافي، اكفنا شرّ جميع الهموم وذوات السموم، فسيكفيكهم الله وهو السميع العليم. كهيعص، ق، ن. لا تخف نجوتَ من القوم الظالمين. يا الله يا كافي، اكفنا شرّ كل رامٍ لنا وحاسد، وماكرٍ إلينا راصد، فسيكفيكهم الله وهو السميع العليم. كهيعص، ق، ن. لا تخف ولا تخش. يا الله يا كافي، اكفنا شرّ كل معتزٍّ غالب وعدوٍّ ضارب، فسيكفيكهم الله وهو السميع العليم. كهيعص، ق، ن. لا تخف إني لا يخاف لديّ المرسلون.</p>
-          <p>قال رجلان من الذين يخافون أنعم الله عليهما: ادخلوا عليهم الباب، فإذا دخلتموه فإنكم غالبون، وعلى الله فتوكلوا إن كنتم مؤمنين. يا الله يا كافي، اكفنا شرّ كل متحرِّفٍ لقتال، وانصرنا بقدرتك على جميع الأطوار، فسيكفيكهم الله وهو السميع العليم. كهيعص، ق، ن. لا تخف إنك أنت الأعلى. اللهم احرسنا بعينك التي لا تنام، واكنفنا بكنفك الذي لا يُضام، واحفظنا بك من سطوات الأنام، واغفر لنا بفضلك يا ذا الجلال والإكرام.</p>
-          <p>وأسألك اللهم أن تصلّي وتسلّم على سيدنا محمد وعلى آله وأصحابه، وأن تؤمّننا من شرّ كل عدوٍّ يريد بنا سوءًا أو مكرًا، بحرمته، <span class="inline-dhikr">(يا الله)</span> <button class="inline-counter" type="button" data-key="hizb5" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="hizb5" title="إعادة ضبط العداد">↺</button> <span class="inline-dhikr">(يا أمان الخائفين، أمِّنّا، إنك أنت السميع العليم)</span> <button class="inline-counter" type="button" data-key="hizb6" data-repeat="3" title="اضغط للتسبيح">0 / 3</button><button class="inline-reset" type="button" data-key="hizb6" title="إعادة ضبط العداد">↺</button> <span class="inline-dhikr">(فإن تولّوا فقل حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم)</span> <button class="inline-counter" type="button" data-key="hizb7" data-repeat="7" title="اضغط للتسبيح">0 / 7</button><button class="inline-reset" type="button" data-key="hizb7" title="إعادة ضبط العداد">↺</button> وردّ الله الذين كفروا بغيظهم لم ينالوا خيرًا، وكفى الله المؤمنين القتال، وكان الله قويًّا عزيزًا.</p>
-          <p>أخذتُ سمع كل مؤذٍ لنا وبصره بسمع الله وبصره، وأخذتُ قوّة كل مؤذٍ لنا وقدرته بقوة الله وقدرته بيننا وبين كل مؤذٍ لنا، ستر الله تعالى للأنبياء الذين كانوا يستترون به من سطوات الفراعنة: سيدنا ونبيّنا محمدٌ صلى الله عليه وسلم أمامنا، وعليٌّ ابن عمه رضي الله تعالى عنه خلفنا، وجبريل عليه السلام عن يميننا، وميكائيل عليه السلام عن شمالنا، والله سبحانه وتعالى مطّلعٌ علينا، يمنع أذى كل مخلوق من الإنس والجن والوحوش والهوام منا، فقج مخمت فالله هو الولي وهو يحيي الموتى وهو على كل شيء قدير.</p>
-          <p>قل اللهم مالك الملك، تؤتي الملك من تشاء وتنزع الملك ممن تشاء، وتعزّ من تشاء وتذلّ من تشاء، بيدك الخير، إنك على كل شيء قدير. جاعل الملائكة رسلًا أولي أجنحة مثنى وثلاث ورباع، يزيد في الخلق ما يشاء إن الله على كل شيء قدير. مشوا فيه، وإذا أظلم عليهم قاموا، ولو شاء الله لذهب بسمعهم وأبصارهم، إن الله على كل شيء قدير. خالدين فيها أبدًا، رضي الله عنهم ورضوا عنه، ذلك الفوز العظيم. لله ملك السموات والأرض وما فيهن، وهو على كل شيء قدير.</p>
-          <p>ما ننسخ من آية أو ننسها نأتِ بخير منها أو مثلها، ألم تعلم أن الله على كل شيء قدير. بسم الله الرحمن الرحيم، تبارك الذي بيده الملك وهو على كل شيء قدير. صمٌّ بكمٌ عميٌ فهم لا. أفحسبتم أنما خلقناكم عبثًا وأنكم إلينا لا ترجعون. وجعلنا من بين أيديهم سدًّا، ومن خلفهم سدًّا، فأغشيناهم فهم لا. يا معشر الجن والإنس إن استطعتم أن تنفذوا من أقطار السموات والأرض فانفذوا لا.</p>
-          <p>استعنتُ بالله تعالى، والتجأتُ إلى كنف الله تعالى وعظمته، واحتفظنا بلا حول ولا قوة إلا بالله العلي العظيم. وصلى الله على سيدنا محمد وعلى آله وأصحابه، ذوي المعرفة بك، لك والتسليم.</p>
-        </div>
-      </article>
-
-      <!-- القسم التاسع: صلاة النقطة -->
-      <div class="section-header" id="sec-nuqta">
-        <div class="section-title-wrap">
-          <h2 class="section-title">صلاة النقطة</h2>
-        </div>
-      </div>
-      <article class="book-page" id="page-nuqta">
-        <div class="book-page-header">
-          <h3 class="book-chapter-title">صلاة النقطة</h3>
-        </div>
-        <div class="book-prose">
-          <p>هذه صلاة قطب دائرة الأكوان وبحر العرفان، سيدي الشيخ محمد بن عبد الكريم السمّان، أمدّنا الله بمدده في كل آن. ومن فضلها ما ذكره مؤلفها قدّس الله سرّه: من قرأها نقطة دائرة الوجود أدخلتُه في سلك رسول الله صلى الله عليه وسلم، ولم يُكتب شقيًّا، ولو كان فاسقًا مبتدعًا، فإن الله يصطفيه بخير، ويختم له عند الموت بالولاية والإيمان. وهي هذه:</p>
-          <p>بسم الله الرحمن الرحيم</p>
-          <p>اللهم صلّ على سيدنا محمد، نقطة دائرة الوجود، وحيطة أفلاك مراقي الشهود، ألف الذات الساري سرّها في كل ذرة، حاء حياة العالم الذي منه مبدؤه وإليه مقرّه، ميم ملكك الذي لا يُضاهى، ودال ديمومتك التي لا تتناهى، من أظهرتَه من حضرة الحب، فكان منصّةً لتجليات ذاتك، وأبرزتَه بك من نورك فكان مرآةً لجمالك الباهر في حضرة أسمائك وصفاتك، شمس الكمال المشرق نوره على جميع العوالم، الذي كوّنتَ منه جميع الكائنات، فكلٌّ منها به قائم، من أجلستَه على بساط قربك، وخصصتَه بأن كان مفتاح خزانة حبّك، المحبوب الأعظم، والسرّ الظاهر المكتتم، الواسطة بينك وبين عبادك، السُّلَّم الذي لا يُرقى إلا به في مشاهدات كمالاتك، وعلى آله ينابيع الحقائق، وأصحابه مصابيح الهدى لكل الخلائق، صلاةً منك عليه، مقبولةً بك منا إليه، تليق بذاته، وتغمسنا بها في أنوار تجلياته، تطهّر بها قلوبنا، وتقدّس بها أسرارنا، وترقّى بها أرواحنا، وتعمّ بركاتها علينا وعلى مشايخنا ووالدينا وإخواننا والمؤمنين والمسلمين، مقرونةً بسلام منك إلى يوم الدين، مضروبةً بألفي ألف صلاة وتسليم، على السيد محمد الأمين، وعلى آله وصحبه أجمعين، ولك الحمد منك لك في كل وقت وحين، والحمد لله رب العالمين.</p>
-        </div>
-      </article>
-    </main>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <script>
-    // مفتاح التخزين المحلي لحالة الواجهة والعدادات
-    const STORAGE_KEY = "wird_sir_al_asrar_interactive_v1";
-    const TASHKEEL_REGEX = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g;
-    let appControlledTheme = false;
-    let appFontScale = 1;
-
-    function detectAutoPeriod() {
-      const hour = new Date().getHours();
-      return (hour >= 4 && hour < 16) ? "morning" : "evening";
-    }
-
-    function detectSystemTheme() {
-      if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-        return "dark";
-      }
-      return "light";
-    }
-
-    let state = {
-      theme: detectSystemTheme(),
-      fontScale: 1,
-      counts: {},
-      dayNightPeriod: detectAutoPeriod()
-    };
-
-    // تحميل تفضيلات العرض فقط مع تصفير العدادات تلقائياً عند كل دخول
-    function loadState() {
-      state.counts = {};
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (!appControlledTheme) {
-          state.theme = detectSystemTheme();
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>ورد سر الأسرار التفاعلي</title>
+
+    <style>
+        :root {
+            --bg-outer: #2A1E17;
+            --paper-bg-top: #F8F1E1;
+            --paper-bg-mid: #F6EEDB;
+            --paper-bg-bot: #EFE3C6;
+            --paper-edge: #E5D4B3;
+            --ink-primary: #23180D;
+            --ink-muted: #5C462C;
+            --gold-primary: #C8A96E;
+            --gold-dark: #8C5A19;
+            --gold-light: rgba(200, 169, 110, 0.16);
+            --rubric-red: #8B261D;
+            --inline-pill-bg: rgba(140, 90, 25, 0.11);
+            --inline-pill-border: #8C5A19;
+            --inline-pill-done: #2E6F40;
+            --shadow-color: rgba(20, 12, 6, 0.45);
+            --font-size-base: 1.5rem;
         }
-        if (saved) {
-          state.fontScale = typeof saved.fontScale === "number" ? saved.fontScale : 1;
-          state.dayNightPeriod = (saved.dayNightPeriod === "morning" || saved.dayNightPeriod === "evening")
-            ? saved.dayNightPeriod
-            : detectAutoPeriod();
-          if (saved.counts) {
-            saveState();
-          }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
-      } catch (e) {
-        if (!appControlledTheme) {
-          state.theme = detectSystemTheme();
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-outer);
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(200, 169, 110, 0.12) 0%, transparent 70%),
+                repeating-linear-gradient(45deg, rgba(0,0,0,0.04) 0px, rgba(0,0,0,0.04) 2px, transparent 2px, transparent 8px);
+            color: var(--ink-primary);
+            font-family: 'Scheherazade New', 'Amiri', serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
         }
-      }
-    }
 
-    // حفظ تفضيلات العرض فقط دون الاحتفاظ بالعدادات بعد الخروج
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          fontScale: state.fontScale,
-          dayNightPeriod: state.dayNightPeriod
-        }));
-      } catch (e) {
-        // تجاهل أخطاء التخزين
-      }
-    }
+        ::-webkit-scrollbar {
+            display: none;
+            width: 0;
+            height: 0;
+        }
 
-    window.resetAppCounters = function() {
-      state.counts = {};
-      renderInlineCounters();
-    };
+        .mushaf-page {
+            background: linear-gradient(180deg, var(--paper-bg-top) 0%, var(--paper-bg-mid) 50%, var(--paper-bg-bot) 100%);
+            background-image:
+                radial-gradient(ellipse at center, transparent 58%, var(--paper-edge) 100%),
+                linear-gradient(180deg, var(--paper-bg-top) 0%, var(--paper-bg-mid) 50%, var(--paper-bg-bot) 100%);
+            box-shadow:
+                0 20px 50px var(--shadow-color),
+                inset 0 0 40px rgba(140, 90, 25, 0.14);
+            position: relative;
+        }
 
-    // إظهار رسالة تنبيه قصيرة
-    function showToast(msg) {
-      const toast = document.getElementById("toast");
-      toast.textContent = msg;
-      toast.classList.add("show");
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => toast.classList.remove("show"), 2200);
-    }
+        .mushaf-outer-frame {
+            border: 3px double var(--gold-primary);
+            outline: 1px solid var(--gold-dark);
+            outline-offset: -7px;
+            position: relative;
+        }
 
-    // تطبيق الوضع اللوني ومقياس الخط
-    function applyThemeAndFont() {
-      if (!appControlledTheme) {
-        state.theme = detectSystemTheme();
-      }
-      document.documentElement.setAttribute("data-theme", state.theme);
-      const effectiveScale = Number((state.fontScale * appFontScale).toFixed(2));
-      document.documentElement.style.setProperty("--font-scale", String(effectiveScale));
-    }
+        .mushaf-inner-frame {
+            border: 1px solid var(--gold-primary);
+            position: relative;
+        }
 
-    window.setAppTheme = function(theme) {
-      appControlledTheme = true;
-      state.theme = theme === "dark" ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", state.theme);
-    };
+        .corner-ornament {
+            position: absolute;
+            width: 34px;
+            height: 34px;
+            color: var(--gold-dark);
+            pointer-events: none;
+            z-index: 5;
+        }
+        .corner-tl { top: 4px; left: 4px; }
+        .corner-tr { top: 4px; right: 4px; transform: scaleX(-1); }
+        .corner-bl { bottom: 4px; left: 4px; transform: scaleY(-1); }
+        .corner-br { bottom: 4px; right: 4px; transform: scale(-1, -1); }
 
-    window.setAppFontScale = function(scale) {
-      const numeric = Number(scale);
-      if (!Number.isNaN(numeric) && numeric > 0) {
-        appFontScale = numeric;
-        applyThemeAndFont();
-      }
-    };
+        .ruqaa-title {
+            font-family: 'Aref Ruqaa', 'Amiri', serif;
+        }
 
-    window.setAppShowTashkeel = function(show) {
-      const targets = document.querySelectorAll("#wardContent .book-chapter-title, #wardContent .book-prose");
-      targets.forEach(root => {
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-          acceptNode(node) {
-            if (node.parentElement && node.parentElement.closest(".inline-counter, .inline-reset, .period-toggle-btn")) {
-              return NodeFilter.FILTER_REJECT;
+        .quran-text {
+            font-family: 'Scheherazade New', 'Amiri', serif;
+            font-size: var(--font-size-base);
+            line-height: 2.25;
+            text-align: justify;
+            text-justify: kashida;
+            word-spacing: 1px;
+        }
+
+        .poem-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.35rem;
+            font-size: var(--font-size-base);
+            line-height: 2.1;
+        }
+        @media (min-width: 768px) {
+            .poem-bayt {
+                display: grid;
+                grid-template-columns: 1fr auto 1fr;
+                align-items: center;
+                gap: 1rem;
             }
-            return NodeFilter.FILTER_ACCEPT;
-          }
+            .poem-sadr { text-align: left; }
+            .poem-ajuz { text-align: right; }
+        }
+
+        .surah-header-banner {
+            background: linear-gradient(90deg, transparent 0%, var(--gold-light) 15%, var(--gold-light) 85%, transparent 100%);
+            border-top: 1.5px solid var(--gold-primary);
+            border-bottom: 1.5px solid var(--gold-primary);
+            position: relative;
+        }
+
+        .mushaf-intro-note {
+            background: rgba(200, 169, 110, 0.12);
+            border-right: 3px solid var(--gold-dark);
+            border-left: 3px solid var(--gold-dark);
+            color: var(--ink-muted);
+        }
+
+        .rubric-text {
+            color: var(--rubric-red);
+            font-weight: 700;
+        }
+
+        .ayah-end {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--gold-dark);
+            font-family: 'Amiri', serif;
+            font-weight: 700;
+            font-size: 0.95em;
+            margin: 0 5px;
+            user-select: none;
+            white-space: nowrap;
+        }
+
+        /* زر العداد التفاعلي المدمج داخل السطور */
+        .inline-counter-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 1px 11px;
+            margin: 0 4px;
+            border-radius: 9999px;
+            background-color: var(--inline-pill-bg);
+            border: 1.5px solid var(--inline-pill-border);
+            color: var(--gold-dark);
+            font-family: 'Amiri', serif;
+            font-size: 0.78em;
+            font-weight: 700;
+            line-height: 1.45;
+            cursor: pointer;
+            user-select: none;
+            vertical-align: middle;
+            transition: transform 0.12s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+        .inline-counter-pill:hover {
+            background-color: rgba(140, 90, 25, 0.2);
+        }
+        .inline-counter-pill:active {
+            transform: scale(0.93);
+        }
+        .inline-counter-pill.done {
+            background-color: var(--inline-pill-done);
+            border-color: var(--inline-pill-done);
+            color: #fff;
+        }
+
+        /* زر الحاشية التفاعلي داخل النص */
+        .footnote-ref-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0 8px;
+            margin: 0 3px;
+            border-radius: 6px;
+            background-color: rgba(200, 169, 110, 0.22);
+            color: var(--gold-dark);
+            border: 1px dashed var(--gold-dark);
+            font-family: 'Amiri', serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+        }
+        .footnote-ref-btn:hover {
+            background-color: var(--gold-dark);
+            color: #fff;
+        }
+        .footnote-ref-btn:active {
+            transform: scale(0.95);
+        }
+
+        @keyframes tapPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+        .pulse-badge {
+            animation: tapPulse 0.3s ease;
+        }
+
+        .toc-btn {
+            background: rgba(255, 252, 245, 0.65);
+            border: 1px solid var(--gold-primary);
+            color: var(--ink-primary);
+            transition: all 0.18s ease;
+        }
+        .toc-btn:hover {
+            background: var(--gold-light);
+            border-color: var(--gold-dark);
+            color: var(--gold-dark);
+            transform: translateY(-1px);
+        }
+
+        @font-face {
+            font-family: 'Amiri';
+            src: url('https://duljah.local/amiri.ttf') format('truetype');
+            font-style: normal;
+            font-weight: 400;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'Amiri';
+            src: url('https://duljah.local/amiri_bold.ttf') format('truetype');
+            font-style: normal;
+            font-weight: 700;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'Aref Ruqaa';
+            src: url('https://duljah.local/fonts/aref-ruqaa-400-arabic.woff2') format('woff2');
+            font-weight: 400;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'Aref Ruqaa';
+            src: url('https://duljah.local/fonts/aref-ruqaa-700-arabic.woff2') format('woff2');
+            font-weight: 700;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'Scheherazade New';
+            src: url('https://duljah.local/fonts/scheherazade-new-400-arabic.woff2') format('woff2');
+            font-weight: 400;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'Scheherazade New';
+            src: url('https://duljah.local/fonts/scheherazade-new-500-arabic.woff2') format('woff2');
+            font-weight: 500;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'Scheherazade New';
+            src: url('https://duljah.local/fonts/scheherazade-new-600-arabic.woff2') format('woff2');
+            font-weight: 600;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'Scheherazade New';
+            src: url('https://duljah.local/fonts/scheherazade-new-700-arabic.woff2') format('woff2');
+            font-weight: 700;
+            font-display: swap;
+        }
+        html { font-size: calc(16px * var(--font-scale, 1)); }
+        body { margin: 0; }
+        h1, h2, h3, p { margin: 0; }
+        button { font: inherit; }
+        [class~="p-[4px]"] { padding: 4px; }
+        [class~="w-[99vw]"] { width: 99vw; }
+        [class~="max-w-full"] { max-width: 100%; }
+        [class~="mx-auto"] { margin-left: auto; margin-right: auto; }
+        [class~="p-0.5"] { padding: 0.125rem; }
+        [class~="p-4"] { padding: 1rem; }
+        [class~="px-2"] { padding-left: 0.5rem; padding-right: 0.5rem; }
+        [class~="px-2.5"] { padding-left: 0.625rem; padding-right: 0.625rem; }
+        [class~="px-3"] { padding-left: 0.75rem; padding-right: 0.75rem; }
+        [class~="px-4"] { padding-left: 1rem; padding-right: 1rem; }
+        [class~="py-1"] { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+        [class~="py-1.5"] { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+        [class~="py-2"] { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        [class~="py-2.5"] { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+        [class~="py-3"] { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+        [class~="py-4"] { padding-top: 1rem; padding-bottom: 1rem; }
+        [class~="py-5"] { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+        [class~="pt-1"] { padding-top: 0.25rem; }
+        [class~="pt-3"] { padding-top: 0.75rem; }
+        [class~="pb-1"] { padding-bottom: 0.25rem; }
+        [class~="mt-1"] { margin-top: 0.25rem; }
+        [class~="mt-3"] { margin-top: 0.75rem; }
+        [class~="mt-4"] { margin-top: 1rem; }
+        [class~="mt-8"] { margin-top: 2rem; }
+        [class~="mb-4"] { margin-bottom: 1rem; }
+        [class~="mb-6"] { margin-bottom: 1.5rem; }
+        [class~="mb-8"] { margin-bottom: 2rem; }
+        [class~="my-4"] { margin-top: 1rem; margin-bottom: 1rem; }
+        [class~="my-5"] { margin-top: 1.25rem; margin-bottom: 1.25rem; }
+        [class~="my-6"] { margin-top: 1.5rem; margin-bottom: 1.5rem; }
+        [class~="my-8"] { margin-top: 2rem; margin-bottom: 2rem; }
+        [class~="rounded"] { border-radius: 0.25rem; }
+        [class~="rounded-md"] { border-radius: 0.375rem; }
+        [class~="rounded-lg"] { border-radius: 0.5rem; }
+        [class~="rounded-xl"] { border-radius: 0.75rem; }
+        [class~="text-xs"] { font-size: 0.75rem; }
+        [class~="text-sm"] { font-size: 0.875rem; }
+        [class~="text-base"] { font-size: 1rem; }
+        [class~="text-lg"] { font-size: 1.125rem; }
+        [class~="text-xl"] { font-size: 1.25rem; }
+        [class~="text-2xl"] { font-size: 1.5rem; }
+        [class~="text-3xl"] { font-size: 1.875rem; }
+        [class~="text-4xl"] { font-size: 2.25rem; }
+        [class~="text-center"] { text-align: center; }
+        [class~="font-bold"] { font-weight: 700; }
+        [class~="text-[var(--gold-dark)]"] { color: var(--gold-dark); }
+        [class~="text-[var(--gold-primary)]"] { color: var(--gold-primary); }
+        [class~="text-[var(--ink-muted)]"] { color: var(--ink-muted); }
+        [class~="text-[var(--ink-primary)]"] { color: var(--ink-primary); }
+        [class~="text-[var(--rubric-red)]"] { color: var(--rubric-red); }
+        [class~="flex"] { display: flex; }
+        [class~="flex-wrap"] { flex-wrap: wrap; }
+        [class~="grid"] { display: grid; }
+        [class~="grid-cols-1"] { grid-template-columns: minmax(0, 1fr); }
+        [class~="gap-2"] { gap: 0.5rem; }
+        [class~="gap-4"] { gap: 1rem; }
+        [class~="items-start"] { align-items: flex-start; }
+        [class~="justify-between"] { justify-content: space-between; }
+        [class~="shrink-0"] { flex-shrink: 0; }
+        [class~="hidden"] { display: none; }
+        [class~="select-none"] { user-select: none; }
+        [class~="space-y-2"] > * + * { margin-top: 0.5rem; }
+        [class~="border"] { border: 1px solid var(--gold-dark); }
+        [class~="border-b"] { border-bottom: 1px solid var(--gold-primary); }
+        [class~="border-t"] { border-top: 1px solid var(--gold-primary); }
+        [class~="border-[var(--gold-dark)]"] { border-color: var(--gold-dark); }
+        [class~="border-[var(--gold-primary)]/25"] { border-color: rgba(200, 169, 110, 0.25); }
+        [class~="border-[var(--gold-primary)]/40"] { border-color: rgba(200, 169, 110, 0.4); }
+        [class~="border-[var(--gold-primary)]/50"] { border-color: rgba(200, 169, 110, 0.5); }
+        [class~="scroll-mt-4"] { scroll-margin-top: 1rem; }
+        [class~="scroll-mt-6"] { scroll-margin-top: 1.5rem; }
+        [class~="transition-colors"] { transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease; }
+        [class~="hover:bg-[var(--gold-dark)]"]:hover { background-color: var(--gold-dark); }
+        [class~="hover:text-white"]:hover { color: #fff; }
+        [class~="sm:p-1"] { }
+.top-scroll-bar { position: fixed; top: 0; right: 0; height: 4px; width: 0; z-index: 1000; background: linear-gradient(90deg, var(--gold-primary), var(--rubric-red)); transition: width 0.12s linear; pointer-events: none; }
+        .mushaf-page { width: 99vw; }
+        .mushaf-inner-frame { padding: 1.25rem 0.75rem; }
+        .quran-text { font-size: 1.5rem; }
+        .quran-text > p { margin-bottom: 0; }
+        .poem-grid { display: grid; grid-template-columns: 1fr; gap: 0.35rem; font-size: 1.5rem; line-height: 2.1; }
+        .poem-bayt { padding-top: 0.25rem; padding-bottom: 0.25rem; border-bottom: 1px solid rgba(200, 169, 110, 0.25); }
+        .poem-sadr, .poem-ajuz { min-width: 0; }
+        .progress-box { margin: 0 0 1.5rem; padding: 0.75rem 1rem; border: 1px solid var(--gold-primary); border-radius: 0.75rem; background: rgba(255, 252, 245, 0.45); }
+        .progress-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-weight: 700; }
+        .progress-track { height: 0.6rem; margin-top: 0.5rem; border-radius: 999px; overflow: hidden; background: rgba(140, 90, 25, 0.16); }
+        .progress-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold-primary), var(--inline-pill-done)); transition: width 0.25s ease; }
+        .reset-all-btn { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.6rem; padding: 0.3rem 0.7rem; border: 1px solid var(--gold-dark); border-radius: 0.5rem; color: var(--gold-dark); background: transparent; font-weight: 700; cursor: pointer; }
+        .counter-control { display: inline-flex; align-items: center; gap: 0.12rem; margin: 0 0.2rem; vertical-align: middle; white-space: nowrap; }
+        .inline-reset { border: 1px solid var(--gold-dark); border-radius: 0.35rem; padding: 0 0.28rem; color: var(--gold-dark); background: transparent; font-size: 0.8em; line-height: 1.35; cursor: pointer; vertical-align: middle; }
+        .inline-reset:active, .reset-all-btn:active { transform: scale(0.95); }
+        [data-theme="dark"] {
+            --bg-outer: #101713;
+            --paper-bg-top: #1c2720;
+            --paper-bg-mid: #19231d;
+            --paper-bg-bot: #151e19;
+            --paper-edge: #344131;
+            --ink-primary: #f0e8d8;
+            --ink-muted: #c8baa0;
+            --gold-primary: #b89b61;
+            --gold-dark: #ddbd7e;
+            --gold-light: rgba(221, 189, 126, 0.14);
+            --rubric-red: #e5a39a;
+            --inline-pill-bg: rgba(221, 189, 126, 0.12);
+            --inline-pill-border: #ddbd7e;
+            --inline-pill-done: #2e7044;
+            --shadow-color: rgba(0, 0, 0, 0.55);
+        }
+        [data-theme="dark"] .progress-box { background: rgba(25, 35, 29, 0.9); }
+        .toast { position: fixed; z-index: 20; inset-inline: 1rem; bottom: 1rem; margin: auto; width: fit-content; max-width: calc(100% - 2rem); padding: 0.5rem 0.9rem; border: 1px solid var(--gold-primary); border-radius: 0.6rem; color: var(--ink-primary); background: var(--paper-bg-top); box-shadow: 0 4px 16px var(--shadow-color); opacity: 0; pointer-events: none; transform: translateY(0.5rem); transition: opacity 0.18s ease, transform 0.18s ease; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        @media (min-width: 640px) {
+            [class~="sm:p-1"] { padding: 0.25rem; }
+            [class~="sm:px-6"] { padding-left: 1.5rem; padding-right: 1.5rem; }
+            [class~="sm:py-8"] { padding-top: 2rem; padding-bottom: 2rem; }
+            [class~="sm:text-3xl"] { font-size: 1.875rem; }
+            [class~="sm:text-4xl"] { font-size: 2.25rem; }
+            [class~="sm:text-base"] { font-size: 1rem; }
+            [class~="sm:text-lg"] { font-size: 1.125rem; }
+            [class~="sm:text-xl"] { font-size: 1.25rem; }
+        }
+        @media (min-width: 768px) {
+            [class~="md:grid-cols-2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            [class~="md:block"] { display: block; }
+            .poem-bayt { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; }
+            .poem-sadr { text-align: left; }
+            .poem-ajuz { text-align: right; }
+        }
+
+    </style>
+</head>
+<body class="p-[4px]">
+    <div class="top-scroll-bar" id="topScrollBar" aria-hidden="true"></div>
+    <main class="w-[99vw] max-w-full mx-auto mushaf-page rounded-xl p-0.5 sm:p-1">
+        <div class="mushaf-outer-frame rounded-lg p-0.5 sm:p-1">
+            <div class="mushaf-inner-frame rounded-md px-3 py-5 sm:px-6 sm:py-8">
+
+                <!-- زخارف الزوايا الأربع -->
+                <svg class="corner-ornament corner-tl" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2 38V14C2 7.37258 7.37258 2 14 2H38M2 24C8.62742 24 14 18.6274 14 12V2M2 12H12V2"/>
+                    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+                </svg>
+                <svg class="corner-ornament corner-tr" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2 38V14C2 7.37258 7.37258 2 14 2H38M2 24C8.62742 24 14 18.6274 14 12V2M2 12H12V2"/>
+                    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+                </svg>
+                <svg class="corner-ornament corner-bl" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2 38V14C2 7.37258 7.37258 2 14 2H38M2 24C8.62742 24 14 18.6274 14 12V2M2 12H12V2"/>
+                    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+                </svg>
+                <svg class="corner-ornament corner-br" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2 38V14C2 7.37258 7.37258 2 14 2H38M2 24C8.62742 24 14 18.6274 14 12V2M2 12H12V2"/>
+                    <circle cx="8" cy="8" r="2" fill="currentColor"/>
+                </svg>
+
+                <!-- الترويسة الرئيسية -->
+                <div class="surah-header-banner py-4 px-4 mb-6 text-center rounded-md">
+                    <h1 class="ruqaa-title text-3xl sm:text-4xl font-bold text-[var(--gold-dark)]">
+                        ۞ سر الأسرار في ذكر الصلاة على النبي المختار ۞
+                    </h1>
+                    <p class="text-lg sm:text-xl text-[var(--rubric-red)] font-bold mt-1">
+                        ويليه الصلوات الطيبية
+                    </p>
+                    <p class="text-base sm:text-lg text-[var(--ink-muted)] mt-1">
+                        تأليف الشيخ أحمد الطيب بن البشير رضي الله عنه
+                    </p>
+                </div>
+
+                <!-- فهرس الفصول التفاعلي -->
+                <nav aria-label="فهرس الفصول" class="mushaf-intro-note rounded-lg p-4 mb-8">
+                    <h2 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)] text-center mb-4">
+                        ۞ فهرس الفصول ۞
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-base">
+                        <!-- القسم الأول -->
+                        <div class="space-y-2">
+                            <div class="font-bold text-[var(--rubric-red)] border-b border-[var(--gold-primary)]/50 pb-1">
+                                القسم الأول: سر الأسرار في ذكر الصلاة على النبي المختار
+                            </div>
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <button type="button" onclick="scrollToSection('sec-intro')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">المقدمة</button>
+                                <button type="button" onclick="scrollToSection('sec-poem1')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">القصيدة الأولى: في فضل الصلاة</button>
+                                <button type="button" onclick="scrollToSection('sec-poem2')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">نظم في آداب قراءة الصلوات</button>
+                                <button type="button" onclick="scrollToSection('sec-adhkar')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">الأذكار والمسبّعات</button>
+                                <button type="button" onclick="scrollToSection('sec-third1')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">الصلاة: الثلث الأول</button>
+                                <button type="button" onclick="scrollToSection('sec-third2')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">الثلث الثاني: بأسماء الله الحسنى</button>
+                                <button type="button" onclick="scrollToSection('sec-third3')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">الثلث الثالث</button>
+                                <button type="button" onclick="scrollToSection('sec-dua-after')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">الدعاء بعد الصلاة</button>
+                                <button type="button" onclick="scrollToSection('sec-tanbih')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">تنبيه</button>
+                            </div>
+                        </div>
+
+                        <!-- القسم الثاني والأحزاب -->
+                        <div class="space-y-2">
+                            <div class="font-bold text-[var(--rubric-red)] border-b border-[var(--gold-primary)]/50 pb-1">
+                                القسم الثاني: الصلوات الطيبية والأحزاب
+                            </div>
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <button type="button" onclick="scrollToSection('sec-tayyibiyya')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">تمهيد</button>
+                                <button type="button" onclick="scrollToSection('sec-salat1')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">١. اللاهوتية</button>
+                                <button type="button" onclick="scrollToSection('sec-salat2')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">٢. صلاة العظمة</button>
+                                <button type="button" onclick="scrollToSection('sec-salat3')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">٣. الصلاة النورية</button>
+                                <button type="button" onclick="scrollToSection('sec-salat4')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">٤. الصلاة الرابعة</button>
+                                <button type="button" onclick="scrollToSection('sec-salat5')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">٥. الصلاة الخامسة</button>
+                                <button type="button" onclick="scrollToSection('sec-salat6')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">٦. الصلاة السادسة</button>
+                                <button type="button" onclick="scrollToSection('sec-salat7')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">٧. الصلاة الكمالية</button>
+                                <button type="button" onclick="scrollToSection('sec-salat8')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">٨. صلاة الأوصاف</button>
+                                <button type="button" onclick="scrollToSection('sec-hizb-aman')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">حزب الأمان</button>
+                                <button type="button" onclick="scrollToSection('sec-salat-nuqta')" class="toc-btn px-3 py-1.5 rounded-md text-sm font-bold">صلاة النقطة</button>
+                            </div>
+                        </div>
+                    </div>
+                </nav>
+
+                <section class="progress-box" aria-label="تقدم العدادات التفاعلية">
+                    <div class="progress-top">
+                        <span>إنجاز العدادات التفاعلية في الوِرد</span>
+                        <span id="progressStats" aria-live="polite">0 / 38 مكتمل (0%)</span>
+                    </div>
+                    <div class="progress-track" role="progressbar" aria-label="نسبة إنجاز العدادات" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <button id="resetAllBtn" class="reset-all-btn" type="button" title="تصفير جميع العدادات">↺ تصفير العدادات</button>
+                </section>
+                <!-- محتوى الكتاب الكامل -->
+                <article id="book-content" class="quran-text text-[var(--ink-primary)]"></article>
+
+                <!-- زخرفة ختام الصفحة -->
+                <div class="mt-8 pt-3 border-t border-[var(--gold-primary)]/40 text-center">
+                    <span class="text-sm text-[var(--gold-dark)]">✦ ۞ ✦</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script>
+        // يحفظ التطبيق إعدادات العرض، بينما تبدأ العدادات من الصفر عند فتح الورد مجددًا.
+        const STORAGE_KEY = "wird_sir_al_asrar_interactive_v1";
+        const TASHKEEL_REGEX = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g;
+        const counterState = Object.create(null);
+        let appControlledTheme = false;
+        let appFontScale = 1;
+        function detectSystemTheme() {
+            return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        let state = { theme: detectSystemTheme(), fontScale: 1, counts: {} };
+        function loadState() {
+            state.counts = {};
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                if (saved && typeof saved.fontScale === "number") state.fontScale = saved.fontScale;
+            } catch (e) {
+                // استمر بالإعدادات الافتراضية عند تعذر التخزين المحلي.
+            }
+        }
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ fontScale: state.fontScale }));
+            } catch (e) {
+                // قد يكون التخزين المحلي غير متاح في بعض بيئات WebView.
+            }
+        }
+        function makeCounter(id, target, label) {
+            counterState[id] = { target: target, label: label };
+            return `<span class="counter-control"><button type="button" id="btn-${id}" onclick="incrementCounter('${id}')" class="inline-counter-pill inline-counter" data-key="${id}" data-repeat="${target}" title="انقر للعد (${label})"><span class="counter-label">${label}</span><span class="counter-value">0 / ${target}</span></button><button type="button" class="inline-reset" data-key="${id}" title="إعادة ضبط العداد" aria-label="إعادة ضبط عداد ${label}">↺</button></span>`;
+        }
+        function incrementCounter(id) {
+            const item = counterState[id];
+            if (!item) return;
+            const current = state.counts[id] || 0;
+            if (current < item.target) {
+                state.counts[id] = current + 1;
+                renderInlineCounters();
+                if (state.counts[id] === item.target) showToast("أتممتَ العدد");
+            }
+        }
+        window.resetAppCounters = function() {
+            state.counts = {};
+            renderInlineCounters();
+        };
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.add("show");
+            clearTimeout(showToast.timer);
+            showToast.timer = setTimeout(() => toast.classList.remove("show"), 1800);
+        }
+        function applyThemeAndFont() {
+            if (!appControlledTheme) state.theme = detectSystemTheme();
+            document.documentElement.setAttribute("data-theme", state.theme);
+            document.documentElement.style.setProperty("--font-scale", String(Number((state.fontScale * appFontScale).toFixed(2))));
+        }
+        window.setAppTheme = function(theme) {
+            appControlledTheme = true;
+            state.theme = theme === "dark" ? "dark" : "light";
+            applyThemeAndFont();
+        };
+        window.setAppFontScale = function(scale) {
+            const numeric = Number(scale);
+            if (!Number.isNaN(numeric) && numeric > 0) {
+                appFontScale = numeric;
+                applyThemeAndFont();
+            }
+        };
+        window.setAppShowTashkeel = function(show) {
+            const roots = document.querySelectorAll("#book-content");
+            roots.forEach(root => {
+                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+                    acceptNode(node) {
+                        if (node.parentElement && node.parentElement.closest("button")) return NodeFilter.FILTER_REJECT;
+                        return NodeFilter.FILTER_ACCEPT;
+                    }
+                });
+                let node;
+                while ((node = walker.nextNode())) {
+                    if (typeof node._origText !== "string") node._origText = node.nodeValue;
+                    node.nodeValue = show ? node._origText : node._origText.replace(TASHKEEL_REGEX, "");
+                }
+            });
+        };
+        function updateProgress() {
+            const counters = document.querySelectorAll(".inline-counter");
+            const completed = Array.from(counters).filter(button => (state.counts[button.dataset.key] || 0) >= Number(button.dataset.repeat)).length;
+            const total = counters.length;
+            const percent = total ? Math.round((completed / total) * 100) : 0;
+            const stats = document.getElementById("progressStats");
+            const fill = document.getElementById("progressFill");
+            const track = fill && fill.parentElement;
+            if (stats) stats.textContent = `${completed} / ${total} مكتمل (${percent}%)`;
+            if (fill) fill.style.width = `${percent}%`;
+            if (track) track.setAttribute("aria-valuenow", String(percent));
+        }
+        function renderInlineCounters() {
+            document.querySelectorAll(".inline-counter").forEach(button => {
+                const key = button.dataset.key;
+                const target = Number(button.dataset.repeat);
+                const count = Math.min(target, state.counts[key] || 0);
+                const value = button.querySelector(".counter-value");
+                if (value) value.textContent = `${count} / ${target}`;
+                button.classList.toggle("done", count >= target);
+            });
+            updateProgress();
+        }
+        document.addEventListener("click", event => {
+            const reset = event.target.closest(".inline-reset");
+            if (reset) {
+                state.counts[reset.dataset.key] = 0;
+                renderInlineCounters();
+                return;
+            }
+            if (event.target.closest("#resetAllBtn")) {
+                state.counts = {};
+                renderInlineCounters();
+                showToast("تم تصفير جميع العدادات");
+            }
         });
-        let current;
-        while ((current = walker.nextNode())) {
-          if (typeof current._origText !== "string") {
-            current._origText = current.nodeValue;
-          }
-          current.nodeValue = show ? current._origText : current._origText.replace(TASHKEEL_REGEX, "");
+        if (window.matchMedia) {
+            const media = window.matchMedia("(prefers-color-scheme: dark)");
+            const refreshTheme = () => { if (!appControlledTheme) applyThemeAndFont(); };
+            if (media.addEventListener) media.addEventListener("change", refreshTheme);
+            else if (media.addListener) media.addListener(refreshTheme);
         }
-      });
-    };
-
-    // الاستماع لتغير سمة النظام تلقائياً
-    if (window.matchMedia) {
-      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-      const handleThemeChange = () => applyThemeAndFont();
-      if (mediaQuery.addEventListener) {
-        mediaQuery.addEventListener("change", handleThemeChange);
-      } else if (mediaQuery.addListener) {
-        mediaQuery.addListener(handleThemeChange);
-      }
-    }
-
-    // تحديث شريط الإنجاز الكلي للعدادات
-    function updateProgress() {
-      const counters = document.querySelectorAll(".inline-counter");
-      let completedCount = 0;
-      counters.forEach(btn => {
-        if ((state.counts[btn.dataset.key] || 0) >= Number(btn.dataset.repeat)) {
-          completedCount++;
+        const topScrollBar = document.getElementById("topScrollBar");
+        window.addEventListener("scroll", () => {
+            const scrollableHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const percent = scrollableHeight > 0 ? Math.min(100, Math.round((window.scrollY / scrollableHeight) * 100)) : 0;
+            topScrollBar.style.width = `${percent}%`;
+        }, { passive: true });
+        loadState();
+        applyThemeAndFont();
+        function scrollToSection(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
         }
-      });
-      const total = counters.length;
-      const pct = total ? Math.round((completedCount / total) * 100) : 0;
-      document.getElementById("progressStats").textContent = `${completedCount} / ${total} مكتمل (${pct}%)`;
-      document.getElementById("progressFill").style.width = `${pct}%`;
-    }
 
-    // عرض العدادات المدمجة وتحديث صيغة الصباح والمساء وزر القائمة العلوية
-    function renderInlineCounters() {
-      const phraseEl = document.getElementById("dayNightPhrase");
-      const periodTopIcon = document.getElementById("periodTopIcon");
-      const periodTopText = document.getElementById("periodTopText");
-      const isEvening = state.dayNightPeriod === "evening";
-
-      if (phraseEl) {
-        phraseEl.textContent = isEvening
-          ? '"من شر ما جاء به الليل"'
-          : '"من شر ما يجري به النهار"';
-      }
-      if (periodTopIcon) {
-        periodTopIcon.textContent = isEvening ? "🌙" : "🌅";
-      }
-      if (periodTopText) {
-        periodTopText.textContent = isEvening ? "المساء ⇄ الصباح" : "الصباح ⇄ المساء";
-      }
-
-      document.querySelectorAll(".inline-counter").forEach(btn => {
-        const rep = Number(btn.dataset.repeat);
-        const cur = Math.min(rep, state.counts[btn.dataset.key] || 0);
-        const done = cur >= rep;
-        btn.textContent = (done ? "✓ " : "") + cur + " / " + rep;
-        btn.classList.toggle("done", done);
-      });
-      updateProgress();
-    }
-
-    // نسخ نص القسم كاملاً بدون أزرار العدادات
-    function copySectionText(targetId) {
-      const article = document.getElementById(targetId);
-      if (!article) return;
-      const clone = article.cloneNode(true);
-      clone.querySelectorAll("button").forEach(b => b.remove());
-      const cleanText = clone.innerText.replace(/\n{3,}/g, "\n\n").trim();
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(cleanText).then(() => {
-          showToast("تم نسخ نص القسم إلى الحافظة");
-        }).catch(() => {
-          fallbackCopy(cleanText);
-        });
-      } else {
-        fallbackCopy(cleanText);
-      }
-    }
-
-    function fallbackCopy(text) {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand("copy");
-        showToast("تم نسخ نص القسم إلى الحافظة");
-      } catch (e) {
-        showToast("تعذّر النسخ التلقائي");
-      }
-      document.body.removeChild(ta);
-    }
-
-    // معالجة النقرات على العدادات وإعادة الضبط
-    document.addEventListener("click", (e) => {
-      const periodTopBtn = e.target.closest("#periodTopBtn");
-      if (periodTopBtn) {
-        state.dayNightPeriod = state.dayNightPeriod === "morning" ? "evening" : "morning";
-        saveState();
-        renderInlineCounters();
-        showToast(state.dayNightPeriod === "evening" ? 'تم التحويل إلى صيغة المساء: "من شر ما جاء به الليل"' : 'تم التحويل إلى صيغة الصباح: "من شر ما يجري به النهار"');
-        return;
-      }
-
-      const inc = e.target.closest(".inline-counter");
-      if (inc) {
-        const key = inc.dataset.key;
-        const rep = Number(inc.dataset.repeat);
-        const cur = state.counts[key] || 0;
-        if (cur < rep) {
-          state.counts[key] = cur + 1;
-          saveState();
-          renderInlineCounters();
-          if (cur + 1 === rep) showToast("أتممتَ العدد");
+        function scrollToFootnote(targetId) {
+            const el = document.getElementById(targetId);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el.classList.remove('pulse-badge');
+                void el.offsetWidth;
+                el.classList.add('pulse-badge');
+            }
         }
-        return;
-      }
 
-      const rst = e.target.closest(".inline-reset");
-      if (rst) {
-        state.counts[rst.dataset.key] = 0;
-        saveState();
-        renderInlineCounters();
-      }
-    });
+        function renderBayt(sadr, ajuz) {
+            return `<div class="poem-bayt py-1 border-b border-[var(--gold-primary)]/25">
+                <div class="poem-sadr">${sadr}</div>
+                <div class="hidden md:block text-[var(--gold-dark)] text-sm select-none">❖</div>
+                <div class="poem-ajuz">${ajuz}</div>
+            </div>`;
+        }
 
-    // أزرار التحكم بالخط وتصفير العدادات
-    document.getElementById("fontIncBtn").addEventListener("click", () => {
-      state.fontScale = Math.min(1.35, Number((state.fontScale + 0.08).toFixed(2)));
-      saveState();
-      applyThemeAndFont();
-      showToast("تم تكبير الخط");
-    });
+        function buildBookHTML() {
+            const asmaAlHusna = [
+                "رحمن", "رحيم", "ملك", "قدوس", "سلام", "مؤمن", "مهيمن", "عزيز", "جبار", "متكبر",
+                "خالق", "بارئ", "مصوّر", "غفار", "قهار", "وهاب", "رزاق", "فتاح", "عليم", "قابض",
+                "باسط", "خافض", "رافع", "معز", "مذل", "سميع", "بصير", "حكم", "عدل", "لطيف",
+                "خبير", "حليم", "عظيم", "غفور", "شكور", "علي", "كبير", "حفيظ", "مقيت", "حسيب",
+                "جليل", "كريم", "رقيب", "مجيب", "واسع", "حكيم", "ودود", "مجيد", "باعث", "شهيد",
+                "حق", "وكيل", "قوي", "متين", "ولي", "حميد", "محصي", "مبدئ", "معيد", "محيي",
+                "مميت", "حي", "قيوم", "واجد", "ماجد", "واحد", "صمد", "قادر", "مقتدر", "مقدّم",
+                "مؤخر", "أول", "آخر", "ظاهر", "باطن", "والي", "متعالي", "برّ", "تواب", "منتقم",
+                "عفو", "رؤوف", "مالك الملك", "ذا الجلال والإكرام", "مقسط", "جامع", "غني", "مغني",
+                "مانع", "ضار", "نافع", "نور", "هادي", "بديع", "باقي", "وارث", "رشيد", "صبور"
+            ];
 
-    document.getElementById("fontDecBtn").addEventListener("click", () => {
-      state.fontScale = Math.max(0.85, Number((state.fontScale - 0.08).toFixed(2)));
-      saveState();
-      applyThemeAndFont();
-      showToast("تم تصغير الخط");
-    });
+            const asmaHTML = asmaAlHusna.map(name =>
+                `<p class="mt-1">اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا ${name}. <span class="ayah-end">۞</span></p>`
+            ).join('');
 
-    document.getElementById("resetAllBtn").addEventListener("click", () => {
-      state.counts = {};
-      saveState();
-      renderInlineCounters();
-      showToast("تم تصفير جميع العدادات");
-    });
+            return `
+                <!-- القسم الأول -->
+                <div id="sec-intro" class="scroll-mt-4 surah-header-banner py-3 px-4 mb-6 text-center rounded-md">
+                    <h2 class="ruqaa-title text-2xl sm:text-3xl font-bold text-[var(--gold-dark)]">
+                        ۞ القسم الأول: سر الأسرار في ذكر الصلاة على النبي المختار ۞
+                    </h2>
+                    <p class="rubric-text text-lg mt-1">المقدمة</p>
+                </div>
 
-    // شريط التمرير العلوي
-    const topScrollBar = document.getElementById("topScrollBar");
+                <p class="mushaf-intro-note rounded-md px-4 py-3 mb-4 text-base sm:text-lg">
+                    بسم الله الرحمن الرحيم. مقدمة في فضل هذه الصلاة وآداب تلاوتها، للعارف بالله تعالى الأستاذ الشيخ عبد المحمود ابن الشيخ نور الدائم، حفيد المؤلف رضي الله عنهم.
+                </p>
 
-    window.addEventListener("scroll", () => {
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const scrolled = docHeight > 0 ? Math.min(100, Math.round((window.scrollY / docHeight) * 100)) : 0;
-      topScrollBar.style.width = `${scrolled}%`;
-    }, { passive: true });
+                <p>
+                    اللهم صلّ على سيدنا محمد وعلى آله، كما لا نهاية لكمالك وعدد كماله. الحمد لله الذي تفضل فنعم إفضاله، وأنعم فتم نواله، وستر فتواصل غفرانه، وأحسن فتم إحسانه، كريم جليل جل جلاله، غفور حليم. ما أعظم شأنه تعالى في دنوه، وتفرد في علوه، فلا يدركه وهم، ولا يحيط به فهم، فهو الأول والآخر والظاهر والباطن، الذي وسع كل شيء علمًا.
+                </p>
+                <p class="mt-3">
+                    تنزّه في أحديته عن نهاية، وتعاظم في أبديته عن كناية، سبحانه لا شريك له، وهو الواحد لا من عدد، وهو الباقي بعد الأبد. له خضع من ركع، وذلّ من سجد. تعرّف لقوم حتى عرفوه ووحّدوه عن كل ما سواه، وتعاظم لقوم حتى ذلّوا وخضعوا، ولم يبعدوا وما أمرهم به لسواه، وأبعد قومًا حتى غابوا عنه ولم يصبروا على قضائه وبلائه. وأحب من أحب حبيبه الأعظم محمدًا صلى الله عليه وسلم، وأكرم من صلى عليه صلى الله عليه وسلم.
+                </p>
+                <p class="mt-3">
+                    ولما كان تصنيف هذه الصلاة فضلًا من الله ومنّة، وكان شكر المنعم واجبًا، قال أبو الأسرار، الأستاذ الشهير والقطب الكبير، سيدي الشيخ أحمد الطيب ابن مولانا البشير، قدّس الله سرّه: قد صنّفتُ هذه الصلاة بتكوين الملك الأعلى، لا حول لي في ذلك ولا قوة إلا بالله. فقد كنت ذات ليلة راقدًا في المسجد الحرام، فرأيت شخصًا أتاني وقال لي: الله راضٍ عنك. فقلت له: ما اسمك؟ قال: السيد محمد المبارك، ومن سكان حجب الجلال. فألهمني الله في ذلك الوقت أنه مَلَك من الملائكة الكرام.
+                </p>
+                <p class="mt-3">
+                    ثم قال لي عليه السلام: من قرأ هذه الصلاة مرة واحدة فكأنما طاف بالكعبة سبع مرات، وإن الله تبارك وتعالى يُنزل على الطائفين ستين رحمة، وقارئ هذه الصلاة مرة واحدة له نصيب من تلك الرحمات. ومن قرأ هذه الصلاة مرتين فكأنما صلى مع النبي صلى الله عليه وسلم في ليلة القدر، وإن الله تعالى قال في محكم كتابه العزيز مشيرًا لفضل الليلة المذكورة: «ليلة القدر خير من ألف شهر». فقارئ هذه الصلاة مرتين له ثوابان: ثواب ليلة القدر، وثواب الصلاة مع النبي صلى الله عليه وسلم. ومن قرأ هذه الصلاة ثلاث مرات فوالله ليس له جزاء إلا الجنة. ومن قرأ هذه الصلاة عشر مرات فإن الله يغفر له ولو قتل الرقاب. ثم أتاني النبي صلى الله عليه وسلم والملَك المذكور عليه السلام جالس عندي، فوضع النبي صلى الله عليه وسلم في تلك الحالة يده على رأسي وقال: قبلنا ما قاله السيد محمد المبارك، يعني من فضل هذه الصلاة.
+                </p>
+                <p class="mt-3">
+                    ثم قال لي عليه الصلاة والسلام: هذه الصلاة قد أعطاها الله لك من السموات السبع، وقال لي رجل من أولياء الله تعالى، عند قوله هذا صلى الله عليه وسلم كالمفهم لي: يعني أن سر السموات السبع في هذه الصلاة. ولا غرو، فقد قال الإمام الهمام أبو العباس سيدي الشيخ أحمد زروق الحسني المغربي رضي الله عنه: قد يدّخر الله تعالى لبعض المتأخرين ما عسر على المتقدمين، وذلك كفضل هذه الصلاة.
+                </p>
+                <p class="mt-3">
+                    ولما عُرضت هذه الصلاة بالمدينة المنورة، على ساكنها أفضل الصلاة والسلام، على قطب الطريق وكنز التحقيق، أبي روحي سيدي الأستاذ الشيخ محمد بن عبد الكريم المدني الشهير بالسمّان، قدّس الله سرّه وأمدّنا بمدده في كل آن. قال: إنها بإلهام من الله تبارك وتعالى، وإني سمّيتها «سر الأسرار في ذكر الصلاة على النبي المختار».
+                </p>
+                <p class="mt-3">
+                    فإذا توجهتَ بهذه الصلاة أيها الأخ على المحبوب الأعظم، فاجعل نفسك بين يديه، وأنه صلى الله عليه وسلم ناظر إليك، وسامع للفظك بها أكثر من استماعك أنت لها، لقوله عليه الصلاة والسلام: «أنا جليس من صلى عليّ»، ولقوله أيضًا: «حيثما كنتم فصلّوا عليّ فإن صلاتكم تبلغني»، ولقوله: «من صلى عليّ بلغتني صلاته وصليت عليه، وكتبت له سوى ذلك عشر حسنات»، ولقوله: «إن لله ملائكة سياحين في الأرض يبلغونني عن أمتي السلام»، ولقوله صلى الله عليه وسلم: «من صلى عليّ عند قبري سمعته، ومن صلى عليّ غائبًا بُلّغته».
+                </p>
+                <p class="mt-3">
+                    فإذا علمتَ ذلك فاعلم أنه سيد العارفين من جميع طبقاتهم، والمُمِدّ لهم في خلواتهم وجلواتهم، وأرضهم وسماواتهم. فإذا قرأتَ هذه الصلاة فكن في حالة الصمت والحياء، وملاحظة صورته صلى الله عليه وسلم بعين قلبك في جميع الآنات، فإن الأدب معه صلى الله عليه وسلم هو غاية الظفر بالمقصود والأرب، وعكسه عين العطب. فإذا داومتَ على الحالة المذكورة، فلا ريب أنك تصطلم في الحضرة المحمدية الإلهية النورانية، وتكون بذلك من أهل الصحبة والوفاء، بجاه نبينا المصطفى صلى الله عليه وسلم:
+                </p>
 
-    // تهيئة الواجهة عند التحميل
-    loadState();
-    applyThemeAndFont();
-    renderInlineCounters();
-  </script>
+                <!-- القصيدة الأولى -->
+                <div id="sec-poem1" class="scroll-mt-4 surah-header-banner py-2.5 px-4 my-6 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ القصيدة الأولى: في فضل الصلاة ۞
+                    </h3>
+                </div>
+                <div class="poem-grid my-4 px-2">
+                    ${renderBayt("يا طالبًا من الإله وطرا", "إلزم صلاةً قد سامت خبرا")}
+                    ${renderBayt("ولُذ بها في كل يوم مكثرًا", "وشدّ ليلك ثم السحرا")}
+                    ${renderBayt("وقل لهذي النفس بشراكِ هنا", "وفي غد بالأمن أيضًا والمنى")}
+                    ${renderBayt("فلازمي لها لكي تنالي", "مهابةً مع خير رزق حالي")}
+                    ${renderBayt("وكل ما ترومين من العلا", "بين العوام والخواص النبلا")}
+                    ${renderBayt("ومن رضا مولاك مولى المعرفة", "لو كنت من بين النفوس مصرفه")}
+                    ${renderBayt("صلاتنا هذي فما تزال", "بها الرجال للولا تنال")}
+                    ${renderBayt("من خزنها موصولة بالحمد", "والآي مع اسم المعيد المبدي")}
+                    ${renderBayt("من فضلها ما كان في ليلة", "بمكة أم القرى والرحمة")}
+                    ${renderBayt("فيالها من ليلة عظيمة", "أوصافها محمودة كريمة")}
+                    ${renderBayt("بها فكانت حضرة الموصوف", "بكامل الأوصاف والمعروف")}
+                    ${renderBayt("محمد خير جميع العالم", "والأنبياء السادة الأكارم")}
+                    ${renderBayt("وآله كذلك الصحابه", "وخلفائه ذوي القطابه")}
+                    ${renderBayt("كذاك من في العلو من ملائكه", "أنوارهم تمحو الليالي الحالكه")}
+                    ${renderBayt("بحضرة المذكور دار الكاس", "لنا وطاب الوقت والإيناس")}
+                    ${renderBayt("والفيض من رب الأنام قد نزل", "كأنه وبل السماء إذ هطل")}
+                    ${renderBayt("وقد سامت للعلا الأرواح", "ودارت الأقداح والأفراح")}
+                    ${renderBayt("فيالها من حضرة في الزمن", "أسرارها جامعة للمنن")}
+                    ${renderBayt("وحصل التأييد لي فيها وقد", "نلت الذي ما ناله أحد")}
+                    ${renderBayt("لهذه الصلاة نال الله العلى", "فضل وسر وهو ظاهر جلي")}
+                    ${renderBayt("لو أن أهل الدهر طرًا أنصفوا", "لما على سواها يومًا عكفوا")}
+                    ${renderBayt("والفضل لله حقًا واسع", "وأمرها فيه بدت بدائع")}
+                    ${renderBayt("ولا بد من فضلها من الملك", "فيه كناية لكل من سلك")}
+                    ${renderBayt("لا سيما قبول خير الأنبياء", "لها جهارًا بين كل الأولياء")}
+                    ${renderBayt("لكن مولانا له أحكام", "في خلقه لم تدرها الأحلام")}
+                    ${renderBayt("يمنع من يشا من العباد", "لحكمة تخفى عن الفؤاد")}
+                    ${renderBayt("كذا يعطي من أراد منهمو", "سرًّا وفخرًا في الزمان يفهم")}
+                    ${renderBayt("له نفوّض الأمور طرًّا", "مدى الزمان سرَّنا والجهرا")}
+                    ${renderBayt("ثم الصلاة مع سلام حسن", "على نبي حسن من حسن")}
+                    ${renderBayt("المصطفى المحمود في الأزمان", "وآله وصحبه الأعيان")}
+                    ${renderBayt("بعدّ من لهذه الصلاة", "تلا فنال الخير في الأوقات")}
+                </div>
+
+                <!-- نظم في آداب قراءة الصلوات الطيبية -->
+                <div id="sec-poem2" class="scroll-mt-4 surah-header-banner py-2.5 px-4 my-6 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ نظم في آداب قراءة الصلوات الطيبية ۞
+                    </h3>
+                </div>
+                <div class="poem-grid my-4 px-2">
+                    ${renderBayt("يا من يروم قراءة للجموع", "هذا فلازمه بحسن خشوع")}
+                    ${renderBayt("في غدوة وعشية بمحبة", "وتأدّب وتخضّع وولوع")}
+                    ${renderBayt("مع ذاك راقب حضرة النور الذي", "فأي وقت في الزمان سطوع")}
+                    ${renderBayt("لله من صلوات قطب قد حوت", "سرّ الإله فاشتاق كل مطيع")}
+                    ${renderBayt("قد جاء به ملك سماوي ويكفي", "قول لخير الأنبياء شفيع")}
+                    ${renderBayt("لجميع ما ملك السما أبدًا من", "ترغيبها خافيه والمسموع")}
+                    ${renderBayt("تالله تالله العظيم فمن تلا", "ها في الدنا يهنى وعند رجوع")}
+                    ${renderBayt("مع قربه لمحمد خير الورى", "في يقظة وكذاك بعد هجوع")}
+                    ${renderBayt("أخوانها أيضًا كذلك بالها", "من قائد لحضائر المتبوع")}
+                    ${renderBayt("وأخيها بالحزب الذي فأمانه", "للقاري مثل الشمس عند طلوع")}
+                    ${renderBayt("من بعدها اقرأ نقطة ترقى بي", "فلك السماء السابع المرفوع")}
+                    ${renderBayt("وكذا التي من بعدها وهي التي", "تحشو الحشا بلوامع وبديع")}
+                    ${renderBayt("وكذا التي بعد الصلاة الأولى من", "أذكار خير تحيي كل سميع")}
+                    ${renderBayt("ثم الصلاة على النبي محمد", "ربّ الرسالة أفضل الموضوع")}
+                    ${renderBayt("وعلى جميع الآل والأصحاب ما", "غنّت طيور فوق غصن ربيع")}
+                </div>
+
+                <!-- الأذكار -->
+                <div id="sec-adhkar" class="scroll-mt-4 surah-header-banner py-2.5 px-4 my-6 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ الأذكار ۞
+                    </h3>
+                </div>
+                <p class="mushaf-intro-note rounded-md px-4 py-2 mb-4 text-base">
+                    تُقدَّم بين يدي هذه الصلاة، لما فيها من الأسرار والبركات.
+                </p>
+
+                <p>
+                    اللهمَّ أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت. أعوذ بك من شر ما صنعت، أبوء لك بنعمتك عليّ، وأبوء بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت ${makeCounter('dhikr1', 5, 'خمس مرات')}.
+                </p>
+                <p class="mt-3">
+                    أستغفر الله العظيم الذي لا إله إلا هو الحي القيوم وأتوب إليه ${makeCounter('dhikr2', 5, '٣ أو ٥ مرات')}.
+                </p>
+                <p class="mt-3">
+                    بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم ${makeCounter('dhikr3', 5, '٣ أو ٥ مرات')}.
+                </p>
+                <p class="mt-3">
+                    اللهم إني أصبحتُ، <span class="rubric-text">(إن كان في الصباح، أو أمسيتُ، إن كان في المساء)</span>، أُشهدك، وأُشهد حملة عرشك وملائكتك وجميع خلقك، أنك أنت الله لا إله إلا أنت وحدك لا شريك لك، وأن سيدنا محمدًا عبدك ورسولك ${makeCounter('dhikr4', 4, 'أربع مرات')}.
+                </p>
+                <p class="mt-3">
+                    سبحان الله وبحمده، والحمد لله، ولا حول ولا قوة إلا بالله. سبحان الله وبحمده، سبحان الله العظيم وبحمده، ولا حول ولا قوة إلا بالله. <span class="ayah-end">۞</span>
+                </p>
+                <p class="mt-3">
+                    حسبنا الله ونعم الوكيل ${makeCounter('dhikr5', 7, 'سبع مرات')}. أستغفر الله وأتوب إليه ${makeCounter('dhikr6', 5, 'خمس مرات')}.
+                </p>
+                <p class="mt-3">
+                    رضيتُ بالله تعالى ربًّا، وبالإسلام دينًا، وبسيدنا محمد صلى الله عليه وسلم نبيًّا ورسولًا ${makeCounter('dhikr7', 5, 'خمس مرات')}.
+                </p>
+                <p class="mt-3">
+                    اللهم إني أعوذ بك من المكر والاستدراج من حيث لا أشعر يا أرحم الراحمين ${makeCounter('dhikr8', 5, '٣ أو ٥ مرات')}.
+                </p>
+                <p class="mt-3">
+                    اللهم صلّ على محمد وآل محمد، واهدني من عندك، وأفض عليّ من فضلك، وانشر عليّ من رحمتك، وأنزل عليّ من بركاتك. اللهم إني ضعيف فقوِّ في رضاك ضعفي، وخذ إلى الخير بناصيتي، واجعل الإسلام منتهى رضاي. اللهم إني ضعيف فقوّني، وإني ذليل فأعزّني، وإني فقير فأغنني، برحمتك يا أرحم الراحمين. <span class="ayah-end">۞</span>
+                </p>
+                <p class="mt-3">
+                    اللهم إني أعوذ باسمك وكلماتك التامة من شر السامّة والهامّة، وأعوذ باسمك وكلماتك التامة من شر عذابك وشر عبادك، وأعوذ باسمك وكلماتك التامة من شر الشيطان الرجيم. اللهم إني أسألك بأسمائك وكلماتك التامة أن تصلي على نبيك محمد وعلى آله، وأسألك من خير ما نُعطى وما نُسأل، ومن خير ما نُخفي وما نُبدي، (اللهم إني أعوذ بأسمائك وكلماتك التامة من شر ما يجري به النهار. إن ربي الله الذي لا إله إلا هو عليه توكلت وهو رب العرش العظيم) <span class="rubric-text">— يقول هذا صباحًا، وإن قرأ مساءً قال: من شر ما جاء به الليل —</span> ${makeCounter('dhikr9', 3, 'ثلاث مرات')}.
+                </p>
+                <p class="mt-3">
+                    فإن تولّوا فقل حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم ${makeCounter('dhikr10', 7, 'سبع مرات')}.
+                </p>
+                <p class="mt-3">
+                    بسم الله، ما شاء الله لا قوة إلا بالله، ما شاء الله كل نعمة من الله، ما شاء الله الخير كله بيد الله عز وجل، ما شاء الله لا يصرف السوء إلا الله، ما شاء الله لا حول ولا قوة إلا بالله ${makeCounter('dhikr11', 5, '٥ أو ٣ مرات')}.
+                </p>
+                <p class="mt-3">
+                    حسبي الله تبارك وتعالى لديني، حسبي الله عز وجل لدنياي، حسبي الله الكريم لما أهمّني، حسبي الله الحكيم القوي لمن بغى عليّ، حسبي الله الشديد لمن كادني بسوء، حسبي الله الرحيم عند الموت، حسبي الله الرؤوف عند المسألة في القبر، حسبي الله الكريم عند الحساب، حسبي الله اللطيف عند الميزان، حسبي الله القدير عند الصراط، حسبي الله لا إله إلا هو عليه توكلت وهو ربّ العرش العظيم. <span class="ayah-end">۞</span>
+                </p>
+                <p class="mt-3">
+                    هو لا إله إلا الله، والله أكبر، وسبحان الله وبحمده، ولا حول ولا قوة إلا بالله، وأستغفر الله. الأول والآخر والظاهر والباطن، له الملك وله الحمد بيده الخير وهو على كل شيء قدير ${makeCounter('dhikr12', 10, 'عشر مرات')}.
+                </p>
+
+                <!-- المسبّعات -->
+                <div class="mushaf-intro-note rounded-md px-4 py-2 my-4 text-base">
+                    <span class="rubric-text">ثم يختم ذلك بالمسبَّعات</span>، وأفضل أوقاتها قبل طلوع الشمس وقبل الغروب، وهي:
+                </div>
+
+                <p class="mt-3">
+                    (بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ١ ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ ٢ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ٣ مَـٰلِكِ يَوْمِ ٱلدِّينِ ٤ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ ٥ ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ ٦ صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ ٧) ${makeCounter('musabba1', 7, 'سبع مرات')}.
+                </p>
+                <p class="mt-3">
+                    (قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ ١ مَلِكِ ٱلنَّاسِ ٢ إِلَـٰهِ ٱلنَّاسِ ٣ مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ ٤ ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ ٥ مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ ٦) ${makeCounter('musabba2', 7, 'سبع مرات')}.
+                </p>
+                <p class="mt-3">
+                    (قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ ١ مِن شَرِّ مَا خَلَقَ ٢ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ٣ وَمِن شَرِّ ٱلنَّفَّـٰثَـٰتِ فِى ٱلْعُقَدِ ٤ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ ٥) ${makeCounter('musabba3', 7, 'سبع مرات')}.
+                </p>
+                <p class="mt-3">
+                    (قُلْ هُوَ ٱللَّهُ أَحَدٌ ١ ٱللَّهُ ٱلصَّمَدُ ٢ لَمْ يَلِدْ وَلَمْ يُولَدْ ٣ وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ ٤) ${makeCounter('musabba4', 7, 'سبع مرات')}.
+                </p>
+                <p class="mt-3">
+                    (قُلْ يَـٰٓأَيُّهَا ٱلْكَـٰفِرُونَ ١ لَآ أَعْبُدُ مَا تَعْبُدُونَ ٢ وَلَآ أَنتُمْ عَـٰبِدُونَ مَآ أَعْبُدُ ٣ وَلَآ أَنَا۠ عَابِدٌ مَّا عَبَدتُّمْ ٤ وَلَآ أَنتُمْ عَـٰبِدُونَ مَآ أَعْبُدُ ٥ لَكُمْ دِينُكُمْ وَلِىَ دِينِ ٦) ${makeCounter('musabba5', 7, 'سبع مرات')}.
+                </p>
+                <p class="mt-3">
+                    (اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ) ${makeCounter('musabba6', 7, 'سبع مرات')}.
+                </p>
+                <p class="mt-3">
+                    سبحان الله والحمد لله ولا إله إلا الله، والله أكبر، ولا حول ولا قوة إلا بالله العلي العظيم ${makeCounter('musabba7', 7, 'سبع مرات')}.
+                </p>
+                <p class="mt-3">
+                    اللهم صلّ على سيدنا محمد وعلى آل سيدنا محمد، كما صليت على سيدنا إبراهيم وعلى آل سيدنا إبراهيم، وبارك على سيدنا محمد وعلى آل سيدنا محمد، كما باركت على سيدنا إبراهيم وعلى آل سيدنا إبراهيم، في العالمين إنك حميد مجيد ${makeCounter('musabba8', 7, 'سبع مرات')}.
+                </p>
+                <p class="mt-3">
+                    اللهم اغفر لي ولوالديّ ولجميع المؤمنين والمؤمنات والمسلمين والمسلمات، الأحياء منهم والأموات ${makeCounter('musabba9', 7, 'سبع مرات')}.
+                </p>
+                <p class="mt-3">
+                    اللهم افعل بي وبهم عاجلًا وآجلًا في الدين والدنيا والآخرة ما أنت له أهل، ولا تفعل بنا يا مولانا ما نحن له أهل، إنك غفور حليم جواد كريم رؤوف رحيم ${makeCounter('musabba10', 7, 'سبع مرات')}. <span class="ayah-end">۞</span>
+                </p>
+
+                <!-- الصلاة: الثلث الأول -->
+                <div id="sec-third1" class="scroll-mt-4 surah-header-banner py-2.5 px-4 my-6 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ الصلاة: الثلث الأول ۞
+                    </h3>
+                </div>
+                <p class="mushaf-intro-note rounded-md px-4 py-2 mb-4 text-base">
+                    ثم يشرع في قراءة الصلاة المشار إليها، وهي:
+                </p>
+
+                <p>
+                    بسم الله الرحمن الرحيم. اللهم إني نويت الصلاة على نبيك وصفيك وحبيبك ورسولك، سيدنا محمد النبي الأمي الطاهر المطهّر الزكي صلى الله عليه وسلم، قاصدًا لوجهك، وممتثلًا لأمرك، ومحبةً في نبيك، وتعظيمًا له، وشوقًا إليه، صلى الله عليه وسلم، واجزِه عنا ما هو أهله خير جزاء. <span class="ayah-end">۞</span>
+                </p>
+                <p class="mt-3">
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، الطيب المطيَّب، الرسول المقرَّب، المنزَّل عليه: «يا أيها الناس اتقوا ربكم واخشوا يومًا لا يجزي والد عن ولده ولا مولود هو جاز عن والده شيئًا». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، خاتم النبيين وإمام المتقين، المنزَّل عليه: بسم الله الرحمن الرحيم، «يا أيها الناس اتقوا ربكم إن زلزلة الساعة شيء عظيم». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، النبي الأمي التقي الزكي المكي المدني العربي القرشي الهاشمي الأبطحي الزمزمي، المنزَّل عليه: «إن الله وملائكته يصلّون على النبي، يا أيها الذين آمنوا صلّوا عليه وسلّموا تسليمًا». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المسلمين، المنزَّل عليه: «وأنيبوا إلى ربكم وأسلموا له من قبل أن يأتيكم العذاب ثم لا تنصرون». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المؤمنين، المنزَّل عليه: «فآمنوا بالله ورسوله والنور الذي أنزلنا، والله بما تعملون خبير». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المتقين، المنزَّل عليه: «بسم الله الرحمن الرحيم، يا أيها النبي اتق الله ولا تطع الكافرين والمنافقين، إن الله كان عليمًا حكيمًا». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المحسنين، المنزَّل عليه: «إن الله مع الذين اتقوا والذين هم محسنون». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المنذرين، المنزَّل عليه: «وأنذرهم يوم الآزفة إذ القلوب لدى الحناجر كاظمين، ما للظالمين من حميم ولا شفيع يطاع، يعلم خائنة الأعين وما تخفي الصدور، والله يقضي بالحق والذين يدعون من دونه لا يقضون بشيء، إن الله هو السميع البصير». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المجاهدين ذوي الأنوار، المنزَّل عليه: «لقد تاب الله على النبي والمهاجرين والأنصار». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد وأصحابه الطيبين، المنزَّل عليه: «والذين جاؤوا من بعدهم يقولون ربنا اغفر لنا ولإخواننا الذين سبقونا بالإيمان ولا تجعل في قلوبنا غلًّا للذين آمنوا ربنا إنك رؤوف رحيم». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، رسول رب العالمين، المنزَّل عليه: «وما أرسلناك إلا كافة للناس بشيرًا ونذيرًا ولكن أكثر الناس لا يعلمون». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد العابدين، المنزَّل عليه: «يا أيها الناس اعبدوا ربكم الذي خلقكم والذين من قبلكم لعلكم تتقون». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد سيد الحامدين، المنزَّل عليه: «يا أيها الناس أنتم الفقراء إلى الله والله هو الغني الحميد». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المحمودين، المنزَّل عليه: «تتجافى جنوبهم عن المضاجع يدعون ربهم خوفًا وطمعًا ومما رزقناهم ينفقون». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المحبين، المنزَّل عليه: «وترى الملائكة حافين من حول العرش يسبحون بحمد ربهم، وقُضي بينهم بالحق وقيل الحمد لله رب العالمين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المحبوبين، المنزَّل عليه: «دعواهم فيها سبحانك اللهم، وتحيتهم فيها سلام، وآخر دعواهم أن الحمد لله رب العالمين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الطاهرين، المنزَّل عليه: «لمسجد أُسس على التقوى من أول يوم أحق أن تقوم فيه، فيه رجال يحبون أن يتطهروا، والله يحب المطّهّرين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المتطهرين، المنزَّل عليه: «إن الله يحب التوابين ويحب المتطهرين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الذاكرين، المنزَّل عليه: «واذكروا الله كثيرًا لعلكم تفلحون». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الزاهدين، المنزَّل عليه: «قال يا ليت قومي يعلمون بما غفر لي ربي وجعلني من المكرمين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد التائبين، المنزَّل عليه: «فسيحوا في الأرض أربعة أشهر واعلموا أنكم غير معجزي الله وأن الله مخزي الكافرين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد التالين، المنزَّل عليه: «اتل ما أوحي إليك من الكتاب وأقم الصلاة، إن الصلاة تنهى عن الفحشاء والمنكر، ولذكر الله أكبر والله يعلم ما تصنعون». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المبتلين، المنزَّل عليه: «ولنبلونكم حتى نعلم المجاهدين منكم والصابرين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الساجدين، المنزَّل عليه: «إن الذين عند ربك لا يستكبرون عن عبادته ويسبحونه وله يسجدون» <span class="rubric-text">(موضع سجدة التلاوة)</span>. <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الآمرين، المنزَّل عليه: «وأمروا بالمعروف ونهوا عن المنكر ولله عاقبة الأمور». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد القائمين، المنزَّل عليه: «بسم الله الرحمن الرحيم، يا أيها المدثر، قم فأنذر، وربك فكبر، وثيابك فطهر، والرجز فاهجر، ولا تمنن تستكثر، ولربك فاصبر». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الصائمين، المنزَّل عليه: «تلك الدار الآخرة نجعلها للذين لا يريدون علوًّا في الأرض ولا فسادًا والعاقبة للمتقين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الصادقين، المنزَّل عليه: «إن الله لا يخفى عليه شيء في الأرض ولا في السماء، هو الذي يصوّركم في الأرحام كيف يشاء، لا إله إلا هو العزيز الحكيم». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المصطفين، المنزَّل عليه: «إن الله اصطفى آدم ونوحًا وآل إبراهيم وآل عمران على العالمين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المتصدّقين، المنزَّل عليه: «يا أيها الذين آمنوا اتقوا الله وذروا ما بقي من الربا إن كنتم مؤمنين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المقرَّبين، المنزَّل عليه: «ولقد آتينا إبراهيم رشده من قبل وكنا به عالمين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الأوّابين، المنزَّل عليه: «وأيوب إذ نادى ربه أني مسني الضر وأنت أرحم الراحمين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الكاظمين، المنزَّل عليه: «والكاظمين الغيظ والعافين عن الناس والله يحب المحسنين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المنصورين، المنزَّل عليه: «لو كان فيهما آلهة إلا الله لفسدتا، فسبحان الله رب العرش عما يصفون». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد القانتين، المنزَّل عليه: «أن لا إله إلا أنت سبحانك إني كنت من الظالمين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد التائبين، المنزَّل عليه: «يغفر الله لكم وهو أرحم الراحمين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الحافظين، المنزَّل عليه: «بسم الله الرحمن الرحيم، قد أفلح المؤمنون، الذين هم في صلاتهم خاشعون، والذين هم عن اللغو معرضون، والذين هم للزكاة فاعلون، والذين هم لفروجهم حافظون». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المتوسلين، المنزَّل عليه: «يا أيها الذين آمنوا اتقوا الله وابتغوا إليه الوسيلة وجاهدوا في سبيله لعلكم تفلحون». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المتقدمين، المنزَّل عليه: «لقد كان في يوسف وإخوته آيات للسائلين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المتأخرين، المنزَّل عليه: «وأخرى تحبونها نصر من الله وفتح قريب وبشر المؤمنين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المستغفرين، المنزَّل عليه: «قل يا عبادي الذين أسرفوا على أنفسهم لا تقنطوا من رحمة الله، إن الله يغفر الذنوب جميعًا إنه هو الغفور الرحيم». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الشاكرين، المنزَّل عليه: «واعبدوه واشكروا له إليه ترجعون». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الخاشعين، المنزَّل عليه: «وخشعت الأصوات للرحمن فلا تسمع إلا همسًا». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المكبّرين، المنزَّل عليه: «ما كان إبراهيم يهوديًّا ولا نصرانيًّا ولكن كان حنيفًا مسلمًا وما كان من المشركين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المهلّلين، المنزَّل عليه: «ووصى بها إبراهيم بنيه ويعقوب يا بني إن الله اصطفى لكم الدين فلا تموتن إلا وأنتم مسلمون». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد المسبّحين، المنزَّل عليه: «فاصبر لحكم ربك فإنك بأعيننا وسبح بحمد ربك حين تقوم، ومن الليل فسبحه وإدبار النجوم». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الفائزين، المنزَّل عليه: «يا أيها الذين آمنوا لا تكونوا كالذين آذوا موسى فبرأه الله مما قالوا وكان عند الله وجيهًا. يا أيها الذين آمنوا اتقوا الله وقولوا قولًا سديدًا، يصلح لكم أعمالكم ويغفر لكم ذنوبكم ومن يطع الله ورسوله فقد فاز فوزًا عظيمًا». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الصابرين، المنزَّل عليه: «يا أيها الذين آمنوا اصبروا وصابروا ورابطوا واتقوا الله لعلكم تفلحون». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، حبيب رب العالمين، المنزَّل عليه: «يحبهم ويحبونه أذلة على المؤمنين أعزة على الكافرين». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد وأصحابه، الصافُّون: أبو بكر، وعمر، وعثمان، وعلي، وكلهم أجمعون، المنزَّل عليه: «سلام قولًا من رب رحيم، وامتازوا اليوم أيها المجرمون». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سراج الدين، المنزَّل عليه: «وأسرّوا قولكم أو اجهروا به إنه عليم بذات الصدور». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، خليل جبريل، المنزَّل عليه: «ما كان محمد أبا أحد من رجالكم ولكن رسول الله وخاتم النبيين وكان الله بكل شيء عليمًا». <span class="ayah-end">۞</span>
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، سيد الموحّدين، المنزَّل عليه: «بسم الله الرحمن الرحيم، قل هو الله أحد، الله الصمد، لم يلد ولم يولد، ولم يكن له كفوًا أحد» ${makeCounter('third1_ikhlas', 3, 'ثلاث مرات')}. اللهم يا عالم السر والنجوى، ويا كاشف الضر والبلوى، اجعل لي من أمري فرجًا ومخرجًا، برحمتك يا أرحم الراحمين، ويا أكرم الأكرمين، ولا حول ولا قوة إلا بالله العلي العظيم ${makeCounter('third1_hawqala', 3, 'ثلاث مرات')}.
+                </p>
+                <p class="mt-3">
+                    الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد ما في البر والبحار. الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد النجوم ووابل الأمطار. الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد الأفلاك والشمس والقمر والأنوار. الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد ما في القلوب من حب وأوجال. الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد الجراد وجملة الطيار. اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، عدد الشجر والورق والثمار. الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد الجنان والحور والولدان. الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد النفوس في الخلق بكمالهم. الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، عدد ما كان وما يكون إلى يوم القيامة، في كل يوم ألف مرة.
+                </p>
+                <p class="mt-3">
+                    حمدًا لك يا ربّ يا الله، وصلاةً وسلامًا على رسلك وأنبيائك الذين اصطفيتهم على جميع خلقك، ونوّرت قلوبهم بنور معرفتك، وأغنيتهم بسر غناك، وجعلت أولهم خلقًا وآخرهم بعثًا محمدًا حبيبك، وقرّبته وناجيته على بساط عرشك، وخشي هيبتك وعظمتك. ثم قلت له: ادنُ مني يا محمد، فدنا إليك، ورآك بعيني رأسه، وجعلته أول العازمين على طاعتك ومنابذة أسباب سخطك، محمدًا أولهم، وإبراهيم، وموسى كليمك، ونوحًا، وعيسى، هم أولو العزم. اللهم بحقهم عليك اجعل همّتي بك وإليك همًّا واحدًا، واجعلني بك وإليك مشاهدًا، وصلّ عليه وعلى جميع ملائكتك المقربين، وجبريل وميكائيل، وإسرافيل، وعزرائيل، ومنكر ونكير، ورقيب وعتيد، ومالك ورضوان، صلاةً وسلامًا دائمين عليهم بدوام الملك الديان. اللهم بحقهم عليك اجعل همّتي بك وإليك همًّا واحدًا، واجعلني بك وإليك مشاهدًا، وصلّ عليه وعلى جميع أصفيائك ونقبائك ونجبائك وأخيارك وأبدالك وأنوارك وأوتادك وأفرادك وخليفتك وقطبك وأقطابك. اللهم بحقهم عليك اجعل همّتي بك وإليك همًّا واحدًا، واجعلني بك وإليك مشاهدًا، وصلّ عليه وعلى جميع عبادك الصالحين من أهل السموات والأرضين، وعلينا معهم أجمعين، يا أرحم الراحمين ${makeCounter('third1_rahm', 3, 'ثلاث مرات')}.
+                </p>
+                <p class="mt-3">
+                    صلوات الله وملائكته وأنبيائه ورسله وجميع خلقه على سيدنا محمد وعليه وعليهم السلام ورحمة الله وبركاته ${makeCounter('third1_salawat', 3, 'ثلاث مرات')}. اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، حبيب الله ابن عبد الله بن عبد المطلب بن هاشم بن عبد مناف، صلى الله عليه وعلى آله وأصحابه وأزواجه وذريته وأهل بيته الطيبين الطاهرين. ورضي الله عن الصحابة أجمعين، وعن التابعين وتابعي التابعين لهم بإحسان إلى يوم الدين، يا ذا الجلال والإكرام. واختم لنا بالإسلام بحرمة هذه الصلاة على نبيك وصفيك وحبيبك ورسولك سيدنا محمد النبي الأمي، وعلى آله وصحبه وسلم تسليمًا كثيرًا، والحمد لله رب العالمين. ربنا تقبل منا إنك أنت السميع العليم، ربنا واجعلنا مسلمين لك ومن ذريتنا أمة مسلمة لك وأرنا مناسكنا وتب علينا إنك أنت التواب الرحيم. <span class="ayah-end">۞</span>
+                </p>
+
+                <!-- الثلث الثاني: الصلاة بأسماء الله الحسنى -->
+                <div id="sec-third2" class="scroll-mt-4 surah-header-banner py-2.5 px-4 my-6 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ الثلث الثاني: الصلاة بأسماء الله الحسنى ۞
+                    </h3>
+                </div>
+
+                <p>
+                    اللهم صلّ على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا الله، يا عالم السر والنجوى. صلّ وسلّم على حبيبك المصطفى، الذي أنزلتَ عنه في محكم كتابك العزيز: «إنما يخشى الله من عباده العلماء». <span class="ayah-end">۞</span>
+                </p>
+                ${asmaHTML}
+                <p class="mt-3">
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوامك يا من ليس كمثله شيء وهو السميع البصير. <span class="ayah-end">۞</span>
+                </p>
+                <p class="mt-3">
+                    اللهم أنت ربي لا إله إلا أنت، خلقتني ولم أكُ شيئًا، وعلّمتني ولم أكن أعلم شيئًا، ورزقتني ولم أملك شيئًا، معترفًا بذنوبي، وظلمتُ نفسي وارتكبتُ المعاصي. اللهم إن عفوتَ عني فلن ينقص من ملكك شيء، وإن عذبتني فلن يزيد في سلطانك شيء. إلهي وسيدي ومولاي، إنك تجد من تعذّبه غيري، وأنا لا أجد من يرحمني غيرك. اللهم إني أسألك بعزّك وجلالك وجمالك أن ترحمني بسعادة الدارين، وأن أتوب إليك وأنت التواب الرحيم. اللهم اغفر لي إذا انقضى أجلي، وأُلبستُ كفني، وانقطع عملي، وفارقتُ مسكني، بحرمة أنبيائك وكرامة أوليائك، برحمتك يا أرحم الراحمين، ويا أكرم الأكرمين، ولا حول ولا قوة إلا بالله العلي العظيم. <span class="ayah-end">۞</span>
+                </p>
+
+                <!-- الثلث الثالث -->
+                <div id="sec-third3" class="scroll-mt-4 surah-header-banner py-2.5 px-4 my-6 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ الثلث الثالث ۞
+                    </h3>
+                </div>
+
+                <p>
+                    الحمد لله الذي لا بدّ لنا من لقائه، والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، صلاةً دائمةً مستمرةً بدوام الواحد الأزلي. الحمد لله الذي لا هروب لنا من قضائه، والصلاة والسلام على خير رسله وأنبيائه، محمد بن عبد الله بن عبد المطلب، النبي الذي إذا مشى في البر الأقفر عطفت الوحوش بأذياله. الحمد لله والصلاة والسلام على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي ما لاح على جسمه الذباب، ورأى ربه من غير واسطة ولا حجاب. <span class="ayah-end">۞</span>
+                </p>
+                <p class="mt-3">
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أبيض اللون، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، كثّ اللحية، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي جعلتَه مُشرَبًا بحمرة، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، واسع الجبين، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أزجّ الحاجبين، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أدعج العينين، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، مفلّج الأسنان، كأنهن حبّ الغمام، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي إذا ابتسم كأنما يبتسم عن اللؤلؤ المنظوم، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أقنى العرنين، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، لطيف الشفتين، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، بعيد ما بين المنكبين، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي خاتم النبوة بين كتفيه، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، طويل الزندين، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أشعر الذراعين، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، جدّ الحسنين، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، منهوس العقب صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أخمص الأخمصين، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، دقيق المسربة، حسن الوجه والأربنة، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، مضرّب اللحم، متماسك البدن، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي كان كفُّه ألين من الحرير، ووجهه أنور من القمر المنير، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي ما ظهر من عنقه إلى الشمس والرياح كأنه إبريق فضة يتلألأ بحمرة الذهب وبياض الفضة، وعنقه صلى الله عليه وسلم كجيد دمية، وأصابعه صلى الله عليه وسلم كقضبان الفضة، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي لو ظهر جماله ما طاقت الصحابة نظرَه، صلى الله عليه وسلم وعلى آله وأصحابه.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي هو مربوع القامة، لا بالطويل البائن، ولا بالقصير اللصق، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي ما جاء بين طويلين إلا ومنكباه فاقا عليهما، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي ما مشى بطريق وتركه إلا وقد عُرف من رائحته أنه سلكه، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي إذا مشى كأنه يتحدر من جبل، أو يتقلّع من صخر، صلى الله عليه وسلم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي كان شعره لم يجاوز شحمة أذنيه، صلى الله عليه وسلم، وعلى آله وأصحابه وأزواجه وذريته وأهل بيته وأصهاره وأنصاره وأشياعه وأتباعه ومحبيه وأمته، وعلينا معهم أجمعين، يا أرحم الراحمين ${makeCounter('third3_hair', 3, 'ثلاث مرات')}.
+                </p>
+                <p class="mt-3">
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي كان شيبه من رأسه إلى لحيته سبع عشرة شيبة، وجعل الله من يكره في نبيه شيئًا فإنه يكفر. أعوذ بالله السميع العليم من الشيطان الرجيم. ربنا أفرغ علينا صبرًا وتوفّنا مسلمين. ربنا لا تؤاخذنا إن نسينا أو أخطأنا، ربنا ولا تحمل علينا إصرًا كما حملته على الذين من قبلنا، ربنا ولا تحمّلنا ما لا طاقة لنا به، واعف عنا واغفر لنا وارحمنا، أنت مولانا فانصرنا على القوم الكافرين.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أكرم الأكرمين.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، أصدق القائلين.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، قائد الغُرّ المحجّلين إلى جنات النعيم.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، سيد المرسلين.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النور الوقّاد، بهجة البلاد.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النور المشهود، بهجة الوجود.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النور الوضّاح، وشمس النبوة والفلاح.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي أقدامه من قيام الليل وارمة بتهجد النافلة، والليل مسدول.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الأمي الأوّاب، الذي كان ينطق بالحكمة والصواب.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الأمي المختار، الذي أيّد الأبرار وقتل الكفار.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي حجّ واعتمر، وانشق معجزةً له القمر.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي تكلّم بقدوم العير، وصدّقه الملك الجليل الكبير.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي مسح على ضرع شاة أم معبد فدرّ بلبن قبل كان كجلمد.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي أتاه جبريل وبشّره بالجنة والسلسبيل.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي أتاه جبريل وبشّره لمن يكثر الصلاة عليه بأن يظلّه الله في يوم لا ظلّ إلا ظلّه، برحمته وفضله الكثير.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي نادى نبي سلمان وأتوه حين بقدرة الملك الديان.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي بكى إليه الجذع وحنّ لفراقه، فضمّه إلى صدره الشريف.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي تكلّم إليه الضبّ وناطقه في تخفّل من أصحابه الكرام بمعرفة الملك العلّام.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي شكا إليه البعير، وتفجّر من بين أصابعه الماء النمير.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي ناطقته الأحجار وحنّت إليه البِكار.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي طابت ببركته الثمار، وتلألأت من جبينه الأنوار.
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، النبي الذي كان يحب الأيتام، ويرحم العُدام، المنزَّل عليه: «وما أرسلناك إلا رحمة للعالمين».
+                </p>
+                <p class="mt-3">
+                    اللهم صلّ وسلّم على سيدنا محمد وعلى آل سيدنا محمد، وأعطِ محمدًا الوسيلة والفضيلة والشرف والدرجة الرفيعة، وابعثه، اللهم، المقام المحمود الذي وعدتَه، إنك لا تخلف الميعاد. سبحان الله عدد ما في الليل والنهار. سبحان الله، له الحمد وله المحمودات. سبحان الله، له العظمة وله الكبرياء، مع كل نفَس، ومع كل طرفة، ومع كل سابقة سبقت في سابق علمه. سبحان الله وبحمده، عدد كلماته ورضا نفسه. سبحان الله ملء عرشه وكرسيه، والحمد لله رب العالمين، حمدًا يوافي نعمه ويكافئ مزيده.
+                </p>
+                <p class="mt-3">
+                    اللهم يا رب، يا الله، صلّ وسلّم على روح سيدنا محمد في الأرواح، عدد خلقك ورضاء نفسك وزنة عرشك ومداد كلماتك.
+                    اللهم يا رب، يا الله، صلّ وسلّم على جسد سيدنا محمد في الأجساد، عدد ما طاف بالبيت العتيق الحجّاج.
+                    اللهم يا رب، يا الله، صلّ وسلّم على قبر سيدنا محمد في القبور، عدد ما ذكرك الذاكرون وغفل عن ذكرك الغافلون.
+                    اللهم يا رب، يا الله، صلّ وسلّم على اسم سيدنا محمد في الأسماء، عدد ما خلقتَه وما أنت خالقه إلى يوم القيامة، في كل يوم ألف مرة، حمدًا لك يا رب يا الله.
+                </p>
+                <p class="mt-3">
+                    اللهم صلّ وسلّم على حبيبك محمد وعلى آل حبيبك محمد، كما صليتَ ورحمتَ وباركتَ على إبراهيم وعلى آل إبراهيم في العالمين، إنك حميد مجيد، صلاةً تحلّ بها عقدتي، وتشرح بها صدري، وتنقذ بها وحلتي، وتغني بها فقري، في الدين والدنيا والآخرة، إنك على كل شيء قدير. ربّ اغفر لي ولوالديّ وارحمهما كما ربياني صغيرًا، ولجميع المسلمين، آمين يا رب العالمين، برحمتك يا أرحم الراحمين. وصلى الله على سيدنا محمد وعلى آله وأصحابه أجمعين.
+                    سبحان ربك رب العزة عما يصفون، وسلام على المرسلين، والحمد لله رب العالمين. السلام والرضا والرحمة من الله تعالى على السيد محمد المبارك. أيها الملَك الكريم، كن لي عونًا ومعينًا في كل همٍّ أليم، بحق هذه الصلاة وما تعلمه فيها من أسماء الله تعالى وآياته. زادك الله نورًا وحضورًا، وأعاد علينا من بركاتك هيبةً وسرورًا، ولا حول ولا قوة إلا بالله العلي العظيم، وصلى الله على سيدنا محمد وعلى آله وصحبه وسلم. <span class="ayah-end">۞</span>
+                </p>
+
+                <!-- الدعاء بعد الصلاة -->
+                <div id="sec-dua-after" class="scroll-mt-4 surah-header-banner py-2.5 px-4 my-6 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ الدعاء بعد الصلاة ۞
+                    </h3>
+                </div>
+                <p class="mushaf-intro-note rounded-md px-4 py-2 mb-4 text-base">
+                    ينبغي للمريد بعد الفراغ من قراءة هذه الصلاة أن يقرأ هذا الدعاء:
+                </p>
+                <p>
+                    اللهم اغفر لمؤلف هذه الصلاة، وضاعف أجوره، وأنزله المنزل المقرَّب، واجعله يوم القيامة من أعظم المكرمين عندك، ومن المحشورين في زمرة النبيين والصديقين والشهداء والصالحين، برحمتك يا أرحم الراحمين، ولنسبه وذريته وأحبابه وأهل طريقته في سائر الأرضين.
+                    وأسألك اللهم قلبًا سليمًا، ولسانًا صادقًا، وعملًا متقبَّلًا، وخشيتك في الغيب والشهادة، وكلمة العدل في الرضا والغضب، والقصد في الغنى والفقر، ولذّة النظر إلى وجهك، والشوق إلى لقائك، وأعوذ بك من ضرّاء مضرّة وفتنة مضلّة. اللهم يا رب، زيّنا بزينة الإيمان، واجعلنا هداة مهتدين. وارزقنا حبّك، وحبّ من يحبك، وحبّ عمل يقرّب إلى حبك، ودوام ذكرك، والقيام بشكرك، والخضوع لجلالك وعظمتك، واستغراق القلب في شهودك ومعرفتك.
+                    اللهم إنك تعلم سرّنا وعلانيتنا فاقبل معذرتنا، وتعلم حاجاتنا فأعطنا سؤلنا، وتعلم ما في أنفسنا فاغفر ذنوبنا، واستر عيوبنا، واختم لنا بالشهادتين، ولا تؤاخذنا بما اجترحناه من السيئات، وثبّتنا عند المسألة في القبر، بجاه محمد حبيبك، يا الله يا الله يا الله. وأسألك اللهم أن تصلي عليه صلاةً ترزقنا بها محبته، والعمل بسنته، والموت على ملّته، وتحشرنا نحن ومن أحبنا في زمرته الناجية يوم القيامة، يا رب العالمين، برحمتك يا أرحم الراحمين.
+                    واغفر لنا اللهم ولوالدينا ولمشايخنا في الدين ولجميع المسلمين والمسلمات والمؤمنين والمؤمنات، مع حسن التوكل عليك والمنقلب إليك. ربنا تقبّل منا إنك أنت السميع العليم، وتب علينا إنك أنت التواب الرحيم. ربنا أفرغ علينا صبرًا وتوفّنا مسلمين، وألحقنا بالصالحين، آمين، آمين، آمين. <span class="ayah-end">۞</span>
+                </p>
+
+                <!-- تنبيه -->
+                <div id="sec-tanbih" class="scroll-mt-4 mushaf-intro-note rounded-md px-4 py-3 my-6 text-base">
+                    <span class="rubric-text">تنبيه:</span> قال العارف بالله تعالى الأستاذ الشيخ عبد المحمود ابن الشيخ نور الدائم: قد أفنيتُ جهدي في البحث عن النسخة الصحيحة من هذه الصلاة حتى وجدتها، ونقلتُ منها هذه النسخة، فينبغي الاعتماد عليها. انتهى.
+                </div>
+
+                <!-- القسم الثاني: الصلوات الطيبية -->
+                <div id="sec-tayyibiyya" class="scroll-mt-4 surah-header-banner py-3 px-4 my-8 text-center rounded-md">
+                    <h2 class="ruqaa-title text-2xl sm:text-3xl font-bold text-[var(--gold-dark)]">
+                        ۞ القسم الثاني: الصلوات الطيبية ۞
+                    </h2>
+                    <p class="text-base text-[var(--ink-muted)] mt-1">ومن صلوات الأستاذ المؤلف، قدّس الله سرّه.</p>
+                </div>
+
+                <!-- الصلاة الأولى: اللاهوتية -->
+                <div id="sec-salat1" class="scroll-mt-4 surah-header-banner py-2 px-4 my-5 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ الصلاة الأولى: اللاهوتية ۞
+                    </h3>
+                </div>
+                <p class="mushaf-intro-note rounded-md px-4 py-2 mb-4 text-base">
+                    رُوي أن الشيخ رضي الله عنه لما دخل الخلوة بأرض الريف الحمر، وهو في الخلوة بهذه الصلاة، فلما قرأ أولها وجاء عند قوله منها «وعين الكمال» ظهر له صلى الله عليه وسلم بصورته يقظةً، فقام إجلالًا وسكت هيبةً له صلى الله عليه وسلم. فقال له صلى الله عليه وسلم: قل «ومشهد الأسرار ومنبع الأنوار». فقال، وقرأ إلى أن ختمها، إلهامًا من الله تعالى ومددًا من رسول الله صلى الله عليه وسلم. وقد ثبت أن من قرأ بها كل صلاة فرضية قبض روحه عند موته النبي صلى الله عليه وسلم. وقد رأيتُ الأكابر من مشايخنا السمّانية يواظبون على ذلك. وقد رأيتُ بخط مؤلفها، أمدّنا الله بمدده، أن من داوم على قراءتها ليلًا ونهارًا على عدد «الوصال» فإنه لا ريب يكون من أهل الوصال. والعدد المذكور بحساب الجمّل الكبير مئة وثمانية وخمسون. والصلاة المذكورة هي:
+                </p>
+                <p>
+                    اللهم صلّ على سيدنا محمد، لاهوت الوصال وعين الكمال، ومشهد الأسرار، ومنبع الأنوار، وقرّة عيون المقرَّبين والأبرار، وعلى آله وصحبه وسلّم، عدد ما في علمك كائن أو قد كان. اللهم صلّ وسلّم على سيدنا محمد، سراج قلوب السالكين، وجنّة مشهد المحبين، وراحة قلوب المحبوبين، ولواء تاج العارفين، ومنشأ علم العالمين، وجلال جمال الهائمين، وعلى آله وصحبه وسلّم، عدد أنفاس المخلوقين.
+                    اللهم صلّ على سيدنا محمد، مفتاح باب الملكوت، وسرّ أسرار الجبروت، ونور أنوار اللاهوت، وخزائن رحمة الغفّار، وعين عناية الأخيار، وعلى آله وصحبه وسلّم، عدد ما أودعتَ في قلوب العارفين من حِكَم وأسرار. اللهم صلّ على سيدنا محمد، بدر التمام، ومصباح الظلام، الشفيع المشفَّع فينا يوم الرجفة والازدحام، النبي الذي هيئته نورٌ فوق نور، ورائحته مسك وندّ ووردٌ وعنبرٌ وكافور، وريقه شفاء لكل عليل ومعلول، صلاةً تشوّقنا إليه، وتُهيّمنا عليه.
+                    صلّ اللهم وسلّم عليه كما تحب أن يُصلّى ويُسلَّم عليه. اللهم أفنِنا في محبته وعشقه، واسقنا من كاسات خمرته، وارزقنا يا مولانا في الدارين صحبته، وأحيِنا على اتباع سنته، وأمتنا على ملّته، واجعلنا من رفقائه، وشفّعه فينا كما يحب أن يشفع فينا، واجعلنا من خيار المصلّين والمسلّمين عليه، والحمد لله رب العالمين. اللهم أبلغ روح سيدنا محمد منّا تحيةً وسلامًا ${makeCounter('salat1_tahiyya', 3, 'ثلاث مرات')}.
+                </p>
+
+                <!-- الصلاة الثانية: صلاة العظمة -->
+                <div id="sec-salat2" class="scroll-mt-4 surah-header-banner py-2 px-4 my-5 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ الصلاة الثانية: صلاة العظمة ۞
+                    </h3>
+                </div>
+                <p class="mushaf-intro-note rounded-md px-4 py-2 mb-4 text-base">
+                    رُوي أن الشيخ رضي الله عنه، ونفعنا به، قال: دخلتُ الحضرة النبوية ذات مرة، فرأيتُ بعض الأولياء شيئًا من النبي صلى الله عليه وسلم، فحصلت لي غبطة عند ذلك، فأُلهمتُ هذه الصلاة الآتي ذكرها. فلما ناجيتُ عند قولي منها «حتى اتصل به إلى حضرتك» رأيتُ كأني قد دخلتُ في جوف رسول الله صلى الله عليه وسلم، فرأيتُ فيه بحارًا من الأسرار والأنوار، ما لا يقوى على وصفه واصف، ولا يقف على حقيقته عارف، فشربتُ منها، ثم خرجتُ ومعي نور كالقبّة شبهًا ومقدارًا، فصرتُ أتقلّب فيه إلى أن دخل جميعه في جسمي وروحي، وبهذا علمتُ انفرادي بالقرب من رسول الله صلى الله عليه وسلم وزيادةً على غيري. انتهى. ومن فضائلها أن من قرأها على عدد «همّ» فرّج الله عنه كل همّ وغمّ، والعدد المذكور خمسة وأربعون. والصلاة المذكورة هي:
+                </p>
+                <p>
+                    اللهم صلّ على سيدنا محمد، عبدك ونبيك وحبيبك ورسولك، سيدنا محمد، النور الأعظم الباهر، جوهر الجواهر، نور الأزهار، سرّ الأسرار، حلو المقال، جلال كل جلال، جمال كل جمال، كمال كل كمال، شاهد الكبير المتعالي، بيت الأحدية، سراج الوحدانية، شمس المعارف، ضياء العوارف، النور الموجود، سبب الوجود، قريب الذات، المتحلّي منها بأعظم التحليات، طلسم الطلاسم المبهمة، البحر المسجور قبل بحر الطور، من سجدت له في آدم الأملاك لعظمة نور الذات، المحبوب الأعظم، لاهوت القدم، من اصطفيته على بني حوّاء وآدم، الوسيلة العظمى لمن توسّل به إليك، يا الله يا الله يا الله.
+                    اللهم بسرّه لديك، وبحرمته عليك، وبجاهه عندك، وبسيره في عروجه إليك، أن ترزقني عملًا بلا فترة ولا ابتداع، ولا ميل للدنيا ولا للخلق لإسماع، حتى أتصل به إلى حضرتك، وأن تتولى أمري بجاهه عندك في كل أمر يهمّني، يا الله، يا وليّ الأمر كلّه. وسلّم تسليمًا كثيرًا، والحمد لله رب العالمين. <span class="ayah-end">۞</span>
+                </p>
+
+                <!-- الصلاة الثالثة: الصلاة النورية -->
+                <div id="sec-salat3" class="scroll-mt-4 surah-header-banner py-2 px-4 my-5 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ الصلاة الثالثة: الصلاة النورية ۞
+                    </h3>
+                </div>
+                <p>
+                    اللهم صلّ على سيدنا محمد النور وآله ${makeCounter('salat3_nur', 100, 'ورد مئوي')}.
+                </p>
+                <p class="mushaf-intro-note rounded-md px-4 py-2 mt-3 mb-4 text-base">
+                    قال رضي الله عنه: دخلتُ الخلوة مرة فرأيتُ جبريل عليه السلام وقد جاء ومعه هذه الصلاة في حريرة بيضاء، وذكر لي بعض ما فيها من أسرار. ومن دخل بها الخلوة، فقرأها في كل ليلة اثني عشر ألفًا، ومثلها في النهار، رأى لها من البركات والخيرات ما لا تحصره الأقلام ولا تحيط به الأفهام.
+                </p>
+
+                <!-- الصلاة الرابعة -->
+                <div id="sec-salat4" class="scroll-mt-4 surah-header-banner py-2 px-4 my-5 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ الصلاة الرابعة ۞
+                    </h3>
+                </div>
+                <p class="mushaf-intro-note rounded-md px-4 py-2 mb-4 text-base">
+                    هذه الصلاة الآتي ذكرها، وقد أشار فيها إلى الاسم الأعظم، فمن لازم قراءتها صار من أكمل الأولياء وأعظمهم، ومع هذا لا يتصرف فيه جانّ ولا إنسان ولا شيطان. وإذا تلاها لأحدٍ لأي شيء، وكان طاهر الجسم والبدن، خاشعًا مع صلاة ركعتين قبل القراءة، كان له ما أراد ولو كان ذلك الشيء صعبًا. وهذه صيغتها:
+                </p>
+                <p>
+                    اللهم صلّ على سيدنا محمد، ألف نور أحدية الوحدانية، وهاء هوية الألوهية، وطاء طراز الحكمة الربانية، وميم مليك تملكة الملكوتية، وسين سرّ أسرار السرمدانية، وقاف تقريب قربة القربانية، وكاف تكوين تمكين الكونية، وحاء حياة أرواح العالمينية، ولام لطيف لطف اللطفانية، وعين عظيم تعظيم العظموتية، وراء الرحمة الرحمانية، وياء يقين إيقان الروحانية، وصاد أصماد الصمدانية، ونون نور أنوار ذاتك العلية، النبي الأمي الحبيب الزكي الطاهر الروحاني، محمد المحمود، عبد الذات ورسول الأسماء والصفات، مفتاح غيب غيوب الفتّاح، المنزَّل عليه: «الله نور السموات والأرض، مثل نوره كمشكاة فيها مصباح، المصباح».
+                    صلاةً لا تُردّ ولا تنفد، تستغرق العدّ وتحيط بالحدّ، عليه وعلى آله وأصحابه وأهل الولاية من أمته، وسلّم تسليمًا كثيرًا ما دام مُلكك منتظمًا، والحمد لله رب العالمين، حمدًا لا ينحصر له عدد، ولا ينقطع له مدد. <span class="ayah-end">۞</span>
+                </p>
+
+                <!-- الصلاة الخامسة -->
+                <div id="sec-salat5" class="scroll-mt-4 surah-header-banner py-2 px-4 my-5 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ الصلاة الخامسة ۞
+                    </h3>
+                </div>
+                <p>
+                    اللهم صلّ وسلّم وبارك على من قلبه عرشك الأمجد، سيدنا ومولانا محمد وعلى آله وأصحابه ${makeCounter('salat5_arsh', 100, 'ورد مئوي')}.
+                </p>
+                <p class="mushaf-intro-note rounded-md px-4 py-2 mt-3 mb-4 text-base">
+                    ومن داوم على تلاوتها أربعة آلاف بالليل ومثلها بالنهار رقّت همّته إلى المعالي، وحلّت له جميع الأيام والليالي.
+                </p>
+
+                <!-- الصلاة السادسة -->
+                <div id="sec-salat6" class="scroll-mt-4 surah-header-banner py-2 px-4 my-5 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ الصلاة السادسة ۞
+                    </h3>
+                </div>
+                <p>
+                    اللهم صلّ على سيدنا محمد، مفتاح المعارف، وعلى آله وأصحابه، عدد حسنات كل عارف وغارف ${makeCounter('salat6_maarif', 100, 'ورد مئوي')}.
+                </p>
+                <p class="mushaf-intro-note rounded-md px-4 py-2 mt-3 mb-4 text-base">
+                    ومن واظب على هذه الصلاة، رُزق التيسير، وفتح البصيرة، وكثُر اجتماعه بالذات المنيرة.
+                </p>
+
+                <!-- الصلاة السابعة: الصلاة الكمالية -->
+                <div id="sec-salat7" class="scroll-mt-4 surah-header-banner py-2 px-4 my-5 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ الصلاة السابعة: الصلاة الكمالية ۞
+                    </h3>
+                </div>
+                <p>
+                    اللهم صلّ على سيدنا محمد، السيد الكامل، الفاتح الخاتم، نور أنوار المعارف، وسرّ أسرار العوارف، وصفوة خلقك، وسرّ علمك، ومرآة ذاتك، ومشهد صفاتك، النبي الذي سما ونما واتخذ المعراج سُلَّمًا، وأنقذ أمته من النار وحمى، صلاةً تكون لك رضاءً، ولحقّه أداءً. وأعطِه اللهم الوسيلة الكبرى، وسلّم تسليمًا كثيرًا، عدد ما فوق العرش وما تحت الثرى، يا الله يا الله يا الله، إنك على كل شيء قدير. <span class="ayah-end">۞</span>
+                </p>
+                <p class="mushaf-intro-note rounded-md px-4 py-2 mt-3 mb-4 text-base">
+                    ومن لازم على قراءتها على عدد «كامل» صار من أهل الكمال.
+                </p>
+
+                <!-- الصلاة الثامنة: صلاة الأوصاف -->
+                <div id="sec-salat8" class="scroll-mt-4 surah-header-banner py-2 px-4 my-5 text-center rounded-md">
+                    <h3 class="ruqaa-title text-2xl font-bold text-[var(--gold-dark)]">
+                        ۞ الصلاة الثامنة: صلاة الأوصاف ۞
+                    </h3>
+                </div>
+                <p>
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في عينيه أربعة: حياءٌ وشفاءٌ ونورٌ وهداية للأكوان.
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في أنفه أربعة: مسكٌ وعنبرٌ وكافورٌ وزعفران.
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في فمه أربعة: شهدٌ ودرٌّ وجوهرٌ ومرجان.
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في لسانه أربعة: شكرٌ وذكرٌ ومناجاةٌ وقرآن.
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في رأسه أربعة: دينٌ وإسلام، وحجّةٌ وبرهان.
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في بدنه أربعة: فتحٌ ونصرٌ وسخاءٌ وشجاعةٌ على الشجعان.
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في ظهره أربعة: قوةٌ وهمّةٌ وتواضعٌ وقيامٌ لله في كل آن.
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في بطنه أربعة: تقًى وذكاءٌ ونقاء، وصفاءٌ في كل وقت وأوان.
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في صدره أربعة: صونٌ وسرٌّ وعصمةٌ وأمان.
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي بناته أربعة: زينب ورقية وأم كلثوم وفاطمة أم الحسنان.
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي خُصَّ بأربعة: بالنصر والفوز، والفتح، والشفاعة لكل إنس وجانّ.
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في ركبتيه أربعة: قيامٌ وقعودٌ وركوعٌ وسجودٌ للرحمن.
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي في قدميه أربعة: وقوفٌ وسعيٌ وطيٌّ وطيران.
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، الذي أفضل أصحابه أربعة: صدّيقٌ وفاروقٌ وعليٌّ وعثمان، عليهم من ربهم كامل الرضوان، ونفعنا بهم وبمحبتهم، وحشرنا في زمرتهم يوم الحشر والميزان وهدانا للاقتداء بهديهم ونورهم ورُشدهم في كل زمان ومكان.
+                    اللهم صلّ وسلّم على حبيبك سيدنا محمد، وأَنِلنا ببركة الصلاة عليه مقام الإسلام والإحسان، وهب لنا اللهم بجاهه عندك كامل الشهود والعيان، وحقّقنا بحقائق القرب والإيمان والإيقان، وامنحنا الاتصال برسولك والاجتماع به يقظةً ومنامًا، دنيا وآخرة، يا رحمن. وصلّ وسلّم وبارك عليه وعلى آله وأصحابه وأزواجه وذريته صلاةً دائمةً مستمرةً بدوامك، يا حنّان يا منّان.
+                    وبه نسألك أن تجيب الدعاء، وتدفع البلاء، وتجزل العطاء، يا عظيم الشأن، وأن تحفّنا بجميل لطفك وإحسانك في جميع الأزمان. وبه وبآله وأصحابه نسألك حسن الختم على كامل الإيمان. وعليه الصلاة والسلام في جميع الساعات واللحظات، وفي سائر الأوقات، من غير نقصان، ما لاح برق، وسحّ رعد، وتمّ قصد، وما سارت إلى سوحه مطايا الركبان. <span class="ayah-end">۞</span>
+                </p>
+
+                <!-- حزب الأمان من سطوات الزمان -->
+                <div id="sec-hizb-aman" class="scroll-mt-4 surah-header-banner py-3 px-4 my-8 text-center rounded-md">
+                    <h2 class="ruqaa-title text-2xl sm:text-3xl font-bold text-[var(--gold-dark)]">
+                        ۞ حزب الأمان من سطوات الزمان ۞
+                    </h2>
+                </div>
+                <p class="mushaf-intro-note rounded-md px-4 py-2 mb-4 text-base">
+                    رُوي أن من قرأ هذا الحزب صباحًا مرة ومساءً كذلك، حفظ الله نفسه وأهله وولده وأهل الدار وبيوت الدار حوله. ومن قرأه مرتين حفظ الله نفسه وماله وأهله وولده وأهل وبيوت الدار حوله. ومن قرأه ثلاث مرات كان له من الحفظ ما ذُكر، وكذلك لأهل القرية التي هو بها. ومن قرأه خمس مرات كان له تأثير ظاهر في جميع ما قصده. ومن قرأه سبع مرات صباحًا وسبعًا مساءً فلا يتصرف فيه أحد من الخلق مطلقًا، جنيًّا كان أو إنسيًّا، أو سلطانًا أو وليًّا، أو ساحرًا أو عائنًا. وهذا هو الحزب المذكور:
+                </p>
+
+                <p>
+                    بسم الله الرحمن الرحيم. الحمد لله، والصلاة والسلام على خاتم النبيين وإمام المرسلين، سيدنا ومولانا محمد وعلى آله وصحبه أجمعين. اللهم ما عملتُ من سوء فيما مضى من ليلي هذا الذي قد مضى <span class="rubric-text">(هذا إن قرأ صباحًا، وإن قرأ مساءً قال: من يومي هذا الذي قد مضى)</span>، علمتُ به أو لم أعلمه، تبتُ إليك عنه وأسلمتُ، وأشهد أن لا إله إلا الله، وأشهد أن محمدًا رسول الله، دخلتُ بلا إله إلا الله في حصن الله، وتوجّهتُ على كل من نوى بنا سوءًا بقدرة ذات الله. <span class="ayah-end">۞</span>
+                </p>
+                <p class="mt-3">
+                    بسم الله الرحمن الرحيم. ألم، الله لا إله إلا هو الحي القيوم. وعنت الوجوه للحي القيوم. اللهم إني أسألك بك، وأتوسل إليك بسرّ اسمك العظيم الأعظم الأكبر المجيد، أن تكفّ عنا شرّ كل جبار عنيد، وشيطان مريد. يا الله، يا كافي، يا واحد، يا أحد، يا ذا البطش الشديد ${makeCounter('aman1', 3, 'ثلاث مرات')}. حسبنا الله ونعم الوكيل ${makeCounter('aman2', 7, 'سبع مرات')}. لا إله إلا أنت سبحانك إني كنت من الظالمين ${makeCounter('aman3', 7, 'سبع مرات')}. وأفوّض أمري إلى الله، إن الله بصير بالعباد ${makeCounter('aman4', 7, 'سبع مرات')}.
+                </p>
+                <p class="mt-3">
+                    يا الله، يا كافي، اكفنا شرّ سوابق الهِمَم من ولي وساحر وعائن، ومن أبهم وغير ذلك من أي العوالم، فسيكفيكم الله وهو السميع العليم. كهيعص، ق، ن. لا تخف إنك من الآمنين. يا الله يا كافي، اكفنا شرّ كل دابّة من حيوانات برّ وبحر، فسيكفيكهم الله وهو السميع العليم. كهيعص، ق، ن. لا تخاف دركًا ولا تخشى. يا الله يا كافي، اكفنا شرّ طوارق الليل والنهار، إلا طارقًا يطرق بخير، فسيكفيكهم الله وهو السميع العليم. كهيعص، ق، ن. لا تخافا إنني معكما أسمع وأرى.
+                </p>
+                <p class="mt-3">
+                    يا الله يا كافي، اكفنا شرّ جميع الهموم وذوات السموم، فسيكفيكهم الله وهو السميع العليم. كهيعص، ق، ن. لا تخف نجوتَ من القوم الظالمين. يا الله يا كافي، اكفنا شرّ كل رامٍ لنا وحاسد، وماكرٍ إلينا راصد، فسيكفيكهم الله وهو السميع العليم. كهيعص، ق، ن. لا تخف ولا تخش. يا الله يا كافي، اكفنا شرّ كل معتزٍّ غالب وعدوٍّ ضارب، فسيكفيكهم الله وهو السميع العليم. كهيعص، ق، ن. لا تخف إني لا يخاف لديّ المرسلون.
+                </p>
+                <p class="mt-3">
+                    قال رجلان من الذين يخافون أنعم الله عليهما: ادخلوا عليهم الباب، فإذا دخلتموه فإنكم غالبون، وعلى الله فتوكلوا إن كنتم مؤمنين. يا الله يا كافي، اكفنا شرّ كل متحرِّفٍ لقتال، وانصرنا بقدرتك على جميع الأطوار، فسيكفيكهم الله وهو السميع العليم. كهيعص، ق، ن. لا تخف إنك أنت الأعلى. اللهم احرسنا بعينك التي لا تنام، واكنفنا بكنفك الذي لا يُضام، واحفظنا بك من سطوات الأنام، واغفر لنا بفضلك يا ذا الجلال والإكرام. <span class="ayah-end">۞</span>
+                </p>
+                <p class="mt-3">
+                    وأسألك اللهم أن تصلّي وتسلّم على سيدنا محمد وعلى آله وأصحابه، وأن تؤمّننا من شرّ كل عدوٍّ يريد بنا سوءًا أو مكرًا، وهازمه بحرمته يا الله ${makeCounter('aman5', 7, 'سبع مرات')}. يا أمان الخائفين، أمِّنّا، إنك أنت السميع العليم ${makeCounter('aman6', 3, 'ثلاث مرات')}. فإن تولّوا فقل حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم ${makeCounter('aman7', 7, 'سبع مرات')}. وردّ الله الذين كفروا بغيظهم لم ينالوا خيرًا، وكفى الله المؤمنين القتال، وكان الله قويًّا عزيزًا.
+                </p>
+                <p class="mt-3">
+                    أخذتُ سمع كل مؤذٍ لنا وبصره بسمع الله وبصره، وأخذتُ قوّة كل مؤذٍ لنا وقدرته بقوة الله وقدرته بيننا وبين كل مؤذٍ لنا، ستر الله تعالى للأنبياء الذين كانوا يستترون به من سطوات الفراعنة: سيدنا ونبيّنا محمدٌ صلى الله عليه وسلم أمامنا، وعليٌّ ابن عمه رضي الله تعالى عنه خلفنا، وجبريل عليه السلام عن يميننا، وميكائيل عليه السلام عن شمالنا، والله سبحانه وتعالى مطّلعٌ علينا، يمنع أذى كل مخلوق من الإنس والجن والوحوش والهوام منا، <button type="button" id="ref-faqaj" onclick="scrollToFootnote('fn-faqaj')" class="footnote-ref-btn" title="انقر لعرض شرح الحاشية في هامش نهاية الحزب">( فَقَجٌ مَخْمَتٌ¹ )</button> فالله هو الولي وهو يحيي الموتى وهو على كل شيء قدير. <span class="ayah-end">۞</span>
+                </p>
+                <p class="mt-3">
+                    قل اللهم مالك الملك، تؤتي الملك من تشاء وتنزع الملك ممن تشاء، وتعزّ من تشاء وتذلّ من تشاء، بيدك الخير، إنك على كل شيء قدير. جاعل الملائكة رسلًا أولي أجنحة مثنى وثلاث ورباع، يزيد في الخلق ما يشاء إن الله على كل شيء قدير. مشوا فيه، وإذا أظلم عليهم قاموا، ولو شاء الله لذهب بسمعهم وأبصارهم، إن الله على كل شيء قدير. خالدين فيها أبدًا، رضي الله عنهم ورضوا عنه، ذلك الفوز العظيم. لله ملك السموات والأرض وما فيهن، وهو على كل شيء قدير. ما ننسخ من آية أو ننسها نأتِ بخير منها أو مثلها، ألم تعلم أن الله على كل شيء قدير. بسم الله الرحمن الرحيم، تبارك الذي بيده الملك وهو على كل شيء قدير. صمٌّ بكمٌ عميٌ فهم لا. أفحسبتم أنما خلقناكم عبثًا وأنكم إلينا لا ترجعون. وجعلنا من بين أيديهم سدًّا، ومن خلفهم سدًّا، فأغشيناهم فهم لا. يا معشر الجن والإنس إن استطعتم أن تنفذوا من أقطار السموات والأرض فانفذوا لا. استعنتُ بالله تعالى، والتجأتُ إلى كنف الله تعالى وعظمته، واحتفظنا بلا حول ولا قوة إلا بالله العلي العظيم. وصلى الله على سيدنا محمد وعلى آله وأصحابه، ذوي المعرفة بك، لك والتسليم. <span class="ayah-end">۞</span>
+                </p>
+
+                <!-- هامش شرح فَقَجٌ مَخْمَتٌ في نهاية الحزب -->
+                <div id="fn-faqaj" class="scroll-mt-6 mushaf-intro-note rounded-md px-4 py-3 mt-4 text-sm sm:text-base">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="rubric-text font-bold">(١) فَقَجٌ مَخْمَتٌ:</span>
+                            هذا مجمع لرؤوس الآيات، فالله، قل اللهم، جاعل، مشوا فيه، خالدين فيها، ما ننسخ، تبارك الذي. وسيدي الأستاذ الشيخ عبد المحمود قال وأنها توافق بالسرياني يا حفيظ.
+                        </div>
+                        <button type="button" onclick="scrollToFootnote('ref-faqaj')" class="shrink-0 text-xs font-bold px-2.5 py-1 rounded border border-[var(--gold-dark)] text-[var(--gold-dark)] hover:bg-[var(--gold-dark)] hover:text-white transition-colors" title="العودة لموضع القراءة">
+                            ↑ عودة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- صلاة النقطة -->
+                <div id="sec-salat-nuqta" class="scroll-mt-4 surah-header-banner py-3 px-4 my-8 text-center rounded-md">
+                    <h2 class="ruqaa-title text-2xl sm:text-3xl font-bold text-[var(--gold-dark)]">
+                        ۞ صلاة النقطة ۞
+                    </h2>
+                </div>
+                <p class="mushaf-intro-note rounded-md px-4 py-2 mb-4 text-base">
+                    هذه صلاة قطب دائرة الأكوان وبحر العرفان، سيدي الشيخ محمد بن عبد الكريم السمّان، أمدّنا الله بمدده في كل آن. ومن فضلها ما ذكره مؤلفها قدّس الله سرّه: من قرأها نقطة دائرة الوجود أدخلتُه في سلك رسول الله صلى الله عليه وسلم، ولم يُكتب شقيًّا، ولو كان فاسقًا مبتدعًا، فإن الله يصطفيه بخير، ويختم له عند الموت بالولاية والإيمان. وهي هذه:
+                </p>
+                <p>
+                    بسم الله الرحمن الرحيم. اللهم صلّ على سيدنا محمد، نقطة دائرة الوجود، وحيطة أفلاك مراقي الشهود.
+                    ألف الذات الساري سرّها في كل ذرة، حاء حياة العالم الذي منه مبدؤه وإليه مقرّه، ميم ملكك الذي لا يُضاهى، ودال ديمومتك التي لا تتناهى، من أظهرتَه من حضرة الحب، فكان منصّةً لتجليات ذاتك، وأبرزتَه بك من نورك فكان مرآةً لجمالك الباهر في حضرة أسمائك وصفاتك، شمس الكمال المشرق نوره على جميع العوالم، الذي كوّنتَ منه جميع الكائنات، فكلٌّ منها به قائم، من أجلستَه على بساط قربك، وخصصتَه بأن كان مفتاح خزانة حبّك، المحبوب الأعظم، والسرّ الظاهر المكتتم، الواسطة بينك وبين عبادك، السُّلَّم الذي لا يُرقى إلا به في مشاهدات كمالاتك، وعلى آله ينابيع الحقائق، وأصحابه مصابيح الهدى لكل الخلائق، صلاةً منك عليه، مقبولةً بك منا إليه، تليق بذاته، وتغمسنا بها في أنوار تجلياته، تطهّر بها قلوبنا، وتقدّس بها أسرارنا، وترقّى بها أرواحنا، وتعمّ بركاتها علينا وعلى مشايخنا ووالدينا وإخواننا والمؤمنين والمسلمين، مقرونةً بسلام منك إلى يوم الدين، مضروبةً بألفي ألف صلاة وتسليم، على السيد محمد الأمين، وعلى آله وصحبه أجمعين، ولك الحمد منك لك في كل وقت وحين، والحمد لله رب العالمين. <span class="ayah-end">۩</span>
+                </p>
+            `;
+        }
+
+        window.onload = function () {
+            const container = document.getElementById('book-content');
+            if (container) {
+                container.innerHTML = buildBookHTML();
+                renderInlineCounters();
+            }
+        };
+    </script>
 </body>
 </html>
