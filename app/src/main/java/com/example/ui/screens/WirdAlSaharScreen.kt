@@ -1,6 +1,11 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,10 +15,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,20 +38,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.DuljahDataRepository
+import com.example.model.DuljahSettings
 import com.example.ui.theme.AmiriFontFamily
+import com.example.ui.theme.DuljahThemeTokens
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 // ألوان ورق المصحف القديم
 private val PaperBg = Color(0xFFF6EEDB)
 private val PaperBorder = Color(0xFFC8A96E)
-private val InkColor = Color(0xFF23180D)
-private val AccentGold = Color(0xFF8C5A19)
-private val AccentGreen = Color(0xFF1E5631)
-private val MutedText = Color(0xFF6B5335)
 
 // نماذج بيانات أجزاء النص والعدادات
 private sealed class WirdSegment {
@@ -49,69 +66,192 @@ private sealed class WirdSegment {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun WirdAlSaharScreen() {
+fun WirdAlSaharScreen(
+    settings: DuljahSettings,
+    onBack: () -> Unit,
+    onToggleTashkeel: () -> Unit,
+    onCycleFontScale: () -> Unit,
+    onToggleTheme: () -> Unit,
+    onReadingChromeVisibleChange: (Boolean) -> Unit = {},
+) {
     // استخدام remember بدون rememberSaveable يضمن التصفير التلقائي بمجرد الخروج من الشاشة
     val counts = remember { mutableStateMapOf<String, Int>() }
     val scrollState = rememberScrollState()
+    val colors = DuljahThemeTokens.colors
+    var showChrome by rememberSaveable { mutableStateOf(true) }
+    val currentChromeCallback by rememberUpdatedState(onReadingChromeVisibleChange)
+
+    LaunchedEffect(Unit) {
+        showChrome = true
+    }
+
+    LaunchedEffect(showChrome) {
+        currentChromeCallback(showChrome)
+    }
+
+    LaunchedEffect(scrollState) {
+        var previousOffset = scrollState.value
+        var accumulatedDelta = 0
+        currentChromeCallback(true)
+        snapshotFlow { scrollState.value }
+            .distinctUntilChanged()
+            .collect { currentOffset ->
+                val delta = currentOffset - previousOffset
+                previousOffset = currentOffset
+                if (currentOffset <= 0) {
+                    accumulatedDelta = 0
+                    showChrome = true
+                } else {
+                    if ((delta > 0 && accumulatedDelta < 0) || (delta < 0 && accumulatedDelta > 0)) {
+                        accumulatedDelta = 0
+                    }
+                    accumulatedDelta += delta
+                    if (accumulatedDelta > 44) {
+                        showChrome = false
+                        accumulatedDelta = 0
+                    } else if (accumulatedDelta < -36) {
+                        showChrome = true
+                        accumulatedDelta = 0
+                    }
+                }
+            }
+    }
+
+    val pageBackground = if (colors.isDark) colors.background else Color(0xFFDFD3B8)
+    val paperBackground = if (colors.isDark) colors.surface else PaperBg
+    val paperBorder = if (colors.isDark) colors.border else PaperBorder
 
     // فرض اتجاه الصفحة من اليمين إلى اليسار (RTL)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFDFD3B8))
-                .padding(horizontal = 4.dp, vertical = 6.dp)
+                .background(pageBackground)
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            AnimatedVisibility(
+                visible = showChrome,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.surface,
+                    border = BorderStroke(1.dp, colors.border),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.size(44.dp).testTag("night_wird_back_button"),
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "رجوع", tint = colors.text)
+                        }
+                        Text(
+                            text = "وِرْدُ السَّحَرِ",
+                            modifier = Modifier.weight(1f),
+                            color = colors.text,
+                            fontFamily = AmiriFontFamily,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                        TextButton(
+                            onClick = onToggleTashkeel,
+                            modifier = Modifier.heightIn(min = 44.dp).testTag("night_wird_tashkeel_toggle"),
+                        ) {
+                            Text(
+                                text = if (settings.showTashkeel) "تشكيل ✓" else "بلا تشكيل",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.gold,
+                                maxLines = 1,
+                            )
+                        }
+                        IconButton(
+                            onClick = onToggleTheme,
+                            modifier = Modifier.size(44.dp).testTag("night_wird_theme_toggle"),
+                        ) {
+                            Icon(
+                                imageVector = if (colors.isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                                contentDescription = if (colors.isDark) "التبديل إلى الوضع النهاري" else "التبديل إلى الوضع الليلي",
+                                tint = colors.gold,
+                            )
+                        }
+                        IconButton(
+                            onClick = onCycleFontScale,
+                            modifier = Modifier.size(44.dp).testTag("night_wird_font_scale_button"),
+                        ) {
+                            Icon(Icons.Outlined.FormatSize, contentDescription = "تغيير حجم الخط", tint = colors.gold)
+                        }
+                    }
+                }
+            }
+
             // ورقة المصحف
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
+                    .fillMaxWidth()
                     .shadow(6.dp, RoundedCornerShape(8.dp))
                     .clip(RoundedCornerShape(8.dp))
                     .background(
                         brush = Brush.verticalGradient(
-                            colors = listOf(Color(0xFFF8F1E1), PaperBg, Color(0xFFF2E7CE))
+                            colors = if (colors.isDark) {
+                                listOf(colors.surfaceAlt, paperBackground, colors.background)
+                            } else {
+                                listOf(Color(0xFFF8F1E1), paperBackground, Color(0xFFF2E7CE))
+                            }
                         )
                     )
-                    .border(2.dp, PaperBorder, RoundedCornerShape(8.dp))
+                    .border(2.dp, paperBorder, RoundedCornerShape(8.dp))
                     .padding(5.dp) // المسافة بين الإطار الخارجي والداخلي
             ) {
                 // الإطار الداخلي المزخرف
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .border(1.dp, PaperBorder.copy(alpha = 0.75f), RoundedCornerShape(5.dp))
+                        .border(1.dp, paperBorder.copy(alpha = 0.75f), RoundedCornerShape(5.dp))
                         .verticalScroll(scrollState)
                         .padding(horizontal = 14.dp, vertical = 18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     // الترويسة الأولى
-                    OrnamentalHeader("وِرْدُ السَّحَرِ")
+                    OrnamentalHeader("وِرْدُ السَّحَرِ", settings.fontScale)
 
                     Spacer(modifier = Modifier.height(12.dp))
 
                     // عرض محتوى ورد السحر
                     WirdContentFlow(
                         segments = getWirdAlSaharSegments(),
-                        counts = counts
+                        counts = counts,
+                        fontScale = settings.fontScale,
+                        showTashkeel = settings.showTashkeel,
+                        hapticsEnabled = settings.haptics,
                     )
 
                     Spacer(modifier = Modifier.height(22.dp))
 
                     // فاصل زخرفي بين الورد والابتهال
-                    OrnamentalDivider()
+                    OrnamentalDivider(settings.fontScale)
 
                     Spacer(modifier = Modifier.height(18.dp))
 
                     // ترويسة الابتهال
-                    OrnamentalHeader("الْابْتِهَالُ")
+                    OrnamentalHeader("الْابْتِهَالُ", settings.fontScale)
 
                     Spacer(modifier = Modifier.height(12.dp))
 
                     // عرض محتوى الابتهال
                     WirdContentFlow(
                         segments = getIbtihalSegments(),
-                        counts = counts
+                        counts = counts,
+                        fontScale = settings.fontScale,
+                        showTashkeel = settings.showTashkeel,
+                        hapticsEnabled = settings.haptics,
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))
@@ -125,10 +265,33 @@ fun WirdAlSaharScreen() {
 @Composable
 private fun WirdContentFlow(
     segments: List<WirdSegment>,
-    counts: MutableMap<String, Int>
+    counts: MutableMap<String, Int>,
+    fontScale: Float,
+    showTashkeel: Boolean,
+    hapticsEnabled: Boolean,
 ) {
+    val colors = DuljahThemeTokens.colors
+    val displaySegments = remember(segments, showTashkeel) {
+        segments.map { segment ->
+            when (segment) {
+                is WirdSegment.PlainText -> segment.copy(
+                    text = DuljahDataRepository.formatText(segment.text, showTashkeel),
+                )
+                is WirdSegment.Bismillah -> segment.copy(
+                    text = DuljahDataRepository.formatText(segment.text, showTashkeel),
+                )
+                is WirdSegment.SectionTitle -> segment.copy(
+                    title = DuljahDataRepository.formatText(segment.title, showTashkeel),
+                )
+                is WirdSegment.SubNote -> segment.copy(
+                    text = DuljahDataRepository.formatText(segment.text, showTashkeel),
+                )
+                is WirdSegment.Counter -> segment
+            }
+        }
+    }
     // تقسيم العناصر إلى فقرات متدفقة لتظهر العدادات داخل السطر بسلاسة
-    val paragraphs = remember(segments) { buildParagraphs(segments) }
+    val paragraphs = remember(displaySegments) { buildParagraphs(displaySegments) }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -139,9 +302,9 @@ private fun WirdContentFlow(
                 is ParagraphItem.BismillahItem -> {
                     Text(
                         text = item.text,
-                        color = AccentGold,
+                        color = colors.gold,
                         fontFamily = AmiriFontFamily,
-                        fontSize = 21.sp,
+                        fontSize = (21f * fontScale).sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
@@ -152,9 +315,9 @@ private fun WirdContentFlow(
                 is ParagraphItem.NoteItem -> {
                     Text(
                         text = item.text,
-                        color = MutedText,
+                        color = colors.muted,
                         fontFamily = AmiriFontFamily,
-                        fontSize = 18.sp,
+                        fontSize = (18f * fontScale).sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
@@ -173,10 +336,10 @@ private fun WirdContentFlow(
                                 is FlowToken.Word -> {
                                     Text(
                                         text = token.text,
-                                        color = InkColor,
+                                        color = colors.text,
                                         fontFamily = AmiriFontFamily,
-                                        fontSize = 22.sp,
-                                        lineHeight = 38.sp
+                                        fontSize = (22f * fontScale).sp,
+                                        lineHeight = (38f * fontScale).sp
                                     )
                                 }
                                 is FlowToken.CounterChip -> {
@@ -184,6 +347,8 @@ private fun WirdContentFlow(
                                     InlineCounterChip(
                                         current = current,
                                         target = token.target,
+                                        fontScale = fontScale,
+                                        hapticsEnabled = hapticsEnabled,
                                         onClick = {
                                             if (current < token.target) {
                                                 counts[token.id] = current + 1
@@ -204,21 +369,24 @@ private fun WirdContentFlow(
 private fun InlineCounterChip(
     current: Int,
     target: Int,
+    fontScale: Float,
+    hapticsEnabled: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = DuljahThemeTokens.colors
     val haptic = LocalHapticFeedback.current
     val isDone = current >= target
 
     val bgColor by animateColorAsState(
-        targetValue = if (isDone) AccentGreen else Color(0xFFEDE0C4),
+        targetValue = if (isDone) colors.success else colors.surfaceAlt,
         label = "chipBg"
     )
     val contentColor by animateColorAsState(
-        targetValue = if (isDone) Color.White else AccentGold,
+        targetValue = if (isDone) colors.onSuccess else colors.gold,
         label = "chipText"
     )
     val borderColor by animateColorAsState(
-        targetValue = if (isDone) AccentGreen else PaperBorder,
+        targetValue = if (isDone) colors.success else colors.border,
         label = "chipBorder"
     )
 
@@ -228,7 +396,7 @@ private fun InlineCounterChip(
             .clip(CircleShape)
             .clickable {
                 if (!isDone) {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onClick()
                 }
             },
@@ -245,7 +413,7 @@ private fun InlineCounterChip(
                 text = if (isDone) "✓ ${toArabicDigits(target)}" else "${toArabicDigits(current)} / ${toArabicDigits(target)}",
                 color = contentColor,
                 fontFamily = AmiriFontFamily,
-                fontSize = 15.sp,
+                fontSize = (15f * fontScale).sp,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -253,20 +421,21 @@ private fun InlineCounterChip(
 }
 
 @Composable
-private fun OrnamentalHeader(title: String) {
+private fun OrnamentalHeader(title: String, fontScale: Float) {
+    val colors = DuljahThemeTokens.colors
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFFEDE0C4).copy(alpha = 0.7f), RoundedCornerShape(6.dp))
-            .border(1.dp, PaperBorder, RoundedCornerShape(6.dp))
+            .background(colors.surfaceAlt.copy(alpha = 0.7f), RoundedCornerShape(6.dp))
+            .border(1.dp, colors.border, RoundedCornerShape(6.dp))
             .padding(vertical = 8.dp, horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = "۞  $title  ۞",
-            color = AccentGold,
+            color = colors.gold,
             fontFamily = AmiriFontFamily,
-            fontSize = 23.sp,
+            fontSize = (23f * fontScale).sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
@@ -274,15 +443,16 @@ private fun OrnamentalHeader(title: String) {
 }
 
 @Composable
-private fun OrnamentalDivider() {
+private fun OrnamentalDivider(fontScale: Float) {
+    val colors = DuljahThemeTokens.colors
     Row(
         modifier = Modifier.fillMaxWidth(0.8f),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        HorizontalDivider(modifier = Modifier.weight(1f), color = PaperBorder)
-        Text(text = "۩", color = AccentGold, fontFamily = AmiriFontFamily, fontSize = 18.sp)
-        HorizontalDivider(modifier = Modifier.weight(1f), color = PaperBorder)
+        HorizontalDivider(modifier = Modifier.weight(1f), color = colors.border)
+        Text(text = "۩", color = colors.gold, fontFamily = AmiriFontFamily, fontSize = (18f * fontScale).sp)
+        HorizontalDivider(modifier = Modifier.weight(1f), color = colors.border)
     }
 }
 

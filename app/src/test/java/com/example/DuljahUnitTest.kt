@@ -144,8 +144,19 @@ class DuljahUnitTest {
             java.io.File("src/main/java/com/example/ui/screens/WirdAlSaharScreen.kt"),
             java.io.File("app/src/main/java/com/example/ui/screens/WirdAlSaharScreen.kt"),
         ).first { it.exists() }.readText()
-        assertTrue(kotlinFile.contains("fun WirdAlSaharScreen()"))
+        assertTrue(kotlinFile.contains("fun WirdAlSaharScreen("))
+        assertTrue(kotlinFile.contains("DuljahThemeTokens.colors"))
+        assertTrue(kotlinFile.contains("settings.showTashkeel"))
+        assertTrue(kotlinFile.contains("fontScale = settings.fontScale"))
+        assertTrue(kotlinFile.contains("showChrome = false"))
         assertEquals(17, Regex("WirdSegment\\.Counter\\(").findAll(kotlinFile).count())
+
+        val appFile = listOf(
+            java.io.File("src/main/java/com/example/ui/DuljahApp.kt"),
+            java.io.File("app/src/main/java/com/example/ui/DuljahApp.kt"),
+        ).first { it.exists() }.readText()
+        assertTrue(appFile.contains("onToggleTashkeel = duljahViewModel::toggleTashkeel"))
+        assertTrue(appFile.contains("onCycleFontScale = duljahViewModel::cycleFontScale"))
 
         val oldHtmlFiles = listOf(
             java.io.File("src/main/assets/wird_al_sahar.html"),

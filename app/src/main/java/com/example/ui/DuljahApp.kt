@@ -474,45 +474,16 @@ fun DuljahApp(
                                 }
                             }
                             if (sectionId == SectionId.NIGHT) {
-                                Column(modifier = Modifier.fillMaxSize()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .background(colors.surface)
-                                            .padding(horizontal = 8.dp)
-                                            .height(56.dp),
-                                    ) {
-                                        TextButton(
-                                            onClick = { navController.popBackStack() },
-                                            modifier = Modifier
-                                                .align(Alignment.CenterStart)
-                                                .width(72.dp),
-                                        ) {
-                                            Text("رجوع", color = colors.gold)
-                                        }
-                                        Text(
-                                            text = "وِرْدُ السَّحَرِ",
-                                            modifier = Modifier.align(Alignment.Center),
-                                            color = colors.text,
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontWeight = FontWeight.SemiBold,
-                                            ),
-                                            textAlign = TextAlign.Center,
-                                        )
-                                        Spacer(
-                                            modifier = Modifier
-                                                .align(Alignment.CenterEnd)
-                                                .width(72.dp),
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxWidth(),
-                                    ) {
-                                        WirdAlSaharScreen()
-                                    }
-                                }
+                                WirdAlSaharScreen(
+                                    settings = settings,
+                                    onBack = { navController.popBackStack() },
+                                    onToggleTashkeel = duljahViewModel::toggleTashkeel,
+                                    onCycleFontScale = duljahViewModel::cycleFontScale,
+                                    onToggleTheme = { duljahViewModel.toggleTheme(colors.isDark) },
+                                    onReadingChromeVisibleChange = { visible ->
+                                        isReadingChromeVisible = visible
+                                    },
+                                )
                             } else if (sectionId == SectionId.SIR_AL_ASRAR) {
                                 SirAlAsrarScreen(
                                     viewModel = sirAlAsrarViewModel,
