@@ -45,6 +45,7 @@ import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
@@ -101,13 +102,9 @@ fun MidadScreen(
         midadViewModel.syncWithAppTheme(appIsDark)
     }
 
-    LaunchedEffect(uiState.activeTab) {
-        if (uiState.activeTab == MidadSectionTab.DAILY_PRACTICE) {
-            midadViewModel.refreshPracticeDay()
-        }
-    }
+    val effectiveDarkTheme = if (onToggleTheme == null) uiState.isDarkTheme else appIsDark
 
-    MidadTheme(darkTheme = appIsDark) {
+    MidadTheme(darkTheme = effectiveDarkTheme) {
         val palette = MidadThemeTokens.palette
         val isEditorOpen = uiState.editorDraft != null
 
@@ -139,7 +136,7 @@ fun MidadScreen(
                     )
                 } else {
                     MidadMainDashboard(
-                        uiState = uiState.copy(isDarkTheme = appIsDark),
+                        uiState = uiState.copy(isDarkTheme = effectiveDarkTheme),
                         onToggleDarkTheme = {
                             if (onToggleTheme != null) {
                                 onToggleTheme()
@@ -194,15 +191,23 @@ private fun MidadMainDashboard(
     onDeletePractice: (Long) -> Unit,
 ) {
     val palette = MidadThemeTokens.palette
-    var isSearchExpanded by rememberSaveable { mutableStateOf(true) }
+    var isSearchExpanded by rememberSaveable { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(palette.background, palette.background, palette.surfaceVariant.copy(alpha = 0.24f)),
+                ),
+            ),
+    ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Compact top bar with title, collapsible search toggle, list/grid switch, and theme switch
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -213,23 +218,23 @@ private fun MidadMainDashboard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
+                            .size(40.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(palette.oliveAccent),
+                            .background(palette.goldAccent.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Draw,
                             contentDescription = null,
-                            tint = palette.onAccent,
+                            tint = palette.goldAccent,
                             modifier = Modifier.size(22.dp),
                         )
                     }
                     Column {
                         Text(
                             text = "مداد",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = palette.textPrimary,
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
+                            color = palette.goldAccent,
                             maxLines = 1,
                         )
                         Text(
@@ -242,7 +247,7 @@ private fun MidadMainDashboard(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (uiState.activeTab == MidadSectionTab.REFLECTIONS) {
+                    if (uiState.activeTab != MidadSectionTab.DAILY_PRACTICE) {
                         IconButton(
                             onClick = {
                                 if (isSearchExpanded) {
@@ -267,7 +272,7 @@ private fun MidadMainDashboard(
                                 } else {
                                     "بحث"
                                 },
-                                tint = palette.textPrimary,
+                                tint = if (isSearchExpanded || uiState.searchQuery.isNotEmpty()) palette.oliveAccent else palette.textMuted,
                             )
                         }
 
@@ -288,7 +293,7 @@ private fun MidadMainDashboard(
                                 } else {
                                     "عرض القائمة"
                                 },
-                                tint = palette.oliveAccent,
+                                tint = if (uiState.viewMode == MidadViewMode.GRID) palette.oliveAccent else palette.textMuted,
                             )
                         }
                     }
@@ -310,7 +315,7 @@ private fun MidadMainDashboard(
 
             // Compact segmented section switcher
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = CircleShape,
                 color = palette.surfaceVariant,
                 border = BorderStroke(1.dp, palette.border),
                 modifier = Modifier
@@ -323,15 +328,15 @@ private fun MidadMainDashboard(
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    MidadSectionTab.entries.forEach { tab ->
+                    listOf(MidadSectionTab.THOUGHTS, MidadSectionTab.ADHKAR).forEach { tab ->
                         val selected = uiState.activeTab == tab
                         Surface(
-                            shape = RoundedCornerShape(11.dp),
+                            shape = CircleShape,
                             color = if (selected) palette.surface else palette.surfaceVariant,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
-                                .clip(RoundedCornerShape(11.dp))
+                                .height(42.dp)
+                                .clip(CircleShape)
                                 .clickable(role = Role.Tab) { onSelectTab(tab) }
                                 .testTag("midad_tab_${tab.name.lowercase()}"),
                         ) {
@@ -351,12 +356,26 @@ private fun MidadMainDashboard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
             when (uiState.activeTab) {
-                MidadSectionTab.REFLECTIONS -> {
-                    MidadReflectionsPane(
+                MidadSectionTab.THOUGHTS -> MidadReflectionsPane(
+                    uiState = uiState,
+                    section = ReflectionSection.THOUGHTS,
+                    isSearchVisible = isSearchExpanded || uiState.searchQuery.isNotEmpty(),
+                    onSearchQueryChange = onSearchQueryChange,
+                    onSelectArchiveFilter = onSelectArchiveFilter,
+                    onSelectCategory = onSelectCategory,
+                    onSelectTag = onSelectTag,
+                    onOpenNewEditor = onOpenNewEditor,
+                    onOpenEntry = onOpenEntry,
+                    onOpenEntryZen = onOpenEntryZen,
+                    onTogglePinned = onTogglePinned,
+                    onToggleFavorite = onToggleFavorite,
+                    modifier = Modifier.weight(1f),
+                )
+
+                MidadSectionTab.ADHKAR -> MidadReflectionsPane(
                         uiState = uiState,
+                        section = ReflectionSection.ADHKAR,
                         isSearchVisible = isSearchExpanded || uiState.searchQuery.isNotEmpty(),
                         onSearchQueryChange = onSearchQueryChange,
                         onSelectArchiveFilter = onSelectArchiveFilter,
@@ -369,22 +388,24 @@ private fun MidadMainDashboard(
                         onToggleFavorite = onToggleFavorite,
                         modifier = Modifier.weight(1f),
                     )
-                }
 
-                MidadSectionTab.DAILY_PRACTICE -> {
-                    MidadPracticeScreen(
-                        practices = uiState.practices,
-                        completedCount = uiState.completedPracticesCount,
-                        overallProgressFraction = uiState.overallDailyCompletionFraction,
-                        onAddPractice = onAddPractice,
-                        onEditPractice = onEditPractice,
-                        onIncrement = onIncrementPractice,
-                        onDecrement = onDecrementPractice,
-                        onReset = onResetPractice,
-                        onDelete = onDeletePractice,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                // Kept as a non-user-facing state for backwards compatibility; the practice
+                // tracker is intentionally no longer rendered or reachable from this UI.
+                MidadSectionTab.DAILY_PRACTICE -> MidadReflectionsPane(
+                    uiState = uiState,
+                    section = ReflectionSection.ADHKAR,
+                    isSearchVisible = isSearchExpanded || uiState.searchQuery.isNotEmpty(),
+                    onSearchQueryChange = onSearchQueryChange,
+                    onSelectArchiveFilter = onSelectArchiveFilter,
+                    onSelectCategory = onSelectCategory,
+                    onSelectTag = onSelectTag,
+                    onOpenNewEditor = onOpenNewEditor,
+                    onOpenEntry = onOpenEntry,
+                    onOpenEntryZen = onOpenEntryZen,
+                    onTogglePinned = onTogglePinned,
+                    onToggleFavorite = onToggleFavorite,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
 
@@ -537,6 +558,7 @@ private fun MidadInspirationBanner(
 @Composable
 private fun MidadReflectionsPane(
     uiState: MidadUiState,
+    section: ReflectionSection,
     isSearchVisible: Boolean,
     onSearchQueryChange: (String) -> Unit,
     onSelectArchiveFilter: (MidadArchiveFilter) -> Unit,
@@ -551,44 +573,15 @@ private fun MidadReflectionsPane(
 ) {
     val palette = MidadThemeTokens.palette
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
+    var sortPinnedFirst by rememberSaveable { mutableStateOf(false) }
+    val displayedReflections = if (sortPinnedFirst) {
+        uiState.filteredReflections.sortedWith(compareByDescending<ReflectionEntry> { it.isPinned }.thenByDescending { it.updatedAt })
+    } else {
+        uiState.filteredReflections.sortedByDescending { it.updatedAt }
+    }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "ملاحظاتك",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = palette.textPrimary,
-                )
-                Text(
-                    text = "${MidadFormatting.toArabicDigits(uiState.reflections.size.toString())} ملاحظات",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textMuted,
-                )
-            }
-            IconButton(
-                onClick = onOpenNewEditor,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(palette.oliveAccent)
-                    .testTag("midad_new_reflection_fab"),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = "ملاحظة جديدة",
-                    tint = palette.onAccent,
-                    modifier = Modifier.size(21.dp),
-                )
-            }
-        }
-
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
         // Collapsible search field (hidden by default so saved texts lead immediately)
         AnimatedVisibility(
             visible = isSearchVisible,
@@ -649,14 +642,30 @@ private fun MidadReflectionsPane(
             uiState.selectedTag?.let { append(" · #$it") }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Surface(
+            shape = RoundedCornerShape(0.dp),
+            color = palette.surfaceVariant,
+            border = BorderStroke(1.dp, palette.border),
+            modifier = Modifier.fillMaxWidth(),
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 3.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+            TextButton(
+                onClick = { sortPinnedFirst = !sortPinnedFirst },
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                modifier = Modifier.testTag("midad_sort_toggle"),
+            ) {
+                Icon(Icons.Outlined.Sort, contentDescription = "تغيير الفرز", modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(if (sortPinnedFirst) "المثبتة أولاً" else "حسب التعديل", maxLines = 1)
+            }
+
             FilterChip(
                 selected = hasSecondaryFilter,
                 onClick = { showFilterSheet = true },
@@ -725,11 +734,10 @@ private fun MidadReflectionsPane(
                     modifier = Modifier.testTag("midad_filter_${category.key}"),
                 )
             }
+            }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
-
-        if (uiState.filteredReflections.isEmpty()) {
+        if (displayedReflections.isEmpty()) {
             MidadReflectionsEmptyState(
                 hasAnyReflections = uiState.reflections.isNotEmpty(),
                 onOpenNewEditor = onOpenNewEditor,
@@ -740,15 +748,13 @@ private fun MidadReflectionsPane(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 92.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                items(uiState.filteredReflections, key = { it.id }) { entry ->
-                    ReflectionCard(
+                items(displayedReflections, key = { it.id }) { entry ->
+                    MidadFeedRow(
                         entry = entry,
-                        isCompactGrid = false,
                         onClick = { onOpenEntry(entry) },
-                        onOpenZen = { onOpenEntryZen(entry) },
                         onTogglePinned = { onTogglePinned(entry) },
                         onToggleFavorite = { onToggleFavorite(entry) },
                     )
@@ -764,17 +770,36 @@ private fun MidadReflectionsPane(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(uiState.filteredReflections, key = { it.id }) { entry ->
-                    ReflectionCard(
+                items(displayedReflections, key = { it.id }) { entry ->
+                    MidadFeedGridCard(
                         entry = entry,
-                        isCompactGrid = true,
                         onClick = { onOpenEntry(entry) },
-                        onOpenZen = { onOpenEntryZen(entry) },
-                        onTogglePinned = { onTogglePinned(entry) },
-                        onToggleFavorite = { onToggleFavorite(entry) },
                     )
                 }
             }
+        }
+        }
+
+        IconButton(
+            onClick = onOpenNewEditor,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 22.dp, bottom = 24.dp)
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(palette.goldAccent, palette.goldAccent.copy(alpha = 0.78f)),
+                    ),
+                )
+                .testTag("midad_new_reflection_fab"),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = "ملاحظة جديدة",
+                tint = palette.onAccent,
+                modifier = Modifier.size(26.dp),
+            )
         }
     }
 
@@ -799,7 +824,7 @@ private fun MidadReflectionsPane(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "تصفية الخواطر",
+                        text = if (section == ReflectionSection.ADHKAR) "تصفية الأذكار والتأمل" else "تصفية الخواطر",
                         style = MaterialTheme.typography.titleLarge,
                         color = palette.textPrimary,
                     )
@@ -945,9 +970,9 @@ private fun MidadReflectionsEmptyState(
 
                 Text(
                     text = if (hasAnyReflections) {
-                        "جرّب تغيير التصنيف أو البحث أو أضف خاطرة جديدة."
+                        "جرّب تغيير التصنيف أو البحث أو أضف تدوينة جديدة."
                     } else {
-                        "دوّن خواطرك وإشراقاتك وتأملاتك الخاصة في هذا الدفتر الهادئ."
+                        "دوّن خواطرك أو أذكارك وتأملاتك الخاصة في هذا الدفتر الهادئ."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.textMuted,
@@ -992,8 +1017,16 @@ private fun ReflectionCard(
     val palette = MidadThemeTokens.palette
     val cardColor = palette.colorForTone(entry.cardTone)
 
+    val sideAccent = when (entry.cardTone) {
+        ReflectionCardTone.OLIVE_MIST -> palette.oliveAccent
+        ReflectionCardTone.AMBER -> palette.goldAccent
+        ReflectionCardTone.SAND -> Color(0xFFB8894A)
+        ReflectionCardTone.STONE -> Color(0xFF6F8791)
+        ReflectionCardTone.WARM_PAPER -> Color(0xFFB56D79)
+    }
+
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = if (isCompactGrid) RoundedCornerShape(14.dp) else RoundedCornerShape(0.dp),
         color = cardColor,
         border = BorderStroke(
             width = if (entry.isPinned) 1.5.dp else 1.dp,
@@ -1002,14 +1035,23 @@ private fun ReflectionCard(
         shadowElevation = 2.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(if (isCompactGrid) RoundedCornerShape(14.dp) else RoundedCornerShape(0.dp))
             .clickable(onClick = onClick)
             .testTag("reflection_card_${entry.id}"),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .width(if (isCompactGrid) 4.dp else 3.dp)
+                    .fillMaxHeight()
+                    .background(sideAccent),
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 13.dp, vertical = if (isCompactGrid) 10.dp else 7.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isCompactGrid) 5.dp else 3.dp),
+            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1058,7 +1100,7 @@ private fun ReflectionCard(
                         fontWeight = FontWeight.Bold,
                     ),
                     color = palette.textPrimary,
-                    maxLines = if (isCompactGrid) 2 else 3,
+                    maxLines = if (isCompactGrid) 2 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -1068,7 +1110,7 @@ private fun ReflectionCard(
                     text = entry.content,
                     style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
                     color = palette.textPrimary.copy(alpha = 0.9f),
-                    maxLines = if (isCompactGrid) 5 else 2,
+                    maxLines = if (isCompactGrid) 4 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -1078,7 +1120,7 @@ private fun ReflectionCard(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    entry.tags.take(if (isCompactGrid) 2 else 4).forEach { tag ->
+                    entry.tags.take(if (isCompactGrid) 2 else 2).forEach { tag ->
                         Text(
                             text = "#$tag",
                             style = MaterialTheme.typography.labelSmall,
@@ -1135,4 +1177,5 @@ private fun ReflectionCard(
             }
         }
     }
+}
 }

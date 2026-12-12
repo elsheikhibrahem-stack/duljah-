@@ -22,9 +22,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -423,25 +427,45 @@ private fun SirInteractiveReader(
     modifier: Modifier = Modifier,
 ) {
     val colors = DuljahThemeTokens.colors
-    val paperBackground = if (colors.isDark) Color(0xFF101713) else Color(0xFF2A1E17)
-    val paperSurface = if (colors.isDark) Color(0xFF19231D) else Color(0xFFF8F1E1)
-    val paperBorder = if (colors.isDark) Color(0xFF344131) else Color(0xFFE5D4B3)
+    val paperBackground = if (colors.isDark) colors.background else ReadingPaperColor
+    val paperSurface = if (colors.isDark) colors.surface else ReadingPaperColor
+    val paperBorder = if (colors.isDark) colors.border else ReadingPaperBorderColor
+    val listState = rememberLazyListState()
     var showOverlayControls by rememberSaveable { mutableStateOf(true) }
+    val scrollChromeConnection = rememberLazyListScrollChromeConnection(listState) { visible ->
+        showOverlayControls = visible
+    }
 
     LaunchedEffect(showOverlayControls) {
         onReadingChromeVisibleChange(showOverlayControls)
     }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(paperBackground),
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        SirInteractiveBookView(
+            isDark = colors.isDark,
+            fontScale = settings.fontScale,
+            showTashkeel = settings.showTashkeel,
+            hapticsEnabled = settings.haptics,
+            listState = listState,
+            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 140.dp, bottom = 18.dp),
+            nestedScrollConnection = scrollChromeConnection,
+            onToggleChrome = { showOverlayControls = !showOverlayControls },
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("sir_interactive_book"),
+        )
+
         AnimatedVisibility(
             visible = showOverlayControls,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
+            enter = fadeIn() + slideInVertically { -it },
+            exit = fadeOut() + slideOutVertically { -it },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.displayCutout),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -461,6 +485,7 @@ private fun SirInteractiveReader(
                     shape = RoundedCornerShape(18.dp),
                     color = paperSurface,
                     border = BorderStroke(1.dp, paperBorder),
+                    shadowElevation = 6.dp,
                 ) {
                     Row(
                         modifier = Modifier
@@ -547,17 +572,6 @@ private fun SirInteractiveReader(
                 }
             }
         }
-
-        SirInteractiveBook(
-            isDark = colors.isDark,
-            fontScale = settings.fontScale,
-            showTashkeel = settings.showTashkeel,
-            onScrollChromeVisibleChange = { showOverlayControls = it },
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .testTag("sir_interactive_native_reader"),
-        )
     }
 }
 
@@ -678,7 +692,9 @@ private fun SirReadyImageReader(
             visible = showOverlayControls,
             enter = fadeIn() + slideInVertically { -it },
             exit = fadeOut() + slideOutVertically { -it },
-            modifier = Modifier.align(Alignment.TopCenter),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.displayCutout),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),

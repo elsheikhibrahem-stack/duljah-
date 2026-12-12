@@ -7,6 +7,7 @@ import com.example.midad.MidadFilterEngine
 import com.example.midad.MidadFormatting
 import com.example.midad.ReflectionCategory
 import com.example.midad.ReflectionEntry
+import com.example.midad.ReflectionSection
 import com.example.model.DuljahSettings
 import com.example.model.SectionId
 import com.example.model.TasbihState
@@ -107,13 +108,18 @@ class DuljahUnitTest {
             java.io.File("app/src/main/java/com/example/sir/ui/SirAlAsrarScreen.kt"),
         ).first { it.exists() }.readText()
         val nativeReaderFile = listOf(
-            java.io.File("src/main/java/com/example/sir/ui/SirInteractiveBook.kt"),
-            java.io.File("app/src/main/java/com/example/sir/ui/SirInteractiveBook.kt"),
+            java.io.File("src/main/java/com/example/sir/ui/SirInteractiveBookView.kt"),
+            java.io.File("app/src/main/java/com/example/sir/ui/SirInteractiveBookView.kt"),
         ).first { it.exists() }.readText()
-        assertTrue(screenFile.contains("SirInteractiveBook("))
+        val interactiveComponents = listOf(
+            java.io.File("src/main/java/com/example/sir/ui/SirInteractiveComponents.kt"),
+            java.io.File("app/src/main/java/com/example/sir/ui/SirInteractiveComponents.kt"),
+        ).first { it.exists() }.readText()
+        assertTrue(screenFile.contains("SirInteractiveBookView("))
         assertFalse(screenFile.contains("LocalAssetHtmlWebView"))
-        assertTrue(nativeReaderFile.contains("counts.clear()"))
-        assertTrue(nativeReaderFile.contains("ScheherazadeNewFontFamily"))
+        assertTrue(nativeReaderFile.contains("SirInteractiveContentRepository.blocks"))
+        assertTrue(nativeReaderFile.contains("remember { mutableStateMapOf<String, Int>() }"))
+        assertTrue(interactiveComponents.contains("AmiriFontFamily"))
     }
 
     @Test
@@ -412,6 +418,66 @@ class DuljahUnitTest {
             currentCount = 25,
         )
         assertEquals(0.25f, tracker.progressFraction, 0.0001f)
+    }
+
+    @Test
+    fun `midad keeps section separate from category when filtering thoughts and adhkar`() {
+        val meditationThought = ReflectionEntry(
+            id = 11L,
+            title = "تأمل في السكينة",
+            section = ReflectionSection.THOUGHTS,
+            category = ReflectionCategory.MEDITATION,
+        )
+        val meditationDhikr = ReflectionEntry(
+            id = 12L,
+            title = "تأمل بعد الذكر",
+            section = ReflectionSection.ADHKAR,
+            category = ReflectionCategory.MEDITATION,
+        )
+        val adhkar = ReflectionEntry(
+            id = 13L,
+            title = "ورد الاستغفار",
+            section = ReflectionSection.ADHKAR,
+            category = ReflectionCategory.DHIKR_DUA,
+        )
+
+        val adhkarMeditations = MidadFilterEngine.filterReflections(
+            entries = listOf(meditationThought, meditationDhikr, adhkar),
+            section = ReflectionSection.ADHKAR,
+            archiveFilter = MidadArchiveFilter.ACTIVE,
+            category = ReflectionCategory.MEDITATION,
+            tag = null,
+            query = "تأمل",
+        )
+        assertEquals(listOf(meditationDhikr), adhkarMeditations)
+        assertEquals(
+            listOf(adhkar),
+            MidadFilterEngine.filterReflections(
+                entries = listOf(meditationThought, meditationDhikr, adhkar),
+                section = ReflectionSection.ADHKAR,
+                archiveFilter = MidadArchiveFilter.ACTIVE,
+                category = ReflectionCategory.DHIKR_DUA,
+                tag = null,
+                query = "",
+            ),
+        )
+    }
+
+    @Test
+    fun `opening midad does not trigger practice rollover while tracker is hidden`() {
+        val viewModelFile = listOf(
+            java.io.File("src/main/java/com/example/midad/MidadViewModel.kt"),
+            java.io.File("app/src/main/java/com/example/midad/MidadViewModel.kt"),
+        ).first { it.exists() }.readText()
+        val screenFile = listOf(
+            java.io.File("src/main/java/com/example/midad/MidadScreen.kt"),
+            java.io.File("app/src/main/java/com/example/midad/MidadScreen.kt"),
+        ).first { it.exists() }.readText()
+
+        assertFalse(viewModelFile.contains("repository.ensureDailyRollover()"))
+        assertFalse(viewModelFile.contains("fun refreshPracticeDay"))
+        assertFalse(screenFile.contains("refreshPracticeDay()"))
+        assertFalse(screenFile.contains("LaunchedEffect(uiState.activeTab)"))
     }
 
     @Test

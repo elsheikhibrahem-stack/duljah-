@@ -28,6 +28,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Refresh
@@ -66,7 +68,11 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
@@ -1424,7 +1430,7 @@ internal fun DhikrSectionsNativePage(
                             val countDone = progress.itemProgress[item.id] ?: 0
                             Box(
                                 modifier = Modifier
-                                    .fillParentMaxHeight()
+                                    .heightIn(min = 480.dp)
                                     .fillMaxWidth(),
                             ) {
                                 DhikrFocusCounterCard(
@@ -1433,7 +1439,7 @@ internal fun DhikrSectionsNativePage(
                                     settings = settings,
                                     palette = palette,
                                     isWide = isWide,
-                                    modifier = Modifier.fillMaxSize(),
+                                    modifier = Modifier.fillMaxWidth(),
                                     onTapCount = {
                                         val willComplete = countDone + 1 >= item.count.coerceAtLeast(1)
                                         performGentleHaptic(settings.haptics, view, haptic, strong = willComplete)
@@ -1545,6 +1551,11 @@ private fun DhikrFocusPositionProgress(
     }
 }
 
+internal fun dhikrCounterProgress(countDone: Int, target: Int): Float {
+    if (target <= 0) return 0f
+    return (countDone.toFloat() / target.toFloat()).coerceIn(0f, 1f)
+}
+
 @Composable
 private fun DhikrFocusCounterCard(
     item: DhikrItem,
@@ -1558,11 +1569,18 @@ private fun DhikrFocusCounterCard(
 ) {
     val target = item.count.coerceAtLeast(1)
     val remaining = (target - countDone).coerceAtLeast(0)
+    val completionFraction by animateFloatAsState(
+        targetValue = dhikrCounterProgress(countDone, target),
+        animationSpec = tween(durationMillis = 280),
+        label = "dhikr_counter_progress",
+    )
     val displayText = remember(item.text, settings.showTashkeel) {
         DuljahDataRepository.formatText(item.text, settings.showTashkeel)
     }
     var virtueExpanded by remember(item.id) { mutableStateOf(false) }
     val circleSize = if (isWide) 220.dp else 190.dp
+    val circleTrack = if (palette.isDark) Color(0xFF4B443A) else Color(0xFFE9E5DC)
+    val circleProgress = if (countDone >= target) palette.done else palette.goldDark
 
     Column(
         modifier = modifier.padding(horizontal = if (isWide) 22.dp else 8.dp, vertical = 8.dp),
@@ -1590,63 +1608,104 @@ private fun DhikrFocusCounterCard(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(if (isWide) 42.dp else 34.dp))
-        Surface(
-            modifier = Modifier.size(circleSize).clickable(role = Role.Button, onClick = onTapCount),
-            shape = CircleShape,
-            color = if (palette.isDark) Color(0xFF2A261F) else Color(0xFFFFFEFC),
-            border = androidx.compose.foundation.BorderStroke(
-                1.dp,
-                if (palette.isDark) Color(0xFF514A3E) else Color(0xFFE8E3DA),
-            ),
-            shadowElevation = 5.dp,
-            tonalElevation = 0.dp,
+        Box(
+            modifier = Modifier.size(circleSize).testTag("dhikr_counter_${item.id}"),
+            contentAlignment = Alignment.Center,
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val strokeWidth = 5.dp.toPx()
+                val diameter = size.minDimension - strokeWidth
+                val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
+                val arcSize = Size(diameter, diameter)
+                drawArc(
+                    color = circleTrack,
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokeWidth),
+                )
+                if (completionFraction > 0f) {
+                    drawArc(
+                        color = circleProgress,
+                        startAngle = -90f,
+                        sweepAngle = 360f * completionFraction,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokeWidth),
+                    )
+                }
+            }
+            Surface(
+                modifier = Modifier
+                    .size(circleSize - 14.dp)
+                    .clickable(
+                        enabled = remaining > 0,
+                        role = Role.Button,
+                        onClick = onTapCount,
+                    )
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "عداد ${item.title}"
+                        stateDescription = "أُنجز ${toArabicIndic(countDone)} من ${toArabicIndic(target)}"
+                    },
+                shape = CircleShape,
+                color = if (palette.isDark) Color(0xFF2A261F) else Color(0xFFFFFEFC),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (palette.isDark) Color(0xFF514A3E) else Color(0xFFE8E3DA),
+                ),
+                shadowElevation = 5.dp,
+                tonalElevation = 0.dp,
             ) {
-                Text(
-                    text = remaining.toString(),
-                    color = if (palette.isDark) Color(0xFFD2B277) else Color(0xFF8F6A3D),
-                    fontSize = if (isWide) 68.sp else 60.sp,
-                    lineHeight = if (isWide) 74.sp else 66.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = if (remaining == 0) "اكتمل الذكر" else "اضغط للذكر",
-                    color = if (palette.isDark) Color(0xFFC6BDAE) else Color(0xFF99948A),
-                    fontFamily = AmiriFontFamily,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                )
-                Spacer(Modifier.height(8.dp))
-                Surface(
-                    shape = CircleShape,
-                    color = if (palette.isDark) Color(0xFF3A3328) else Color(0xFFF2EEE7),
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        if (palette.isDark) Color(0xFF62543C) else Color(0xFFE9E2D6),
-                    ),
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Text(
+                        text = toArabicIndic(remaining),
+                        color = if (palette.isDark) Color(0xFFD2B277) else Color(0xFF8F6A3D),
+                        fontSize = if (isWide) 68.sp else 60.sp,
+                        lineHeight = if (isWide) 74.sp else 66.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = if (remaining == 0) "اكتمل الذكر" else "اضغط للذكر",
+                        color = if (palette.isDark) Color(0xFFC6BDAE) else Color(0xFF99948A),
+                        fontFamily = AmiriFontFamily,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Surface(
+                        shape = CircleShape,
+                        color = if (palette.isDark) Color(0xFF3A3328) else Color(0xFFF2EEE7),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (palette.isDark) Color(0xFF62543C) else Color(0xFFE9E2D6),
+                        ),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Fingerprint,
-                            contentDescription = null,
-                            tint = if (palette.isDark) Color(0xFFD1B77F) else Color(0xFF9A7A4C),
-                            modifier = Modifier.size(17.dp),
-                        )
-                        Text(
-                            text = "على مهل",
-                            color = if (palette.isDark) Color(0xFFD1C8B6) else Color(0xFF8D887F),
-                            fontFamily = AmiriFontFamily,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp,
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Fingerprint,
+                                contentDescription = null,
+                                tint = if (palette.isDark) Color(0xFFD1B77F) else Color(0xFF9A7A4C),
+                                modifier = Modifier.size(17.dp),
+                            )
+                            Text(
+                                text = "على مهل",
+                                color = if (palette.isDark) Color(0xFFD1C8B6) else Color(0xFF8D887F),
+                                fontFamily = AmiriFontFamily,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                            )
+                        }
                     }
                 }
             }

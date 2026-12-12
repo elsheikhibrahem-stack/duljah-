@@ -177,15 +177,11 @@ fun MushafScreen(
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var showBookmarks by rememberSaveable { mutableStateOf(false) }
     var showAttribution by rememberSaveable { mutableStateOf(false) }
-    var activeToastBanner by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(recitationNotice?.seq) {
         val notice = recitationNotice ?: return@LaunchedEffect
         Toast.makeText(context, notice.message, Toast.LENGTH_SHORT).show()
-        activeToastBanner = notice.message
         viewModel.consumeRecitationNotice()
-        delay(2600L)
-        activeToastBanner = null
     }
 
     Box(
@@ -362,45 +358,6 @@ fun MushafScreen(
                         onDeleteBookmark = viewModel::deleteBookmark,
                         onDismiss = { showBookmarks = false },
                     )
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = activeToastBanner != null,
-            enter = fadeIn() + slideInVertically { -it },
-            exit = fadeOut() + slideOutVertically { -it },
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(top = 80.dp, start = 20.dp, end = 20.dp),
-        ) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = colors.emerald,
-                    border = BorderStroke(1.2.dp, colors.gold),
-                    shadowElevation = 8.dp,
-                    modifier = Modifier.testTag("mushaf_recitation_toast_banner"),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        IslamicBookmarkRibbonIcon(
-                            tint = colors.gold,
-                            accentTint = colors.onGold,
-                            filled = true,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = activeToastBanner.orEmpty(),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.onGold,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
                 }
             }
         }
@@ -608,7 +565,7 @@ private fun MushafImageReader(
                                 .padding(horizontal = 4.dp),
                         ) {
                             Text(
-                                text = currentSurah?.let { "سورة ${it.nameArabic}" } ?: "المصحف الشريف",
+                                text = currentSurah?.nameArabic ?: "المصحف الشريف",
                                 fontFamily = AmiriFontFamily,
                                 fontSize = 20.sp,
                                 lineHeight = 28.sp,
@@ -1323,7 +1280,7 @@ private fun MushafUthmaniTextReader(
                                         .clickable(onClick = onOpenSurahIndex),
                                 ) {
                                     Text(
-                                        text = currentSurah?.let { "سورة ${it.nameArabic}" } ?: "المصحف الشريف",
+                                        text = currentSurah?.nameArabic ?: "المصحف الشريف",
                                         fontFamily = AmiriFontFamily,
                                         fontSize = 20.sp,
                                         color = colors.text,

@@ -52,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -76,6 +78,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -214,6 +219,28 @@ fun DuljahApp(
         val navController = rememberNavController()
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route
+        val isSirReaderRoute = currentRoute == DuljahRoutes.SIR_AL_ASRAR ||
+            (currentRoute == DuljahRoutes.READER &&
+                backStackEntry?.arguments?.getString("sectionId") == SectionId.SIR_AL_ASRAR.key)
+        val view = LocalView.current
+        val window = (view.context as? android.app.Activity)?.window
+
+        DisposableEffect(window, isSirReaderRoute) {
+            val insetsController = window?.let { WindowCompat.getInsetsController(it, view) }
+            insetsController?.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (isSirReaderRoute) {
+                insetsController?.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                insetsController?.show(WindowInsetsCompat.Type.systemBars())
+            }
+
+            onDispose {
+                if (isSirReaderRoute) {
+                    insetsController?.show(WindowInsetsCompat.Type.systemBars())
+                }
+            }
+        }
 
         val showBottomNav = currentRoute == DuljahRoutes.HOME ||
             (currentRoute == DuljahRoutes.NOTES && midadUiState.editorDraft == null && !midadUiState.isZenMode) ||
@@ -272,10 +299,15 @@ fun DuljahApp(
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useNavRail = maxWidth >= 600.dp
             val isMushafRoute = currentRoute == DuljahRoutes.MUSHAF
+            val usesFullScreenReaderInsets = isMushafRoute || isSirReaderRoute
 
             Scaffold(
                 containerColor = colors.background,
-                contentWindowInsets = if (isMushafRoute) WindowInsets(0, 0, 0, 0) else WindowInsets.safeDrawing,
+                contentWindowInsets = if (usesFullScreenReaderInsets) {
+                    WindowInsets(0, 0, 0, 0)
+                } else {
+                    WindowInsets.safeDrawing
+                },
                 bottomBar = {
                     AnimatedVisibility(
                         visible = showBottomNav && !useNavRail && isReadingChromeVisible,
@@ -294,7 +326,7 @@ fun DuljahApp(
                     modifier = Modifier
                         .fillMaxSize()
                         .let { base ->
-                            if (isMushafRoute) base else base.padding(innerPadding)
+                            if (usesFullScreenReaderInsets) base else base.padding(innerPadding)
                         },
                 ) {
                     if (showBottomNav && useNavRail) {

@@ -1,5 +1,7 @@
 package com.example.midad
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -38,6 +40,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -73,6 +76,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -88,11 +92,29 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private data class EditorTextSnapshot(val title: String, val content: String)
+
+private fun markdownBoldText(content: String) = buildAnnotatedString {
+    val boldPattern = Regex("\\*\\*(.+?)\\*\\*", RegexOption.DOT_MATCHES_ALL)
+    var cursor = 0
+    boldPattern.findAll(content).forEach { match ->
+        append(content.substring(cursor, match.range.first))
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+            append(match.groupValues[1])
+        }
+        cursor = match.range.last + 1
+    }
+    append(content.substring(cursor))
+}
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -112,14 +134,6 @@ fun MidadEditorScreen(
     onDelete: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler {
-        if (isZenMode) {
-            onToggleZenMode()
-        } else {
-            onClose()
-        }
-    }
-
     val palette = MidadThemeTokens.palette
     val context = LocalContext.current
     var newTagInput by rememberSaveable { mutableStateOf("") }
@@ -128,6 +142,20 @@ fun MidadEditorScreen(
     val undoHistory = remember { mutableStateListOf<EditorTextSnapshot>() }
     val redoHistory = remember { mutableStateListOf<EditorTextSnapshot>() }
     val historyEntryId = remember { mutableStateOf(draft.id) }
+
+    fun closeEditor() = onClose()
+
+    fun copyDraft() {
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        clipboard?.setPrimaryClip(
+            ClipData.newPlainText("ملاحظة مداد", "${draft.title}\n\n${draft.content}".trim()),
+        )
+        Toast.makeText(context, "تم نسخ الملاحظة", Toast.LENGTH_SHORT).show()
+    }
+
+    BackHandler {
+        if (isZenMode) onToggleZenMode() else closeEditor()
+    }
 
     SideEffect {
         if (historyEntryId.value != draft.id) {
@@ -169,6 +197,15 @@ fun MidadEditorScreen(
         animationSpec = tween(durationMillis = 250),
         label = "editor_tone_bg",
     )
+    var contentFieldValue by remember(draft.id) { mutableStateOf(TextFieldValue(draft.content)) }
+    LaunchedEffect(draft.content) {
+        if (contentFieldValue.text != draft.content) {
+            contentFieldValue = TextFieldValue(
+                text = draft.content,
+                selection = TextRange(draft.content.length),
+            )
+        }
+    }
 
     Box(
         modifier = modifier
@@ -189,7 +226,7 @@ fun MidadEditorScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
-                        onClick = onClose,
+                        onClick = ::closeEditor,
                         modifier = Modifier
                             .size(48.dp)
                             .clip(RoundedCornerShape(16.dp))
@@ -227,34 +264,6 @@ fun MidadEditorScreen(
                                     )
                                 }
                                 IconButton(
-                                    onClick = { onUpdateDraft { it.copy(isArchived = !it.isArchived) } },
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(palette.surfaceVariant.copy(alpha = 0.72f))
-                                        .testTag("editor_archive_quick_button"),
-                                ) {
-                                    Icon(
-                                        imageVector = if (draft.isArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
-                                        contentDescription = if (draft.isArchived) "إلغاء الأرشفة" else "أرشفة الخاطرة",
-                                        tint = if (draft.isArchived) palette.oliveAccent else palette.textPrimary,
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { onUpdateDraft { it.copy(isPinned = !it.isPinned) } },
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(palette.surfaceVariant.copy(alpha = 0.72f))
-                                        .testTag("editor_pin_quick_button"),
-                                ) {
-                                    Icon(
-                                        imageVector = if (draft.isPinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
-                                        contentDescription = if (draft.isPinned) "إلغاء التثبيت" else "تثبيت الخاطرة",
-                                        tint = if (draft.isPinned) palette.goldAccent else palette.textPrimary,
-                                    )
-                                }
-                                IconButton(
                                     onClick = ::redoEditorText,
                                     enabled = redoHistory.isNotEmpty(),
                                     modifier = Modifier
@@ -284,8 +293,47 @@ fun MidadEditorScreen(
                                         tint = if (undoHistory.isNotEmpty()) palette.textPrimary else palette.textMuted.copy(alpha = 0.45f),
                                     )
                                 }
+                                Button(
+                                    onClick = onFinishEditing,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = palette.oliveAccent,
+                                        contentColor = palette.onAccent,
+                                    ),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
+                                    modifier = Modifier.testTag("editor_save_button"),
+                                ) {
+                                    Text("حفظ", style = MaterialTheme.typography.labelLarge)
+                                }
                             }
                         } else {
+                            IconButton(
+                                onClick = { onUpdateDraft { it.copy(isPinned = !it.isPinned) } },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(palette.surfaceVariant.copy(alpha = 0.72f))
+                                    .testTag("reader_pin_button"),
+                            ) {
+                                Icon(
+                                    imageVector = if (draft.isPinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin,
+                                    contentDescription = if (draft.isPinned) "إلغاء التثبيت" else "تثبيت الخاطرة",
+                                    tint = if (draft.isPinned) palette.goldAccent else palette.textPrimary,
+                                )
+                            }
+                            IconButton(
+                                onClick = ::copyDraft,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(palette.surfaceVariant.copy(alpha = 0.72f))
+                                    .testTag("reader_copy_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.ContentCopy,
+                                    contentDescription = "نسخ الملاحظة",
+                                    tint = palette.textPrimary,
+                                )
+                            }
                             IconButton(
                                 onClick = onStartEditing,
                                 modifier = Modifier
@@ -394,7 +442,7 @@ fun MidadEditorScreen(
                             textStyle = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = MidadLiteraryFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 28.sp,
+                                fontSize = 27.sp,
                                 lineHeight = 40.sp,
                                 color = palette.textPrimary,
                                 textAlign = TextAlign.Right,
@@ -407,7 +455,7 @@ fun MidadEditorScreen(
                                             text = "عنوان الملاحظة",
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontFamily = MidadLiteraryFontFamily,
-                                                fontSize = 28.sp,
+                                                fontSize = 27.sp,
                                                 lineHeight = 40.sp,
                                             ),
                                             color = palette.textPrimary.copy(alpha = 0.86f),
@@ -426,7 +474,7 @@ fun MidadEditorScreen(
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = MidadLiteraryFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 28.sp,
+                                fontSize = 27.sp,
                                 lineHeight = 40.sp,
                                 color = palette.textPrimary,
                                 textAlign = TextAlign.Right,
@@ -437,16 +485,100 @@ fun MidadEditorScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(18.dp))
-
                     if (isEditingDraft) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.testTag("editor_category_choices"),
+                        ) {
+                            ReflectionCategory.entries.forEach { category ->
+                                val selected = draft.category == category
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = if (selected) palette.oliveAccent else palette.surface,
+                                    border = BorderStroke(1.dp, if (selected) palette.oliveAccent else palette.border),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .clickable { onUpdateDraft { it.copy(category = category) } }
+                                        .testTag("editor_quick_category_${category.key}"),
+                                ) {
+                                    Text(
+                                        text = category.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) palette.onAccent else palette.textMuted,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                    )
+                                }
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = palette.surface.copy(alpha = 0.76f),
+                            border = BorderStroke(1.dp, palette.border.copy(alpha = 0.65f)),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                TextButton(
+                                    onClick = {
+                                        val field = contentFieldValue
+                                        val start = field.selection.min
+                                        val end = field.selection.max
+                                        val selected = field.text.substring(start, end)
+                                        val replacement = "**$selected**"
+                                        updateEditorText { current ->
+                                            current.copy(content = current.content.replaceRange(start, end, replacement))
+                                        }
+                                        contentFieldValue = field.copy(
+                                            text = field.text.replaceRange(start, end, replacement),
+                                            selection = TextRange(start + 2, start + replacement.length - 2),
+                                        )
+                                    },
+                                    modifier = Modifier.testTag("editor_bold_button"),
+                                ) {
+                                    Text("B", fontWeight = FontWeight.Bold, color = palette.textPrimary)
+                                }
+                                TextButton(
+                                    onClick = {
+                                        val field = contentFieldValue
+                                        val cursor = field.selection.end
+                                        val lineStart = field.text.lastIndexOf('\n', (cursor - 1).coerceAtLeast(0)) + 1
+                                        val prefix = "• "
+                                        if (!field.text.startsWith(prefix, lineStart)) {
+                                            updateEditorText { current ->
+                                                current.copy(content = current.content.substring(0, lineStart) + prefix + current.content.substring(lineStart))
+                                            }
+                                            fun shifted(offset: Int) = offset + if (offset >= lineStart) prefix.length else 0
+                                            contentFieldValue = field.copy(
+                                                text = field.text.substring(0, lineStart) + prefix + field.text.substring(lineStart),
+                                                selection = TextRange(shifted(field.selection.start), shifted(field.selection.end)),
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("editor_bullet_button"),
+                                ) {
+                                    Text("•", fontWeight = FontWeight.Bold, color = palette.textPrimary)
+                                }
+                                Text(
+                                    text = "${MidadFormatting.toArabicDigits(draft.content.length.toString())} حرف",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.textMuted,
+                                )
+                            }
+                        }
                         BasicTextField(
-                            value = draft.content,
-                            onValueChange = { nextBody -> updateEditorText { it.copy(content = nextBody) } },
+                            value = contentFieldValue,
+                            onValueChange = { nextBody ->
+                                contentFieldValue = nextBody
+                                updateEditorText { it.copy(content = nextBody.text) }
+                            },
                             textStyle = MaterialTheme.typography.bodyLarge.copy(
                                 fontFamily = MidadLiteraryFontFamily,
-                                fontSize = 18.sp,
-                                lineHeight = 35.sp,
+                                fontSize = 20.sp,
+                                lineHeight = 40.sp,
                                 color = palette.textPrimary,
                                 textAlign = TextAlign.Right,
                             ),
@@ -458,8 +590,8 @@ fun MidadEditorScreen(
                                             text = "اكتب ما يجول في خاطرك…",
                                             style = MaterialTheme.typography.bodyLarge.copy(
                                                 fontFamily = MidadLiteraryFontFamily,
-                                                fontSize = 18.sp,
-                                                lineHeight = 35.sp,
+                                                fontSize = 20.sp,
+                                                lineHeight = 40.sp,
                                                 textAlign = TextAlign.Right,
                                             ),
                                             color = palette.textMuted.copy(alpha = 0.62f),
@@ -475,11 +607,11 @@ fun MidadEditorScreen(
                         )
                     } else if (draft.content.isNotBlank()) {
                         Text(
-                            text = draft.content,
+                            text = markdownBoldText(draft.content),
                             style = MaterialTheme.typography.bodyLarge.copy(
                                 fontFamily = MidadLiteraryFontFamily,
-                                fontSize = 18.sp,
-                                lineHeight = 35.sp,
+                                fontSize = 20.sp,
+                                lineHeight = 40.sp,
                                 color = palette.textPrimary,
                                 textAlign = TextAlign.Right,
                             ),
@@ -573,7 +705,9 @@ fun MidadEditorScreen(
                         Icon(Icons.Outlined.Image, contentDescription = "مشاركة بطاقة فنية", tint = palette.textPrimary)
                     }
                     IconButton(
-                        onClick = onFinishEditing,
+                        onClick = {
+                            onFinishEditing()
+                        },
                         modifier = Modifier
                             .size(48.dp)
                             .testTag("editor_finish_button"),

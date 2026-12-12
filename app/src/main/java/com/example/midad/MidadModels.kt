@@ -20,6 +20,20 @@ enum class ReflectionCategory(
     }
 }
 
+/** The notebook section is intentionally separate from the user-facing category. */
+enum class ReflectionSection(
+    val key: String,
+    val label: String,
+) {
+    THOUGHTS("thoughts", "الخواطر والإشراقات"),
+    ADHKAR("adhkar", "الأذكار والتأمل");
+
+    companion object {
+        fun fromKey(key: String?): ReflectionSection =
+            entries.firstOrNull { it.key == key } ?: THOUGHTS
+    }
+}
+
 enum class ReflectionCardTone(
     val key: String,
     val label: String,
@@ -48,14 +62,16 @@ enum class MidadArchiveFilter {
 }
 
 enum class MidadSectionTab(val label: String) {
-    REFLECTIONS("الخواطر والإشراقات"),
-    DAILY_PRACTICE("الأذكار والتأمل اليومي"),
+    THOUGHTS("الخواطر والإشراقات"),
+    ADHKAR("الأذكار والتأمل"),
+    DAILY_PRACTICE("الممارسة اليومية"),
 }
 
 data class ReflectionEntry(
     val id: Long = 0L,
     val title: String = "",
     val content: String = "",
+    val section: ReflectionSection = ReflectionSection.THOUGHTS,
     val category: ReflectionCategory = ReflectionCategory.THOUGHT,
     val tags: List<String> = emptyList(),
     val cardTone: ReflectionCardTone = ReflectionCardTone.WARM_PAPER,

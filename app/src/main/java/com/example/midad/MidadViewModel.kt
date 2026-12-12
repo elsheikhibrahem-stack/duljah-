@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.notes.DuljahDatabase
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -13,9 +14,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 data class MidadUiState(
-    val activeTab: MidadSectionTab = MidadSectionTab.REFLECTIONS,
+    val activeTab: MidadSectionTab = MidadSectionTab.THOUGHTS,
     val reflections: List<ReflectionEntry> = emptyList(),
     val filteredReflections: List<ReflectionEntry> = emptyList(),
     val availableTags: List<String> = emptyList(),
@@ -42,6 +46,87 @@ data class MidadUiState(
         }
 }
 
+internal class MidadDraftSaveCoordinator(
+    private val save: suspend (ReflectionEntry) -> Long,
+) {
+    data class Session internal constructor(val id: Long)
+
+    private data class SessionState(
+        val session: Session,
+        var revision: Long = 0L,
+        var active: Boolean = true,
+        var terminalSaveStarted: Boolean = false,
+        var persistedId: Long? = null,
+        var persistedCreatedAt: Long? = null,
+    )
+
+    private val writeMutex = Mutex()
+    private val sessions = mutableMapOf<Long, SessionState>()
+    private var nextSessionId = 0L
+
+    @Synchronized
+    fun beginSession(): Session {
+        sessions.values.forEach { it.active = false }
+        val session = Session(++nextSessionId)
+        sessions[session.id] = SessionState(session)
+        return session
+    }
+
+    @Synchronized
+    fun nextRevision(session: Session): Long {
+        val state = sessions[session.id] ?: return 0L
+        if (!state.active) return state.revision
+        state.revision += 1L
+        return state.revision
+    }
+
+    @Synchronized
+    fun close(session: Session) {
+        sessions[session.id]?.active = false
+    }
+
+    suspend fun save(session: Session, revision: Long, draft: ReflectionEntry, terminal: Boolean): Long? =
+        writeMutex.withLock {
+            val state = synchronized(this@MidadDraftSaveCoordinator) { sessions[session.id] }
+                ?: return@withLock null
+            synchronized(this@MidadDraftSaveCoordinator) {
+                val eligible = if (terminal) {
+                    !state.terminalSaveStarted
+                } else {
+                    state.active && state.revision == revision
+                }
+                if (!eligible) return@withLock null
+                if (terminal) state.terminalSaveStarted = true
+            }
+            val createdAt = state.persistedCreatedAt ?: draft.createdAt.takeIf { it > 0L }
+                ?: System.currentTimeMillis()
+            val draftToSave = draft.copy(
+                id = if (draft.id == 0L) state.persistedId ?: 0L else draft.id,
+                createdAt = createdAt,
+            )
+            val savedId = save(draftToSave)
+            synchronized(this@MidadDraftSaveCoordinator) {
+                if (savedId > 0L) {
+                    state.persistedId = savedId
+                    state.persistedCreatedAt = createdAt
+                }
+            }
+            savedId
+        }
+
+    suspend fun delete(session: Session, delete: suspend () -> Unit) {
+        writeMutex.withLock {
+            synchronized(this@MidadDraftSaveCoordinator) {
+                sessions[session.id]?.apply {
+                    active = false
+                    terminalSaveStarted = true
+                }
+            }
+            delete()
+        }
+    }
+}
+
 class MidadViewModel(application: Application) : AndroidViewModel(application) {
     private val db = DuljahDatabase.getInstance(application)
     private val repository = MidadRepository(
@@ -50,7 +135,7 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     private data class MidadFilterAndEditorState(
-        val activeTab: MidadSectionTab = MidadSectionTab.REFLECTIONS,
+        val activeTab: MidadSectionTab = MidadSectionTab.THOUGHTS,
         val searchQuery: String = "",
         val selectedCategory: ReflectionCategory? = null,
         val selectedTag: String? = null,
@@ -65,14 +150,26 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
 
     private val localState = MutableStateFlow(MidadFilterAndEditorState())
     private var autoSaveJob: Job? = null
+    private val draftSaveCoordinator = MidadDraftSaveCoordinator { draft ->
+        repository.saveReflection(draft)
+    }
+    private var editorSession: MidadDraftSaveCoordinator.Session? = null
+    private var draftRevision = 0L
+    private var editorHasHadContent = false
 
     val uiState: StateFlow<MidadUiState> = combine(
         repository.reflectionsFlow,
         repository.practicesFlow,
         localState,
     ) { reflections, practices, ui ->
+        val section = when (ui.activeTab) {
+            MidadSectionTab.THOUGHTS -> ReflectionSection.THOUGHTS
+            MidadSectionTab.ADHKAR -> ReflectionSection.ADHKAR
+            MidadSectionTab.DAILY_PRACTICE -> null
+        }
         val filtered = MidadFilterEngine.filterReflections(
             entries = reflections,
+            section = section,
             archiveFilter = ui.archiveFilter,
             category = ui.selectedCategory,
             tag = ui.selectedTag,
@@ -104,12 +201,6 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MidadUiState())
 
-    init {
-        viewModelScope.launch {
-            repository.ensureDailyRollover()
-        }
-    }
-
     fun syncWithAppTheme(appIsDark: Boolean) {
         localState.update { state ->
             if (state.isDarkTheme == appIsDark) state else state.copy(isDarkTheme = appIsDark)
@@ -123,7 +214,9 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectTab(tab: MidadSectionTab) {
-        localState.update { it.copy(activeTab = tab) }
+        localState.update { state ->
+            state.copy(activeTab = tab, searchQuery = "", selectedCategory = null, selectedTag = null)
+        }
     }
 
     fun setSearchQuery(query: String) {
@@ -158,10 +251,13 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openNewReflectionEditor() {
-        val preselectedCategory = localState.value.selectedCategory ?: ReflectionCategory.THOUGHT
+        val state = localState.value
+        val section = if (state.activeTab == MidadSectionTab.ADHKAR) ReflectionSection.ADHKAR else ReflectionSection.THOUGHTS
+        val preselectedCategory = state.selectedCategory ?: if (section == ReflectionSection.ADHKAR) ReflectionCategory.DHIKR_DUA else ReflectionCategory.THOUGHT
+        beginEditorSession()
         localState.update {
             it.copy(
-                editorDraft = ReflectionEntry(category = preselectedCategory),
+                editorDraft = ReflectionEntry(section = section, category = preselectedCategory),
                 isEditingDraft = true,
                 isZenMode = false,
             )
@@ -169,6 +265,7 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openReflectionEditor(entry: ReflectionEntry) {
+        beginEditorSession()
         localState.update {
             it.copy(
                 editorDraft = entry,
@@ -179,6 +276,7 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openReflectionZen(entry: ReflectionEntry) {
+        beginEditorSession()
         localState.update {
             it.copy(
                 editorDraft = entry,
@@ -197,7 +295,7 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
     fun finishEditingDraft() {
         val draft = localState.value.editorDraft
         localState.update { it.copy(isEditingDraft = false, isZenMode = false) }
-        if (draft != null && (draft.title.isNotBlank() || draft.content.isNotBlank())) {
+        if (draft != null && shouldSaveDraft(draft)) {
             saveDraftNow()
         }
     }
@@ -205,6 +303,10 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
     fun closeEditor() {
         autoSaveJob?.cancel()
         val draft = localState.value.editorDraft
+        val session = editorSession
+        val terminalRevision = draftRevision
+        if (session != null) draftSaveCoordinator.close(session)
+        editorSession = null
         localState.update {
             it.copy(
                 editorDraft = null,
@@ -213,9 +315,14 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
                 isSavingDraft = false,
             )
         }
-        if (draft != null && (draft.title.isNotBlank() || draft.content.isNotBlank())) {
+        if (draft != null && shouldSaveDraft(draft)) {
             viewModelScope.launch {
-                repository.saveReflection(draft)
+                draftSaveCoordinator.save(
+                    session = session ?: return@launch,
+                    revision = terminalRevision,
+                    draft = draft,
+                    terminal = true,
+                )
             }
         }
     }
@@ -230,7 +337,12 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
         }
         val draftToSave = updatedDraft ?: return
         if (draftToSave.title.isNotBlank() || draftToSave.content.isNotBlank()) {
-            scheduleDraftAutoSave(draftToSave)
+            editorHasHadContent = true
+        }
+        if (shouldSaveDraft(draftToSave)) {
+            val session = editorSession ?: return
+            draftRevision = draftSaveCoordinator.nextRevision(session)
+            scheduleDraftAutoSave(draftToSave, session, draftRevision)
         }
     }
 
@@ -251,22 +363,28 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
     fun saveDraftNow() {
         autoSaveJob?.cancel()
         val draft = localState.value.editorDraft ?: return
-        if (draft.title.isBlank() && draft.content.isBlank()) {
+        if (!shouldSaveDraft(draft)) {
             closeEditor()
             return
         }
+        val session = editorSession ?: return
+        val revision = draftRevision
         viewModelScope.launch {
             localState.update { it.copy(isSavingDraft = true) }
-            val savedId = repository.saveReflection(draft)
+            val savedId = draftSaveCoordinator.save(session, revision, draft, terminal = false)
             localState.update { state ->
                 val current = state.editorDraft
-                state.copy(
-                    editorDraft = current?.copy(
-                        id = if (current.id == 0L) savedId else current.id,
-                        updatedAt = System.currentTimeMillis(),
-                    ),
-                    isSavingDraft = false,
-                )
+                if (savedId == null || editorSession != session || revision != draftRevision) {
+                    state.copy(isSavingDraft = false)
+                } else {
+                    state.copy(
+                        editorDraft = current?.copy(
+                            id = if (current.id == 0L) savedId else current.id,
+                            updatedAt = System.currentTimeMillis(),
+                        ),
+                        isSavingDraft = false,
+                    )
+                }
             }
         }
     }
@@ -306,22 +424,23 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteReflection(entryId: Long) {
+        val session = editorSession
         if (localState.value.editorDraft?.id == entryId) {
             autoSaveJob?.cancel()
+            if (session != null) draftSaveCoordinator.close(session)
+            editorSession = null
             localState.update { it.copy(editorDraft = null, isEditingDraft = false, isZenMode = false) }
         }
         viewModelScope.launch {
-            repository.deleteReflection(entryId)
+            if (session != null) {
+                draftSaveCoordinator.delete(session) { repository.deleteReflection(entryId) }
+            } else {
+                repository.deleteReflection(entryId)
+            }
         }
     }
 
     // Daily Practice Tracker Actions
-    fun refreshPracticeDay() {
-        viewModelScope.launch {
-            repository.ensureDailyRollover()
-        }
-    }
-
     fun addDailyPractice(title: String, targetCount: Int) {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty() || targetCount <= 0) return
@@ -396,15 +515,27 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun scheduleDraftAutoSave(draft: ReflectionEntry) {
+    private fun scheduleDraftAutoSave(
+        draft: ReflectionEntry,
+        session: MidadDraftSaveCoordinator.Session,
+        revision: Long,
+    ) {
         autoSaveJob?.cancel()
         autoSaveJob = viewModelScope.launch {
             localState.update { it.copy(isSavingDraft = true) }
             delay(400L)
-            val savedId = repository.saveReflection(draft)
+            val savedId = withContext(NonCancellable) {
+                draftSaveCoordinator.save(session, revision, draft, terminal = false)
+            }
             localState.update { state ->
                 val current = state.editorDraft
-                if (current != null && current.id == 0L) {
+                if (
+                    savedId != null &&
+                    editorSession == session &&
+                    draftRevision == revision &&
+                    current != null &&
+                    current.id == 0L
+                ) {
                     state.copy(editorDraft = current.copy(id = savedId), isSavingDraft = false)
                 } else {
                     state.copy(isSavingDraft = false)
@@ -412,11 +543,22 @@ class MidadViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    private fun beginEditorSession() {
+        autoSaveJob?.cancel()
+        editorSession = draftSaveCoordinator.beginSession()
+        draftRevision = 0L
+        editorHasHadContent = false
+    }
+
+    private fun shouldSaveDraft(draft: ReflectionEntry): Boolean =
+        draft.id > 0L || editorHasHadContent || draft.title.isNotBlank() || draft.content.isNotBlank()
 }
 
 object MidadFilterEngine {
     fun filterReflections(
         entries: List<ReflectionEntry>,
+        section: ReflectionSection? = null,
         archiveFilter: MidadArchiveFilter,
         category: ReflectionCategory?,
         tag: String?,
@@ -424,6 +566,7 @@ object MidadFilterEngine {
     ): List<ReflectionEntry> {
         val trimmedQuery = query.trim()
         return entries.filter { entry ->
+            val sectionMatch = section == null || entry.section == section
             val archiveMatch = when (archiveFilter) {
                 MidadArchiveFilter.ACTIVE -> !entry.isArchived
                 MidadArchiveFilter.FAVORITES -> entry.isFavorite && !entry.isArchived
@@ -439,7 +582,7 @@ object MidadFilterEngine {
                     entry.tags.any { it.contains(trimmedQuery, ignoreCase = true) } ||
                     entry.category.label.contains(trimmedQuery, ignoreCase = true)
             }
-            archiveMatch && categoryMatch && tagMatch && queryMatch
+            sectionMatch && archiveMatch && categoryMatch && tagMatch && queryMatch
         }
     }
 }

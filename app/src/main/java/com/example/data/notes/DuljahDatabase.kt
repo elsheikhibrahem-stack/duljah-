@@ -23,7 +23,7 @@ import com.example.sir.data.SirBookmarkEntity
         ReflectionEntity::class,
         DailyPracticeEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = false,
 )
 abstract class DuljahDatabase : RoomDatabase() {
@@ -123,9 +123,8 @@ abstract class DuljahDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_5_6 = object : Migration(5, 6) {
+        internal val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("DROP TABLE IF EXISTS `kunnash_entries`")
                 db.execSQL(
                     """
                     CREATE TABLE IF NOT EXISTS `reflection_entries` (
@@ -140,6 +139,43 @@ abstract class DuljahDatabase : RoomDatabase() {
                         `isArchived` INTEGER NOT NULL,
                         `createdAt` INTEGER NOT NULL,
                         `updatedAt` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                // Keep kunnash_entries as a complete source-of-truth archive. The old
+                // category keys are still understood by Midad; unknown historical keys
+                // intentionally fall back to the neutral thought category.
+                db.execSQL(
+                    """
+                    INSERT INTO `reflection_entries` (
+                        `title`, `content`, `categoryKey`, `tagsEncoded`, `cardToneKey`,
+                        `isPinned`, `isFavorite`, `isArchived`, `createdAt`, `updatedAt`
+                    )
+                    SELECT
+                        k.`title`,
+                        k.`content`,
+                        CASE k.`categoryKey`
+                            WHEN 'thought' THEN 'thought'
+                            WHEN 'illumination' THEN 'illumination'
+                            WHEN 'meditation' THEN 'meditation'
+                            WHEN 'dhikr_dua' THEN 'dhikr_dua'
+                            ELSE 'thought'
+                        END,
+                        '',
+                        'warm_paper',
+                        0,
+                        k.`isFavorite`,
+                        k.`isArchived`,
+                        k.`createdAtMillis`,
+                        k.`updatedAtMillis`
+                    FROM `kunnash_entries` AS k
+                    WHERE NOT EXISTS (
+                        SELECT 1
+                        FROM `reflection_entries` AS r
+                        WHERE r.`title` = k.`title`
+                          AND r.`content` = k.`content`
+                          AND r.`createdAt` = k.`createdAtMillis`
+                          AND r.`updatedAt` = k.`updatedAtMillis`
                     )
                     """.trimIndent()
                 )
@@ -158,6 +194,23 @@ abstract class DuljahDatabase : RoomDatabase() {
             }
         }
 
+        internal val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val hasSectionKey = db.query("PRAGMA table_info(`reflection_entries`)").use { cursor ->
+                    val nameIndex = cursor.getColumnIndex("name")
+                    generateSequence {
+                        if (cursor.moveToNext()) cursor.getString(nameIndex) else null
+                    }.any { it == "sectionKey" }
+                }
+                if (!hasSectionKey) {
+                    db.execSQL("ALTER TABLE `reflection_entries` ADD COLUMN `sectionKey` TEXT NOT NULL DEFAULT 'thoughts'")
+                    // Legacy dhikr/dua classification is the only reliable historical signal
+                    // for the new section. Other categories remain in the thoughts section.
+                    db.execSQL("UPDATE `reflection_entries` SET `sectionKey` = 'adhkar' WHERE `categoryKey` = 'dhikr_dua'")
+                }
+            }
+        }
+
         fun getInstance(context: Context): DuljahDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -171,6 +224,7 @@ abstract class DuljahDatabase : RoomDatabase() {
                         MIGRATION_3_4,
                         MIGRATION_4_5,
                         MIGRATION_5_6,
+                        MIGRATION_6_7,
                     )
                     .build()
                     .also { INSTANCE = it }
