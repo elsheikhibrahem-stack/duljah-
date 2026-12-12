@@ -1641,6 +1641,7 @@ private fun DhikrFocusCounterCard(
             Surface(
                 modifier = Modifier
                     .size(circleSize - 14.dp)
+                    .clip(CircleShape)
                     .clickable(
                         enabled = remaining > 0,
                         role = Role.Button,
